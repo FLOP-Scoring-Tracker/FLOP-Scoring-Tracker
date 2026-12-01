@@ -5,6 +5,7 @@ import type { Group } from '../analysis/groups.ts';
 import type { Takedown } from '../analysis/takedowns.ts';
 import type { CarryMethod } from '../chain/carry.ts';
 import type { SponsorPosition } from '../explorer/fetch.ts';
+import type { Cursor } from '../indexer/wallets.ts';
 import type { Address, Holder, Planck, Transfer } from '../types.ts';
 
 /** The headline counters, each with its value now and its value in the snapshot about 24 h earlier. */
@@ -78,8 +79,8 @@ export interface State {
   takedowns: Takedown[];
   hubs: Address[];
   wallets: Map<Address, Json>;
-  /** Known transfer ids per address: what `fetchTransfers` may stop at. */
-  cursors: Map<Address, string[]>;
+  /** Known transfer ids per address (what `fetchTransfers` may stop at), and when each address was last read in full. */
+  cursors: Map<Address, Cursor>;
   /** Every transfer a cursor names, by id. */
   transfers: Map<string, Transfer>;
   /** Carry at the activation block, read once per wallet. */
@@ -169,7 +170,7 @@ export function stateFiles(s: State): Map<string, string> {
   files.set('groups.json', stableJson(s.groups));
   files.set('takedowns.json', stableJson(s.takedowns));
   files.set('hubs.json', stableJson(s.hubs));
-  files.set('cursors.json', stableJson(Object.fromEntries(sortedEntries(s.cursors).map(([a, ids]) => [a, [...ids].sort()]))));
+  files.set('cursors.json', stableJson(Object.fromEntries(sortedEntries(s.cursors).map(([a, c]) => [a, { fetchedAt: c.fetchedAt, ids: [...c.ids].sort() }]))));
   const transfers = sortedEntries(s.transfers).map(([id, t]) => [id, { from: t.from, to: t.to, amount: t.amount, at: t.at }]);
   files.set('transfers.json', stableJson(Object.fromEntries(transfers), 1));
   files.set('carry.json', stableJson(Object.fromEntries(sortedEntries(s.carry)), 1));
@@ -318,7 +319,12 @@ export function readState(dir = 'data'): State {
 
   const cursors = optional(dir, 'cursors.json');
   if (cursors !== undefined) {
-    for (const [address, ids] of Object.entries(obj(cursors, 'cursors.json'))) s.cursors.set(address, list(ids, `cursors.json ${address}`).map(String));
+    // An entry that is a bare list of ids (the first layout) counts as read at the last successful run.
+    const readAt = typeof s.meta?.lastSuccess === 'number' ? s.meta.lastSuccess : 0;
+    for (const [address, raw] of Object.entries(obj(cursors, 'cursors.json'))) {
+      const entry = Array.isArray(raw) ? { ids: raw, fetchedAt: readAt } : obj(raw, `cursors.json ${address}`);
+      s.cursors.set(address, { ids: list(entry.ids, `cursors.json ${address}.ids`).map(String), fetchedAt: Number(entry.fetchedAt) });
+    }
   }
   const transfers = optional(dir, 'transfers.json');
   if (transfers !== undefined) {

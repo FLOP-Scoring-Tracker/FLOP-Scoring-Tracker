@@ -28,56 +28,105 @@ export interface Listing<T> {
   items: T[];
 }
 
+/** What the previous run knew about one address's transfers: their ids, and when they were last read in full. */
+export interface Cursor {
+  ids: string[];
+  fetchedAt: number;
+}
+
+/** When a counterparty's known transfers are re-read: after `maxAgeMs`, and for at most `perRun` such addresses per run. */
+export interface RefreshPolicy {
+  maxAgeMs: number;
+  perRun: number;
+}
+
+export const DEFAULT_REFRESH: RefreshPolicy = { maxAgeMs: 24 * 3_600_000, perRun: 150 };
+
+interface Read<T> extends Listing<T> {
+  /** True when the explorer was asked this run; false for a copy reused from the previous run. */
+  fetched: boolean;
+}
+
 /**
  * Reads wallets from the explorer once per run each, and remembers the result. Transfers are fetched incrementally:
  * paging stops at the first transaction the previous run already knew (its cursor), and the known transfers are
  * added back from the previous state. A failed fetch is all or nothing: the wallet keeps what was known before and
  * is reported as not `ok`, never as a partial list.
+ *
+ * A counterparty may instead reuse its previous copy without asking the explorer (`reuse`): the copy is complete up
+ * to the time it was read, so it can only lack newer transfers, never hold wrong ones. It is read again when it is
+ * older than `refresh.maxAgeMs`, for up to `refresh.perRun` addresses a run.
  */
 export class WalletFetcher {
   readonly #explorer: ExplorerClient;
-  readonly #cursors: ReadonlyMap<Address, string[]>;
+  readonly #cursors: ReadonlyMap<Address, Cursor>;
   readonly #known: ReadonlyMap<string, Transfer>;
   readonly #log: Log;
   readonly #checkDeadline: () => void;
-  readonly #transfers = new Map<Address, Listing<Transfer>>();
+  readonly #now: number;
+  readonly #refresh: RefreshPolicy;
+  #agedRefreshes = 0;
+  readonly #transfers = new Map<Address, Read<Transfer>>();
   readonly #channels = new Map<Address, Listing<Channel>>();
 
   constructor(
     explorer: ExplorerClient,
-    previous: { cursors: ReadonlyMap<Address, string[]>; transfers: ReadonlyMap<string, Transfer> },
+    previous: { cursors: ReadonlyMap<Address, Cursor>; transfers: ReadonlyMap<string, Transfer> },
     log: Log,
     checkDeadline: () => void,
+    now: number,
+    refresh: RefreshPolicy = DEFAULT_REFRESH,
   ) {
     this.#explorer = explorer;
     this.#cursors = previous.cursors;
     this.#known = previous.transfers;
     this.#log = log;
     this.#checkDeadline = checkDeadline;
+    this.#now = now;
+    this.#refresh = refresh;
   }
 
   /** The transfers the previous run knew for `address`, or undefined if any of them is missing (then fetch it all again). */
   #cached(address: Address): Transfer[] | undefined {
-    const ids = this.#cursors.get(address);
-    if (ids === undefined) return undefined;
-    const found = ids.map((id) => this.#known.get(id));
+    const cursor = this.#cursors.get(address);
+    if (cursor === undefined) return undefined;
+    const found = cursor.ids.map((id) => this.#known.get(id));
     return found.every((t): t is Transfer => t !== undefined) ? found : undefined;
   }
 
-  async transfers(address: Address): Promise<Listing<Transfer>> {
+  /** The ids the previous run knew for `address` (empty if none). */
+  knownIds(address: Address): ReadonlySet<string> {
+    return new Set(this.#cursors.get(address)?.ids ?? []);
+  }
+
+  /**
+   * The transfers of `address`. With `reuse`, a complete copy from the previous run is used as it is, unless it is
+   * due for a refresh (see the class comment). Without it, the explorer is always asked for anything new.
+   */
+  async transfers(address: Address, reuse = false): Promise<Listing<Transfer>> {
     const done = this.#transfers.get(address);
-    if (done !== undefined) return done;
-    this.#checkDeadline();
+    if (done !== undefined && (done.fetched || reuse)) return done;
     const cached = this.#cached(address);
-    let listing: Listing<Transfer>;
+    if (reuse && cached !== undefined) {
+      const age = this.#now - (this.#cursors.get(address)?.fetchedAt ?? 0);
+      const due = age >= this.#refresh.maxAgeMs && this.#agedRefreshes < this.#refresh.perRun;
+      if (!due) {
+        const listing: Read<Transfer> = { ok: true, items: cached, fetched: false };
+        this.#transfers.set(address, listing);
+        return listing;
+      }
+      this.#agedRefreshes += 1;
+    }
+    this.#checkDeadline();
+    let listing: Read<Transfer>;
     try {
       const ids = cached === undefined ? undefined : new Set(cached.map((t) => t.id));
       const fresh = await fetchTransfers(this.#explorer, address, ids, { log: this.#log });
-      listing = { ok: true, items: uniqueById([...fresh, ...(cached ?? [])]) };
+      listing = { ok: true, items: uniqueById([...fresh, ...(cached ?? [])]), fetched: true };
     } catch (error) {
       if (error instanceof DeadlineError) throw error;
       this.#log(`explorer: transfers of ${address} failed, keeping what was known: ${reason(error)}`);
-      listing = { ok: false, items: cached ?? [] };
+      listing = { ok: false, items: cached ?? [], fetched: true };
     }
     this.#transfers.set(address, listing);
     return listing;
@@ -112,23 +161,23 @@ export class WalletFetcher {
     return this.#channels.get(address)?.items ?? [];
   }
 
-  hasChannels(address: Address): boolean {
-    return this.#channels.has(address);
-  }
-
-  hasTransfers(address: Address): boolean {
-    return this.#transfers.has(address);
-  }
-
   /** Every transfer read this run (known ones included), each once. */
   allTransfers(): Transfer[] {
     return uniqueById([...this.#transfers.values()].flatMap((l) => l.items));
   }
 
-  /** The cursors to keep: the known transfer ids of every address read this run. */
-  cursors(): Map<Address, string[]> {
-    const out = new Map<Address, string[]>();
-    for (const [address, listing] of this.#transfers) out.set(address, listing.items.map((t) => t.id).sort());
+  /**
+   * The cursors to keep, for every address read this run: its known ids, and when it was last read in full (now, if
+   * the explorer answered this run). An address that has never been read successfully gets no cursor.
+   */
+  cursors(): Map<Address, Cursor> {
+    const out = new Map<Address, Cursor>();
+    for (const [address, listing] of this.#transfers) {
+      const previous = this.#cursors.get(address);
+      const ids = listing.items.map((t) => t.id).sort();
+      if (listing.ok && listing.fetched) out.set(address, { ids, fetchedAt: this.#now });
+      else if (previous !== undefined) out.set(address, { ids, fetchedAt: previous.fetchedAt });
+    }
     return out;
   }
 }
@@ -145,7 +194,9 @@ export function counterparties(address: Address, transfers: Transfer[], system: 
 
 /**
  * Step 4 of the run: for each candidate, its transfers, its channels and the transfers of its non-system
- * counterparties (one hop). Returns the candidates whose data is incomplete because a fetch failed (stale).
+ * counterparties (one hop). The candidate itself is always read again. A counterparty is read again when one of the
+ * candidate's new transfers involves it (or when its copy is due for a refresh); otherwise its previous copy is used.
+ * Returns the candidates whose data is incomplete because a fetch failed (stale).
  */
 export async function fetchCandidates(
   fetcher: WalletFetcher,
@@ -154,17 +205,23 @@ export async function fetchCandidates(
   log: Log,
 ): Promise<Set<Address>> {
   const stale = new Set<Address>();
-  let done = 0;
+  // Every candidate first, so the refresh budget goes to counterparties that are not candidates themselves.
+  const renewed = new Map<Address, Set<Address>>();
   for (const candidate of candidates) {
+    const known = fetcher.knownIds(candidate);
     const own = await fetcher.transfers(candidate);
     const channels = await fetcher.channels(candidate);
-    let ok = own.ok && channels.ok;
-    for (const other of counterparties(candidate, own.items, system)) {
-      if (!(await fetcher.transfers(other)).ok) ok = false;
+    if (!own.ok || !channels.ok) stale.add(candidate);
+    renewed.set(candidate, new Set(counterparties(candidate, own.items.filter((t) => !known.has(t.id)), system)));
+  }
+  log(`explorer: ${candidates.length} candidates read; now their counterparties`);
+  let done = 0;
+  for (const candidate of candidates) {
+    for (const other of counterparties(candidate, fetcher.listing(candidate), system)) {
+      if (!(await fetcher.transfers(other, !(renewed.get(candidate)?.has(other) ?? false))).ok) stale.add(candidate);
     }
-    if (!ok) stale.add(candidate);
     done += 1;
-    if (done % 25 === 0 || done === candidates.length) log(`explorer: ${done} of ${candidates.length} candidates read`);
+    if (done % 25 === 0 || done === candidates.length) log(`explorer: counterparties of ${done} of ${candidates.length} candidates read`);
   }
   return stale;
 }

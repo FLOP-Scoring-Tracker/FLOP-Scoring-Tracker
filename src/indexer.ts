@@ -26,7 +26,7 @@ import { fetchSponsors, type SponsorPosition } from './explorer/fetch.ts';
 import { fromPolkadot, type IndexerApi } from './indexer/chain.ts';
 import { counterValues, utcDate, walletRecord, withDayAgo } from './indexer/records.ts';
 import { firstBlockAtOrAfter, scanSlashes, slashEventsFrom } from './indexer/slashes.ts';
-import { DeadlineError, WalletFetcher, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
+import { DeadlineError, WalletFetcher, type RefreshPolicy, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
 import { readState, stableJson, stateFiles, walletFilesToRemove, writeAttempt, writeState, type Json, type State } from './state/store.ts';
 import type { Address, AppealDecision, Colour, Rules, Transfer } from './types.ts';
 
@@ -42,6 +42,8 @@ export interface IndexerDeps {
   /** The takedowns FLOP announced off chain (default decisions/takedowns.yaml). */
   manualTakedownsPath?: string;
   appeals?: AppealDecision[];
+  /** When a counterparty's known transfers are read again (default: after 24 h, at most 150 a run). */
+  refresh?: RefreshPolicy;
   log?: (message: string) => void;
 }
 
@@ -172,7 +174,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const scan = scanSlashes(api, scanFrom, head.block, names, () => stopScan || deps.now() > run.deadline - SCAN_RESERVE_MS, log);
 
   // 4. Per candidate: transfers, channels, and the transfers of its counterparties.
-  const fetcher = new WalletFetcher(explorer, prev, log, checkDeadline);
+  const fetcher = new WalletFetcher(explorer, prev, log, checkDeadline, now, deps.refresh);
   let stale: Set<Address>;
   const staleGroups = new Set<string>();
   let groups: Group[];
@@ -187,7 +189,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     hubs = built.hubs;
     for (const group of groups) {
       for (const member of group.agents) {
-        const transfers = await fetcher.transfers(member);
+        const transfers = await fetcher.transfers(member, true);
         const channels = await fetcher.channels(member);
         if (!transfers.ok || !channels.ok) staleGroups.add(group.id);
       }
@@ -353,7 +355,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const cursors = fetcher.cursors();
   const byId = new Map(allTransfers.map((t) => [t.id, t]));
   const transfers = new Map<string, Transfer>();
-  for (const ids of cursors.values()) for (const id of ids) transfers.set(id, byId.get(id) as Transfer);
+  for (const cursor of cursors.values()) for (const id of cursor.ids) transfers.set(id, byId.get(id) as Transfer);
 
   log(`indexer: ${values.aboveEstimate} above the estimate, ${values.badActors} red (${values.badActorsViaGroup} via group), ${staleAll.size} stale`);
   return {

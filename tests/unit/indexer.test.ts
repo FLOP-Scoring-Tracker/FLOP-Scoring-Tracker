@@ -393,11 +393,13 @@ describe('runIndex: a full first run over the recorded fixtures', () => {
     assert.ok(!wallet.channelsByMiner.some((c: { miner: string }) => c.miner === STRAY_MINER));
   });
 
-  it('keeps cursors of the known transfer ids for each fetched address', () => {
+  it('keeps cursors of the known transfer ids for each fetched address, with when it was read', () => {
     const cursors = readJson(dir, 'cursors.json');
     const ids = new Set(world.fixtures.get(AGENTS[4]!.address)!.transfers.map((t) => t.id));
-    assert.ok(cursors[AGENTS[4]!.address].length >= ids.size);
-    for (const id of ids) assert.ok(cursors[AGENTS[4]!.address].includes(id));
+    const cursor = cursors[AGENTS[4]!.address];
+    assert.equal(cursor.fetchedAt, NOW);
+    assert.ok(cursor.ids.length >= ids.size);
+    for (const id of ids) assert.ok(cursor.ids.includes(id));
   });
 
   it('records the slash scan window of the first run: the last 2 h of blocks, by timestamp', () => {
@@ -502,6 +504,64 @@ describe('runIndex: later runs', () => {
     const newMeta = JSON.parse(afterFiles.get('meta.json')!);
     assert.deepEqual({ ...newMeta, lastAttempt: oldMeta.lastAttempt }, oldMeta);
     assert.equal(newMeta.lastAttempt, start);
+  });
+});
+
+describe('runIndex: reading counterparties again only when needed', () => {
+  /** Transaction listings (not channels) the explorer was asked for, by address. */
+  const listed = (requests: string[]): Set<string> =>
+    new Set(requests.map((r) => /^\/accounts\/([^/]+)\/transactions/.exec(r)?.[1]).filter((a): a is string => a !== undefined));
+
+  it('reuses a counterparty whose transfers with the candidates have not changed, and reads one that has a new one', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const target = AGENTS[4]!.address;
+    const miner = AGENTS[4]!.miner;
+    const later = NOW + HOUR;
+    const fresh = transactionItem('0xnewreturn', [{ id: '0xnewreturn', from: miner, to: target, amount: flop('5'), at: later - 60_000 }]);
+    const requests: string[] = [];
+    const explorer = fakeExplorer({ requests, extraItems: new Map([[target, [fresh]], [miner, [fresh]]]) });
+    const result = await runIndex(deps(dir, { explorer, now: () => later }));
+    assert.equal(result.ok, true);
+    const asked = listed(requests);
+    const candidates = Object.entries(readJson(dir, 'flags.json')).map(([a]) => a);
+    for (const candidate of candidates) assert.ok(asked.has(candidate), `candidate ${candidate} is read again`);
+    assert.ok(asked.has(miner), 'the miner with a new transfer to a candidate is read again');
+    const reused = [...asked].filter((a) => !candidates.includes(a) && a !== miner);
+    assert.deepEqual(reused, [], 'no other counterparty is read again');
+    assert.ok(readJson(dir, 'cursors.json')[target].ids.includes('0xnewreturn'));
+    assert.equal(readJson(dir, 'cursors.json')[miner].fetchedAt, later);
+  });
+
+  it('reads counterparties again once their copy is a day old, at most `perRun` a run', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const later = NOW + 25 * HOUR;
+    const candidates = Object.keys(readJson(dir, 'flags.json'));
+    const counterparties = Object.keys(readJson(dir, 'cursors.json')).filter((a) => !candidates.includes(a));
+    assert.ok(counterparties.length > 2);
+
+    const capped: string[] = [];
+    await runIndex(deps(dir, { explorer: fakeExplorer({ requests: capped }), now: () => later, refresh: { maxAgeMs: 24 * HOUR, perRun: 2 } }));
+    const cappedOthers = [...listed(capped)].filter((a) => !candidates.includes(a));
+    assert.equal(cappedOthers.length, 2);
+
+    const dir2 = freshDir();
+    await runIndex(deps(dir2));
+    const all: string[] = [];
+    await runIndex(deps(dir2, { explorer: fakeExplorer({ requests: all }), now: () => later }));
+    const allOthers = new Set([...listed(all)].filter((a) => !candidates.includes(a)));
+    for (const a of counterparties) assert.ok(allOthers.has(a), `${a} is read again after a day`);
+  });
+
+  it('reads a cursors.json written as bare id lists as read at the last success', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const path = join(dir, 'cursors.json');
+    const cursors = readJson(dir, 'cursors.json') as Record<string, { ids: string[] }>;
+    writeFileSync(path, JSON.stringify(Object.fromEntries(Object.entries(cursors).map(([a, c]) => [a, c.ids]))));
+    const state = readState(dir);
+    assert.deepEqual(state.cursors.get(AGENTS[0]!.address), { ids: cursors[AGENTS[0]!.address]!.ids, fetchedAt: NOW });
   });
 });
 
