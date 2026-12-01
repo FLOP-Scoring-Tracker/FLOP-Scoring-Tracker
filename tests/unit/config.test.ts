@@ -70,6 +70,10 @@ describe('config/rules.yaml', () => {
     assert.ok(Number.isInteger(rules.activation.block) && rules.activation.block >= 0);
   });
 
+  it('records how the activation-block balances are read', () => {
+    assert.ok(rules.carryMethod === 'state' || rules.carryMethod === 'explorer', `carryMethod is ${rules.carryMethod}`);
+  });
+
   it('lists the faucet and miner sponsors as system accounts', () => {
     const byAddress = new Map(rules.systemAccounts.map((a) => [a.address, a.label]));
     assert.equal(byAddress.get('5CcDr5BcVWGqdyk7EK3S43PPd4E1yTFHPMGjtjqvRLttgXtw'), 'faucet');
@@ -254,6 +258,31 @@ describe('loadRules validation', () => {
     rejectsNaming('sources.faucet.quote', (doc) => {
       doc.sources.faucet.quote = '   ';
     });
+  });
+
+  it('allows carryMethod to be absent, and to be "state" or "explorer"', () => {
+    assert.equal(
+      loadEdited((doc) => {
+        delete doc.carryMethod;
+      }).carryMethod,
+      undefined,
+    );
+    for (const method of ['state', 'explorer'] as const) {
+      assert.equal(
+        loadEdited((doc) => {
+          doc.carryMethod = method;
+        }).carryMethod,
+        method,
+      );
+    }
+  });
+
+  it('throws when carryMethod is anything else, naming the field', () => {
+    for (const bad of ['rpc', 'State', '', null, 1, true, ['state']]) {
+      rejectsNaming('carryMethod', (doc) => {
+        doc.carryMethod = bad;
+      });
+    }
   });
 
   it('ignores fields it does not know, so later rules can add them', () => {

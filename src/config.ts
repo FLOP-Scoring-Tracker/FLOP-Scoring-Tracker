@@ -86,6 +86,19 @@ function timestamp(parent: Obj, key: string, prefix: string): string {
   return value;
 }
 
+const CARRY_METHODS = ['state', 'explorer'] as const;
+
+/** `carryMethod` is optional: absent is allowed, anything present must be one of the known methods. */
+function carryMethod(parent: Obj): Rules['carryMethod'] {
+  const value = parent.carryMethod;
+  if (value === undefined) return undefined;
+  const method = CARRY_METHODS.find((known) => known === value);
+  if (method === undefined) {
+    fail('carryMethod', `must be "state" or "explorer" (got ${describe(value)})`);
+  }
+  return method;
+}
+
 /** Whether `address` is a valid SS58 address written with the prefix-42 ("5...") encoding this chain uses. */
 function isCanonicalAddress(address: string): boolean {
   try {
@@ -109,6 +122,8 @@ function validate(raw: unknown): Rules {
   const estimate = section(raw, 'estimate');
   const loops = section(raw, 'loops');
   const links = section(raw, 'links');
+
+  const method = carryMethod(raw);
 
   const rawAccounts = raw.systemAccounts;
   if (!Array.isArray(rawAccounts)) fail('systemAccounts', 'is missing or not a list');
@@ -138,6 +153,7 @@ function validate(raw: unknown): Rules {
     explorer,
     voucherAsset,
     activation: { at: timestamp(activation, 'at', 'activation'), block: integer(activation, 'block', 'activation', 0) },
+    ...(method === undefined ? {} : { carryMethod: method }),
     faucet: { grant: flop(faucet, 'grant', 'faucet'), windowHours: positiveNumber(faucet, 'windowHours', 'faucet') },
     estimate: {
       carryAllowance: flop(estimate, 'carryAllowance', 'estimate'),

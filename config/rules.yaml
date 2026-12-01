@@ -18,6 +18,10 @@ activation:
   at: "2026-11-30T06:51:13Z"
   block: 448896
 
+# How the carry (a wallet's FLOP at the activation block) is read: `state` from the node's state at that block,
+# or `explorer` from the explorer when the node has discarded it. Reset to what the RPC serves on each check.
+carryMethod: state # tracker setting: observed 2026-12-01
+
 # The faucet pays up to `grant` per wallet in a rolling window of `windowHours` hours. source: faucet
 faucet:
   grant: "10"

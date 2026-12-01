@@ -9,6 +9,8 @@ export interface Rules {
   explorer: string;
   voucherAsset: string;
   activation: { at: string; block: number };
+  /** How the activation-block balances were last read: from the node's state, or from the explorer. */
+  carryMethod?: 'state' | 'explorer';
   faucet: { grant: Planck; windowHours: number };
   estimate: { carryAllowance: Planck; bufferPct: number; bufferFlat: Planck };
   loops: { dust: Planck; maxIntermediates: number };
