@@ -1,0 +1,21 @@
+# Takedowns the chain cannot show: places where FLOP acted on a flagged wallet, group or miner off chain, for
+# example by announcing an exclusion. The tracker adds each entry as a "flop-announced" takedown. Slashing,
+# lost sponsorship and drained vouchers are found on chain and do not belong here.
+#
+# Add one entry per wallet (or group), with a link to FLOP's own announcement. An entry without a working link
+# is skipped, and so is one with a field that is missing or wrong; the run says which and why.
+#
+#   subject:  the wallet address ("5..." form) or the group id (for example "g-0123abcd")
+#   kind:     "agent" or "miner"
+#   actedAt:  when FLOP acted, in UTC, for example "2026-12-05T10:00:00Z"
+#   detail:   one plain sentence on what FLOP did, as FLOP said it
+#   source:   the https:// link to FLOP's announcement
+#
+# Example:
+#
+# - subject: "<wallet address or group id>"
+#   kind: agent
+#   actedAt: "2026-12-05T10:00:00Z"
+#   detail: "FLOP announced that the wallet is excluded from the allocation."
+#   source: "https://example.org/the-announcement"
+[]
