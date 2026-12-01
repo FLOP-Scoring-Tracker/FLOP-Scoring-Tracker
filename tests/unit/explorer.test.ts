@@ -331,6 +331,59 @@ describe('ExplorerClient.paged', () => {
     );
     await assert.rejects(client(fetchFn).paged('/x'), ExplorerError);
   });
+
+  describe('when the explorer does not move on', () => {
+    it('fails with ExplorerError when a bare array ignores offset and repeats a page', async () => {
+      const { fetchFn, calls } = fakeFetch(() => json(range(0, 100)));
+      await assert.rejects(client(fetchFn).paged('/x'), (error: unknown) => {
+        assert.ok(error instanceof ExplorerError);
+        assert.equal(error.path, '/x?limit=100&offset=100');
+        assert.match(error.message, /same page|repeat/i);
+        return true;
+      });
+      assert.equal(calls.length, 2, 'stops at the first repeated page');
+    });
+
+    it('fails with ExplorerError when a { data, pagination } page ignores offset and claims hasMore', async () => {
+      const { fetchFn, calls } = fakeFetch(() =>
+        json({ data: range(0, 100), pagination: { total: 100_000, hasMore: true } }),
+      );
+      await assert.rejects(client(fetchFn).paged('/x'), ExplorerError);
+      assert.equal(calls.length, 2);
+    });
+
+    it('does not treat a different page that happens to follow a full one as a repeat', async () => {
+      const { fetchFn } = fakeFetch(pagesOf([range(0, 100), range(100, 200), range(200, 201)]));
+      assert.equal((await client(fetchFn).paged('/x')).length, 201);
+    });
+
+    it('caps the number of pages with maxPages, failing with ExplorerError instead of paging forever', async () => {
+      const { fetchFn, calls } = fakeFetch(({ url }) => {
+        const offset = Number(new URL(url).searchParams.get('offset'));
+        return json(range(offset, offset + 100));
+      });
+      await assert.rejects(client(fetchFn, { maxPages: 3 }).paged('/x'), (error: unknown) => {
+        assert.ok(error instanceof ExplorerError);
+        assert.match(error.message, /3 pages/);
+        assert.equal(error.status, undefined);
+        return true;
+      });
+      assert.equal(calls.length, 3);
+    });
+
+    it('lets a list that ends within maxPages through, and has a default cap well above real lists', async () => {
+      const { fetchFn } = fakeFetch(pagesOf([range(0, 100), range(100, 200), range(200, 207)]));
+      assert.equal((await client(fetchFn, { maxPages: 3 }).paged('/x')).length, 207);
+
+      const endless = fakeFetch(({ url }) => {
+        const offset = Number(new URL(url).searchParams.get('offset'));
+        return json(range(offset, offset + 100));
+      });
+      await assert.rejects(client(endless.fetchFn).paged('/x'), ExplorerError);
+      assert.ok(endless.calls.length >= 100, `the default cap stopped after only ${endless.calls.length} pages`);
+      assert.ok(endless.calls.length <= 10_000, `the default cap let ${endless.calls.length} pages through`);
+    });
+  });
 });
 
 /** An explorer transaction item in the shape the live API returns. */

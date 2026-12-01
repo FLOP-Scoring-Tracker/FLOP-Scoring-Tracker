@@ -4,6 +4,11 @@ const DEFAULT_RETRIES = 3;
 const DEFAULT_BACKOFF_MS = 1000;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_MIN_GAP_MS = 100;
+/**
+ * Pages `paged` reads before giving up (100 items each). Real lists here are a few dozen pages at most; this
+ * only stops an explorer that never says a list has ended.
+ */
+const DEFAULT_MAX_PAGES = 1000;
 /** The longest a `Retry-After` header can make a retry wait. */
 const MAX_RETRY_AFTER_MS = 60_000;
 
@@ -33,6 +38,12 @@ export interface ExplorerClientOptions {
    * header (seconds) from the explorer lengthens a wait to that time, up to one minute.
    */
   backoffMs?: number;
+  /**
+   * The most pages `paged` will read for one list (default 1000, so 100 000 items). A list that is still going
+   * after that fails with an ExplorerError, so a list that never ends cannot hang or exhaust memory. A list of
+   * exactly this many full pages cannot be told from an endless one and fails too.
+   */
+  maxPages?: number;
   /** Per-request timeout in ms (default 30 000). */
   timeoutMs?: number;
   /** How to wait (default: setTimeout). Tests pass a fake. */
@@ -73,6 +84,7 @@ export class ExplorerClient {
   readonly #minGapMs: number;
   readonly #backoffMs: number;
   readonly #timeoutMs: number;
+  readonly #maxPages: number;
   readonly #sleep: (ms: number) => Promise<void>;
   readonly #now: () => number;
   /** Resolves once the most recently queued request has been given its start time. */
@@ -86,6 +98,7 @@ export class ExplorerClient {
     this.#minGapMs = opts.minGapMs ?? DEFAULT_MIN_GAP_MS;
     this.#backoffMs = opts.backoffMs ?? DEFAULT_BACKOFF_MS;
     this.#timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.#maxPages = opts.maxPages ?? DEFAULT_MAX_PAGES;
     this.#sleep = opts.sleep ?? realSleep;
     this.#now = opts.now ?? Date.now;
   }
@@ -114,21 +127,35 @@ export class ExplorerClient {
    *
    * With `stop`, paging ends at the first item `stop` accepts: that item and all after it are left out
    * (use it on newest-first lists to fetch only what is new).
+   *
+   * Fails with an ExplorerError, rather than looping, if the explorer ignores `offset` (a page whose first
+   * item is the same as the previous page's) or if the list is still going after `maxPages` pages.
    */
   async paged<T>(path: string, stop?: (item: T) => boolean): Promise<T[]> {
     const separator = path.includes('?') ? '&' : '?';
     const items: T[] = [];
-    for (let offset = 0; ; offset += PAGE_SIZE) {
-      const pagePath = `${path}${separator}limit=${PAGE_SIZE}&offset=${offset}`;
+    let previousFirst: string | undefined;
+    for (let pageNumber = 0; pageNumber < this.#maxPages; pageNumber++) {
+      const pagePath = `${path}${separator}limit=${PAGE_SIZE}&offset=${pageNumber * PAGE_SIZE}`;
       const body = await this.get<unknown>(pagePath);
       const page = pageItems<T>(body);
       if (page === undefined) throw new ExplorerError(pagePath, undefined, 'the page is neither an array nor { data: [...] }');
+      const first = page.length === 0 ? undefined : JSON.stringify(page[0]);
+      if (first !== undefined && first === previousFirst) {
+        throw new ExplorerError(pagePath, undefined, 'the explorer returned the same page again, so it is ignoring offset');
+      }
+      previousFirst = first;
       for (const item of page) {
         if (stop?.(item) === true) return items;
         items.push(item);
       }
       if (page.length < PAGE_SIZE || hasNoMore(body)) return items;
     }
+    throw new ExplorerError(
+      `${path}${separator}limit=${PAGE_SIZE}&offset=${this.#maxPages * PAGE_SIZE}`,
+      undefined,
+      `the list is still going after ${this.#maxPages} pages (${items.length} items)`,
+    );
   }
 
   /** Wait until this request may start, keeping starts at least `minGapMs` apart even for concurrent callers. */
