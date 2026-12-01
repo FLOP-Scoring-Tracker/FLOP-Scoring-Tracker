@@ -28,24 +28,46 @@ async function timestampFromState(api: Api, hash: string): Promise<number> {
   return millis(await at.query.timestamp.now());
 }
 
-/** Block timestamp in ms, from the block's own `timestamp.set` extrinsic. Needs no historical state. */
-async function timestampFromExtrinsic(api: Api, hash: string): Promise<number> {
+/**
+ * Block timestamp in ms, from the block's own `timestamp.set` extrinsic. Needs no historical state.
+ * Only the genesis block has none, and it counts as time zero; any other block without one is an error.
+ */
+async function timestampFromExtrinsic(api: Api, hash: string, number: number): Promise<number> {
   const { block } = await api.rpc.chain.getBlock(hash);
   const set = block.extrinsics.find(({ method }) => method.section === 'timestamp' && method.method === 'set');
-  // The genesis block has no timestamp extrinsic and counts as time zero.
-  if (set === undefined) return 0;
+  if (set === undefined) {
+    if (number === 0) return 0;
+    throw new Error(`block #${number} (${hash}) has no timestamp.set extrinsic`);
+  }
   const arg = set.method.args[0];
-  if (arg === undefined) throw new Error(`timestamp.set in block ${hash} has no argument`);
+  if (arg === undefined) throw new Error(`timestamp.set in block #${number} has no argument`);
   return millis(arg);
 }
 
+const seen = new Map<number, number>();
+
+/** Timestamp of block `number`: from state if the node serves it, else from the extrinsic. Logs which. */
 async function timestampAt(api: Api, number: number): Promise<number> {
+  const cached = seen.get(number);
+  if (cached !== undefined) return cached;
+
   const hash = (await api.rpc.chain.getBlockHash(number)).toHex();
+  let ms: number;
   try {
-    return await timestampFromState(api, hash);
-  } catch {
-    return timestampFromExtrinsic(api, hash);
+    ms = await timestampFromState(api, hash);
+    console.log(`  #${number} ${iso(ms)} via state`);
+  } catch (stateError) {
+    try {
+      ms = await timestampFromExtrinsic(api, hash, number);
+    } catch (extrinsicError) {
+      throw new Error(
+        `block #${number}: state query failed (${reason(stateError)}); extrinsic read failed (${reason(extrinsicError)})`,
+      );
+    }
+    console.log(`  #${number} ${iso(ms)} via extrinsic (state query failed: ${reason(stateError)})`);
   }
+  seen.set(number, ms);
+  return ms;
 }
 
 /** Run `query` and report "ok" (with its result, if it returns text) or "failed: <reason>". */
@@ -98,7 +120,7 @@ async function main(): Promise<void> {
     console.log(`  hash:      ${hash}`);
     console.log(`  timestamp: ${iso(await timestampAt(api, low))}`);
     console.log(`  previous block (#${low - 1}) timestamp: ${previous === undefined ? 'none' : iso(previous)}`);
-    console.log(`  timestamp.set extrinsic (the pruned-state fallback): ${await probe(async () => iso(await timestampFromExtrinsic(api, hash)))}`);
+    console.log(`  timestamp.set extrinsic (the pruned-state fallback): ${await probe(async () => iso(await timestampFromExtrinsic(api, hash, low)))}`);
     console.log('state at that block (Task 4 reads balances there):');
     console.log(`  api.at(hash).query.timestamp.now: ${await probe(() => timestampFromState(api, hash))}`);
     if (system !== undefined) {

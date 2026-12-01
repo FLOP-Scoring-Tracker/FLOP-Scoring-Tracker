@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { decodeAddress, encodeAddress } from '@polkadot/util-crypto';
 import { parse, stringify } from 'yaml';
 import { loadRules } from '../../src/config.ts';
 import { parseFlop } from '../../src/units.ts';
@@ -92,6 +93,23 @@ describe('config/rules.yaml', () => {
     assert.match(rules.sources.independentDemand?.quote ?? '', /under common control/);
     assert.equal(rules.sources.commonControl?.url, 'https://flop.finance/testnet/');
     assert.match(rules.sources.commonControl?.quote ?? '', /scored as a single participant/);
+  });
+
+  it('quotes the on-chain activation event, matching the activation block and time', () => {
+    const { activation, sources } = rules;
+    assert.equal(sources.activation?.url, `https://testnet.flopscan.io/blocks/${activation.block}`);
+    assert.match(sources.activation?.quote ?? '', /campaign\.Activated/);
+    assert.ok(sources.activation?.quote.includes(`block ${activation.block}`));
+    assert.ok(sources.activation?.quote.includes(activation.at));
+    assert.match(sources.voucherAsset?.quote ?? '', /assets\.ForceCreated/);
+    assert.ok(sources.voucherAsset?.quote.includes(`block ${activation.block}`));
+    assert.match(sources.voucherAsset?.quote ?? '', /minted/);
+  });
+
+  it('backs each "source:" value with a quote that contains it', () => {
+    assert.ok(rules.sources.genesis?.quote.includes(rules.genesis));
+    assert.ok(rules.sources.rpc?.quote.includes(rules.rpc));
+    assert.ok(rules.sources.voucherAsset?.quote.includes(rules.voucherAsset));
   });
 
   it('keeps accusatory words out of the file', () => {
@@ -210,6 +228,16 @@ describe('loadRules validation', () => {
     });
     rejectsNaming('systemAccounts[0].label', (doc) => {
       doc.systemAccounts[0].label = '';
+    });
+  });
+
+  it('rejects a system account that is valid SS58 but not in the prefix-42 form', () => {
+    const faucet = '5CcDr5BcVWGqdyk7EK3S43PPd4E1yTFHPMGjtjqvRLttgXtw';
+    const prefix0 = encodeAddress(decodeAddress(faucet), 0);
+    assert.notEqual(prefix0, faucet);
+    assert.doesNotThrow(() => decodeAddress(prefix0)); // a valid address, only the wrong form
+    rejectsNaming('systemAccounts[0].address', (doc) => {
+      doc.systemAccounts[0].address = prefix0;
     });
   });
 

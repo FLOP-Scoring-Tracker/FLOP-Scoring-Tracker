@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { decodeAddress } from '@polkadot/util-crypto';
+import { decodeAddress, encodeAddress } from '@polkadot/util-crypto';
 import { parse } from 'yaml';
 import type { Planck, Rules } from './types.ts';
 import { parseFlop } from './units.ts';
@@ -7,6 +7,7 @@ import { parseFlop } from './units.ts';
 type Obj = Record<string, unknown>;
 
 const HASH = /^0x[0-9a-fA-F]{64}$/;
+const SS58_PREFIX = 42;
 const UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 
 function fail(field: string, problem: string): never {
@@ -85,6 +86,15 @@ function timestamp(parent: Obj, key: string, prefix: string): string {
   return value;
 }
 
+/** Whether `address` is a valid SS58 address written with the prefix-42 ("5...") encoding this chain uses. */
+function isCanonicalAddress(address: string): boolean {
+  try {
+    return encodeAddress(decodeAddress(address), SS58_PREFIX) === address;
+  } catch {
+    return false;
+  }
+}
+
 function validate(raw: unknown): Rules {
   if (!isObject(raw)) throw new Error('the file must hold a mapping at the top level');
 
@@ -106,10 +116,8 @@ function validate(raw: unknown): Rules {
     const prefix = `systemAccounts[${index}]`;
     if (!isObject(entry)) fail(prefix, 'is not a mapping');
     const address = text(entry, 'address', prefix);
-    try {
-      decodeAddress(address);
-    } catch {
-      fail(`${prefix}.address`, `is not a valid SS58 address (got ${describe(address)})`);
+    if (!isCanonicalAddress(address)) {
+      fail(`${prefix}.address`, `must be a valid SS58 address in the canonical prefix-42 form (got ${describe(address)})`);
     }
     return { address, label: text(entry, 'label', prefix) };
   });
