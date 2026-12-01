@@ -184,16 +184,19 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     stale = await fetchCandidates(fetcher, candidates, system, log);
 
     // Groups, then the transfers and channels of members that are not candidates, for their funding and loops.
-    const built = buildGroups(new Set(vouchers.keys()), fetcher.allTransfers(), runRules, prev.groups);
+    // An account too large to read counts as a hub: its transfers are left out of the links.
+    const unread = fetcher.oversized();
+    const linkable = fetcher.allTransfers().filter((t) => !unread.has(t.from) && !unread.has(t.to));
+    const built = buildGroups(new Set(vouchers.keys()), linkable, runRules, prev.groups);
     groups = built.groups;
-    hubs = built.hubs;
     for (const group of groups) {
       for (const member of group.agents) {
-        const transfers = await fetcher.transfers(member, true);
+        const transfers = await fetcher.transfers(member, 'reuse');
         const channels = await fetcher.channels(member);
-        if (!transfers.ok || !channels.ok) staleGroups.add(group.id);
+        if (!transfers.ok || !channels.ok || unread.has(member)) staleGroups.add(group.id);
       }
     }
+    hubs = sorted(new Set([...built.hubs, ...unread]));
   } finally {
     stopScan = true;
   }

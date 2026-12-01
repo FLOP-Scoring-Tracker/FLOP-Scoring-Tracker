@@ -42,6 +42,12 @@ export interface RefreshPolicy {
 
 export const DEFAULT_REFRESH: RefreshPolicy = { maxAgeMs: 24 * 3_600_000, perRun: 150 };
 
+/**
+ * A counterparty with more transactions than this is not read: one live account had 647,640, which is 6,477 pages and
+ * past the client's 1,000-page cap. It is treated as a hub instead (see `oversized`).
+ */
+export const MAX_COUNTERPARTY_TRANSACTIONS = 2000;
+
 interface Read<T> extends Listing<T> {
   /** True when the explorer was asked this run; false for a copy reused from the previous run. */
   fetched: boolean;
@@ -55,7 +61,8 @@ interface Read<T> extends Listing<T> {
  *
  * A counterparty may instead reuse its previous copy without asking the explorer (`reuse`): the copy is complete up
  * to the time it was read, so it can only lack newer transfers, never hold wrong ones. It is read again when it is
- * older than `refresh.maxAgeMs`, for up to `refresh.perRun` addresses a run.
+ * older than `refresh.maxAgeMs`, for up to `refresh.perRun` addresses a run. A counterparty read for the first time
+ * is first sized, and is not read if it is too large (see `oversized`).
  */
 export class WalletFetcher {
   readonly #explorer: ExplorerClient;
@@ -66,6 +73,7 @@ export class WalletFetcher {
   readonly #now: number;
   readonly #refresh: RefreshPolicy;
   #agedRefreshes = 0;
+  readonly #oversized = new Set<Address>();
   readonly #transfers = new Map<Address, Read<Transfer>>();
   readonly #channels = new Map<Address, Listing<Channel>>();
 
@@ -100,12 +108,14 @@ export class WalletFetcher {
   }
 
   /**
-   * The transfers of `address`. With `reuse`, a complete copy from the previous run is used as it is, unless it is
-   * due for a refresh (see the class comment). Without it, the explorer is always asked for anything new.
+   * The transfers of `address`. A `candidate` is always read (for anything new). A counterparty is read for anything
+   * new when `renew`ed, and with `reuse` its complete copy from the previous run is used as it is unless due for a
+   * refresh (see the class comment). A counterparty read for the first time is sized first and skipped if too large.
    */
-  async transfers(address: Address, reuse = false): Promise<Listing<Transfer>> {
+  async transfers(address: Address, mode: 'candidate' | 'renew' | 'reuse' = 'candidate'): Promise<Listing<Transfer>> {
+    const reuse = mode === 'reuse';
     const done = this.#transfers.get(address);
-    if (done !== undefined && (done.fetched || reuse)) return done;
+    if (done !== undefined && (done.fetched || reuse || (mode === 'renew' && this.#oversized.has(address)))) return done;
     const cached = this.#cached(address);
     if (reuse && cached !== undefined) {
       const age = this.#now - (this.#cursors.get(address)?.fetchedAt ?? 0);
@@ -120,6 +130,13 @@ export class WalletFetcher {
     this.#checkDeadline();
     let listing: Read<Transfer>;
     try {
+      if (mode !== 'candidate' && cached === undefined && (await this.#transactionCount(address)) > MAX_COUNTERPARTY_TRANSACTIONS) {
+        this.#log(`explorer: ${address} has more than ${MAX_COUNTERPARTY_TRANSACTIONS} transactions, so it is not read and counts as a hub`);
+        this.#oversized.add(address);
+        listing = { ok: true, items: [], fetched: false };
+        this.#transfers.set(address, listing);
+        return listing;
+      }
       const ids = cached === undefined ? undefined : new Set(cached.map((t) => t.id));
       const fresh = await fetchTransfers(this.#explorer, address, ids, { log: this.#log });
       listing = { ok: true, items: uniqueById([...fresh, ...(cached ?? [])]), fetched: true };
@@ -130,6 +147,22 @@ export class WalletFetcher {
     }
     this.#transfers.set(address, listing);
     return listing;
+  }
+
+  async #transactionCount(address: Address): Promise<number> {
+    const summary = await this.#explorer.get<{ txCount?: unknown }>(`/accounts/${address}`);
+    const count = Number(summary?.txCount);
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error(`the explorer gives no txCount for ${address}`);
+    return count;
+  }
+
+  /**
+   * Counterparties met for the first time with more than `MAX_COUNTERPARTY_TRANSACTIONS` transactions. They are not
+   * read; the indexer treats them as hubs, so they never link wallets or stand between a miner and an agent. That can
+   * only take links and loops away, never add them.
+   */
+  oversized(): ReadonlySet<Address> {
+    return this.#oversized;
   }
 
   /** The channels `address` opened as an agent. Entries the explorer lists under another agent are dropped and logged. */
@@ -218,7 +251,8 @@ export async function fetchCandidates(
   let done = 0;
   for (const candidate of candidates) {
     for (const other of counterparties(candidate, fetcher.listing(candidate), system)) {
-      if (!(await fetcher.transfers(other, !(renewed.get(candidate)?.has(other) ?? false))).ok) stale.add(candidate);
+      const mode = renewed.get(candidate)?.has(other) === true ? 'renew' : 'reuse';
+      if (!(await fetcher.transfers(other, mode)).ok) stale.add(candidate);
     }
     done += 1;
     if (done % 25 === 0 || done === candidates.length) log(`explorer: counterparties of ${done} of ${candidates.length} candidates read`);

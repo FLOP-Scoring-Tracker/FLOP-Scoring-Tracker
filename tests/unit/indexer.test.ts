@@ -144,13 +144,16 @@ function transactionItem(hash: string, transfers: Transfer[]): unknown {
 
 interface FakeExplorer {
   fail?: (path: string) => boolean;
+  extraTransfers?: Transfer[];
+  /** What `/accounts/<address>` reports as `txCount`, where it is not the number of listed transactions. */
+  txCounts?: Map<Address, number>;
   extraItems?: Map<Address, unknown[]>;
   requests?: string[];
 }
 
 /** An explorer over the recorded fixtures (plus the synthetic transfers), paged as the live one pages. */
 function fakeExplorer(opts: FakeExplorer = {}): ExplorerClient {
-  const transfers = [...world.transfers, ...SYSTEM_TRANSFERS];
+  const transfers = [...world.transfers, ...SYSTEM_TRANSFERS, ...(opts.extraTransfers ?? [])];
   const channels = [...world.channels, MISMATCHED_CHANNEL];
   const sponsored = AGENTS.map((a) => a.miner);
   const positions = [
@@ -181,6 +184,11 @@ function fakeExplorer(opts: FakeExplorer = {}): ExplorerClient {
       const all = [...(opts.extraItems?.get(account) ?? []), ...items] as { timestamp: number; hash: string }[];
       all.sort((a, b) => b.timestamp - a.timestamp || (a.hash < b.hash ? -1 : 1));
       return json(page(all, url));
+    }
+    const summary = /^\/accounts\/([^/]+)$/.exec(path)?.[1];
+    if (summary !== undefined) {
+      const listed = new Set(transfers.filter((t) => t.from === summary || t.to === summary).map((t) => t.id.split('#')[0]));
+      return json({ address: summary, txCount: opts.txCounts?.get(summary) ?? listed.size });
     }
     if (path === '/compute-channels') {
       const agent = url.searchParams.get('agent');
@@ -562,6 +570,41 @@ describe('runIndex: reading counterparties again only when needed', () => {
     writeFileSync(path, JSON.stringify(Object.fromEntries(Object.entries(cursors).map(([a, c]) => [a, c.ids]))));
     const state = readState(dir);
     assert.deepEqual(state.cursors.get(AGENTS[0]!.address), { ids: cursors[AGENTS[0]!.address]!.ids, fetchedAt: NOW });
+  });
+});
+
+describe('runIndex: an account too large to read', () => {
+  const GIANT = encodeAddress(new Uint8Array(32).fill(21), 42);
+
+  it('is not read, is treated as a hub, and links no one', async () => {
+    const dir = freshDir();
+    const requests: string[] = [];
+    const extraTransfers: Transfer[] = [
+      { id: '0xgiant1', from: W1, to: GIANT, amount: flop('9'), at: ACT + 7 * HOUR },
+      { id: '0xgiant2', from: W2, to: GIANT, amount: flop('9'), at: ACT + 8 * HOUR },
+    ];
+    const explorer = fakeExplorer({ requests, extraTransfers, txCounts: new Map([[GIANT, 647_640]]) });
+    const result = await runIndex(deps(dir, { explorer }));
+    assert.equal(result.ok, true);
+    assert.ok(!requests.some((r) => r.startsWith(`/accounts/${GIANT}/transactions`)), 'its transactions are never paged');
+    assert.ok(readJson(dir, 'hubs.json').includes(GIANT));
+    for (const group of readJson(dir, 'groups.json') as { agents: string[]; links: Transfer[] }[]) {
+      assert.ok(!group.agents.includes(W1) && !group.agents.includes(W2), 'W1 and W2 are not grouped through it');
+      assert.ok(!group.links.some((t) => t.from === GIANT || t.to === GIANT));
+    }
+    assert.deepEqual(readJson(dir, 'meta.json').staleWallets, []);
+    assert.equal(readJson(dir, `wallets/${W1}.json`).flag.colour, 'amber');
+  });
+
+  it('would otherwise join the two wallets through it (the case the rule guards)', async () => {
+    const dir = freshDir();
+    const extraTransfers: Transfer[] = [
+      { id: '0xgiant1', from: W1, to: GIANT, amount: flop('9'), at: ACT + 7 * HOUR },
+      { id: '0xgiant2', from: W2, to: GIANT, amount: flop('9'), at: ACT + 8 * HOUR },
+    ];
+    await runIndex(deps(dir, { explorer: fakeExplorer({ extraTransfers }) }));
+    const groups = readJson(dir, 'groups.json') as { agents: string[] }[];
+    assert.ok(groups.some((g) => g.agents.includes(W1) && g.agents.includes(W2)));
   });
 });
 
