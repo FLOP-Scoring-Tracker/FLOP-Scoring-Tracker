@@ -62,6 +62,7 @@ describe('config/rules.yaml', () => {
     assert.equal(rules.loops.maxIntermediates, 1);
     assert.equal(rules.links.minTransfer, parseFlop('0.4'));
     assert.equal(rules.links.hubDegree, 20);
+    assert.deepEqual(rules.hubs, { maxTransactions: 2000 });
     assert.equal(rules.staleAfterHours, 2);
   });
 
@@ -186,13 +187,21 @@ describe('loadRules validation', () => {
     assert.throws(() => loadRules(join(dir, 'missing.yaml')));
   });
 
-  for (const field of ['genesis', 'rpc', 'explorer', 'voucherAsset', 'activation', 'faucet', 'estimate', 'loops', 'links', 'systemAccounts', 'staleAfterHours', 'sources']) {
+  for (const field of ['genesis', 'rpc', 'explorer', 'voucherAsset', 'activation', 'faucet', 'estimate', 'loops', 'links', 'hubs', 'systemAccounts', 'staleAfterHours', 'sources']) {
     it(`throws when ${field} is missing`, () => {
       rejectsNaming(field, (doc) => {
         delete doc[field];
       });
     });
   }
+
+  it('throws on a hubs.maxTransactions that is not a whole number of at least 1, naming the field', () => {
+    for (const bad of [0, -5, 1.5, '2000']) {
+      rejectsNaming('hubs.maxTransactions', (doc) => {
+        doc.hubs.maxTransactions = bad;
+      });
+    }
+  });
 
   it('throws on a bad FLOP amount, naming the field', () => {
     rejectsNaming('faucet.grant', (doc) => {

@@ -42,11 +42,6 @@ export interface RefreshPolicy {
 
 export const DEFAULT_REFRESH: RefreshPolicy = { maxAgeMs: 24 * 3_600_000, perRun: 150 };
 
-/**
- * A counterparty with more transactions than this is not read: one live account had 647,640, which is 6,477 pages and
- * past the client's 1,000-page cap. It is treated as a hub instead (see `oversized`).
- */
-export const MAX_COUNTERPARTY_TRANSACTIONS = 2000;
 
 interface Read<T> extends Listing<T> {
   /** True when the explorer was asked this run; false for a copy reused from the previous run. */
@@ -72,6 +67,8 @@ export class WalletFetcher {
   readonly #checkDeadline: () => void;
   readonly #now: number;
   readonly #refresh: RefreshPolicy;
+  /** `rules.hubs.maxTransactions`: a counterparty with more is not read (see `oversized`). */
+  readonly #maxTransactions: number;
   #agedRefreshes = 0;
   readonly #oversized = new Set<Address>();
   readonly #transfers = new Map<Address, Read<Transfer>>();
@@ -84,7 +81,9 @@ export class WalletFetcher {
     checkDeadline: () => void,
     now: number,
     refresh: RefreshPolicy = DEFAULT_REFRESH,
+    maxTransactions = Number.POSITIVE_INFINITY,
   ) {
+    this.#maxTransactions = maxTransactions;
     this.#explorer = explorer;
     this.#cursors = previous.cursors;
     this.#known = previous.transfers;
@@ -130,15 +129,15 @@ export class WalletFetcher {
     this.#checkDeadline();
     let listing: Read<Transfer>;
     try {
-      if (mode !== 'candidate' && cached === undefined && (await this.#transactionCount(address)) > MAX_COUNTERPARTY_TRANSACTIONS) {
-        this.#log(`explorer: ${address} has more than ${MAX_COUNTERPARTY_TRANSACTIONS} transactions, so it is not read and counts as a hub`);
+      if (mode !== 'candidate' && cached === undefined && (await this.#transactionCount(address)) > this.#maxTransactions) {
+        this.#log(`explorer: ${address} has more than ${this.#maxTransactions} transactions, so it is not read and counts as a hub`);
         this.#oversized.add(address);
         listing = { ok: true, items: [], fetched: false };
         this.#transfers.set(address, listing);
         return listing;
       }
       const ids = cached === undefined ? undefined : new Set(cached.map((t) => t.id));
-      const fresh = await fetchTransfers(this.#explorer, address, ids, { log: this.#log });
+      const fresh = await fetchTransfers(this.#explorer, address, ids, { log: this.#log, beforePage: this.#checkDeadline });
       listing = { ok: true, items: uniqueById([...fresh, ...(cached ?? [])]), fetched: true };
     } catch (error) {
       if (error instanceof DeadlineError) throw error;
@@ -157,7 +156,7 @@ export class WalletFetcher {
   }
 
   /**
-   * Counterparties met for the first time with more than `MAX_COUNTERPARTY_TRANSACTIONS` transactions. They are not
+   * Counterparties met for the first time with more than `rules.hubs.maxTransactions` transactions. They are not
    * read; the indexer treats them as hubs, so they never link wallets or stand between a miner and an agent. That can
    * only take links and loops away, never add them.
    */
@@ -172,7 +171,7 @@ export class WalletFetcher {
     this.#checkDeadline();
     let listing: Listing<Channel>;
     try {
-      const all = await fetchChannels(this.#explorer, address, { log: this.#log });
+      const all = await fetchChannels(this.#explorer, address, { log: this.#log, beforePage: this.#checkDeadline });
       const own = all.filter((c) => c.agent === address);
       for (const c of all) if (c.agent !== address) this.#log(`explorer: dropped channel ${c.id} listed under ${address}: its agent is ${c.agent}`);
       listing = { ok: true, items: own };
@@ -209,7 +208,8 @@ export class WalletFetcher {
       const previous = this.#cursors.get(address);
       const ids = listing.items.map((t) => t.id).sort();
       if (listing.ok && listing.fetched) out.set(address, { ids, fetchedAt: this.#now });
-      else if (previous !== undefined) out.set(address, { ids, fetchedAt: previous.fetchedAt });
+      // A copy reused as it was keeps its read time. A failed read gets no cursor at all: the next run reads it in full.
+      else if (listing.ok && previous !== undefined) out.set(address, { ids, fetchedAt: previous.fetchedAt });
     }
     return out;
   }
@@ -275,24 +275,48 @@ export function explorerCarry(address: Address, transfers: Transfer[], channels:
 type Obj = Record<string, unknown>;
 const isObject = (value: unknown): value is Obj => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** The batch calls that run a list of calls as their signer. */
+const BATCHES: ReadonlySet<string> = new Set(['batch', 'batchAll', 'forceBatch']);
+
+/** The recipient of a `ledger.transfer(instrument, to, units, proof)`, from named or positional arguments. */
+function ledgerRecipient(args: unknown): Address | undefined {
+  if (isObject(args)) return normaliseAddress(args.to ?? args.dest);
+  return Array.isArray(args) ? normaliseAddress(args[1]) : undefined;
+}
+
+/** The `ledger.transfer` calls in a batch's call list (batches inside batches too), as their arguments. */
+function ledgerCalls(calls: unknown, depth = 0): unknown[] {
+  if (!Array.isArray(calls) || depth > 3) return [];
+  return calls.flatMap((call: unknown) => {
+    if (!isObject(call)) return [];
+    if (call.section === 'ledger' && call.method === 'transfer') return [call.args];
+    if (call.section === 'utility' && typeof call.method === 'string' && BATCHES.has(call.method)) {
+      return ledgerCalls(isObject(call.args) ? call.args.calls : undefined, depth + 1);
+    }
+    return [];
+  });
+}
+
 /**
- * Where `agent` sent vouchers itself since `since` (ms): the recipient of its newest successful `ledger.transfer`
- * in that time (or a phrase saying the recipient is unreadable), or undefined if it sent none. Rejects if the explorer fails, so a drain is never judged on part of
- * the list.
+ * Whether `agent` sent vouchers itself since `since` (ms): its newest successful `ledger.transfer`, on its own or
+ * inside a `utility` batch. Returns `{ to }` with the recipient, or `{ to: undefined }` when the recipient cannot be
+ * read (still a move), or undefined if it sent none. Rejects if the explorer fails, so a drain is never judged on
+ * part of the list.
  */
-export async function movedVouchersTo(explorer: ExplorerClient, agent: Address, since: number): Promise<Address | undefined> {
+export async function movedVouchersTo(explorer: ExplorerClient, agent: Address, since: number): Promise<{ to: Address | undefined } | undefined> {
   const time = (item: unknown): number => (isObject(item) ? Number(item.timestamp) : Number.NaN);
   const items = await explorer.paged<unknown>(`/accounts/${agent}/transactions`, (item) => time(item) < since);
   for (const item of items) {
-    if (!isObject(item) || item.section !== 'ledger' || item.method !== 'transfer' || item.success !== true) continue;
-    if (normaliseAddress(item.sender) !== agent) continue;
-    const params = item.params;
-    // ledger.transfer(instrument, to, units, proof): the recipient is the second argument.
-    const named = isObject(params) ? normaliseAddress(params.to) : undefined;
-    const positional = Array.isArray(params) ? normaliseAddress(params[1]) : undefined;
-    const to = named ?? positional;
-    if (to === agent) continue;
-    return to ?? 'an address the explorer does not show';
+    if (!isObject(item) || item.success !== true || normaliseAddress(item.sender) !== agent) continue;
+    let transfers: unknown[] = [];
+    if (item.section === 'ledger' && item.method === 'transfer') transfers = [item.params];
+    else if (item.section === 'utility' && typeof item.method === 'string' && BATCHES.has(item.method)) {
+      transfers = ledgerCalls(Array.isArray(item.params) ? item.params[0] : undefined);
+    }
+    for (const args of transfers) {
+      const to = ledgerRecipient(args);
+      if (to !== agent) return { to };
+    }
   }
   return undefined;
 }

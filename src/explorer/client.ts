@@ -130,12 +130,16 @@ export class ExplorerClient {
    *
    * Fails with an ExplorerError, rather than looping, if the explorer ignores `offset` (a page whose first
    * item is the same as the previous page's) or if the list is still going after `maxPages` pages.
+   *
+   * `beforePage` runs before each page is asked for; if it throws, paging ends with that error (the indexer uses it
+   * to stop at its run deadline).
    */
-  async paged<T>(path: string, stop?: (item: T) => boolean): Promise<T[]> {
+  async paged<T>(path: string, stop?: (item: T) => boolean, beforePage?: () => void): Promise<T[]> {
     const separator = path.includes('?') ? '&' : '?';
     const items: T[] = [];
     let previousFirst: string | undefined;
     for (let pageNumber = 0; pageNumber < this.#maxPages; pageNumber++) {
+      beforePage?.();
       const pagePath = `${path}${separator}limit=${PAGE_SIZE}&offset=${pageNumber * PAGE_SIZE}`;
       const body = await this.get<unknown>(pagePath);
       const page = pageItems<T>(body);

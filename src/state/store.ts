@@ -67,6 +67,13 @@ export interface Snapshot {
   counters: Counters;
 }
 
+/** A hub: an address that never joins a group. `degree`: more than `links.hubDegree` counterparties; `too-large`:
+ * more than `hubs.maxTransactions` transactions, so it was not read. */
+export interface Hub {
+  address: Address;
+  reason: 'degree' | 'too-large';
+}
+
 /** A value as it is written to disk: plain JSON, with bigints already turned into decimal strings. */
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -77,7 +84,7 @@ export interface State {
   flags: Map<Address, FlagRecord>;
   groups: Group[];
   takedowns: Takedown[];
-  hubs: Address[];
+  hubs: Hub[];
   wallets: Map<Address, Json>;
   /** Known transfer ids per address (what `fetchTransfers` may stop at), and when each address was last read in full. */
   cursors: Map<Address, Cursor>;
@@ -229,11 +236,18 @@ export function writeState(s: State, dir = 'data'): void {
 
 /**
  * Record a run attempt that did not succeed: set `meta.lastAttempt` and change nothing else, in `meta.json` or in
- * any other file.
+ * any other file. A `meta.json` that cannot be read is replaced by one holding only `lastAttempt`. Never throws on
+ * the old file's content.
  */
 export function writeAttempt(at: number, dir = 'data'): void {
   const path = join(dir, 'meta.json');
-  const meta = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>) : {};
+  let meta: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) meta = parsed as Record<string, unknown>;
+  } catch {
+    // A meta.json that cannot be read is replaced by one that holds only lastAttempt.
+  }
   writeAtomic(path, stableJson({ ...meta, lastAttempt: at }));
 }
 
@@ -315,7 +329,13 @@ export function readState(dir = 'data'): State {
   const takedowns = optional(dir, 'takedowns.json');
   if (takedowns !== undefined) s.takedowns = list(takedowns, 'takedowns.json') as Takedown[];
   const hubs = optional(dir, 'hubs.json');
-  if (hubs !== undefined) s.hubs = list(hubs, 'hubs.json').map(String);
+  if (hubs !== undefined) {
+    s.hubs = list(hubs, 'hubs.json').map((raw, i) => {
+      const hub = obj(raw, `hubs.json[${i}]`);
+      if (hub.reason !== 'degree' && hub.reason !== 'too-large') throw new Error(`hubs.json[${i}].reason is not "degree" or "too-large"`);
+      return { address: String(hub.address), reason: hub.reason };
+    });
+  }
 
   const cursors = optional(dir, 'cursors.json');
   if (cursors !== undefined) {

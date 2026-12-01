@@ -149,6 +149,7 @@ function validate(raw: unknown): Rules {
   const estimate = section(raw, 'estimate');
   const loops = section(raw, 'loops');
   const links = section(raw, 'links');
+  const hubs = section(raw, 'hubs');
 
   const method = carryMethod(raw);
   const events = takedownEvents(raw);
@@ -193,6 +194,7 @@ function validate(raw: unknown): Rules {
     },
     loops: { dust: flop(loops, 'dust', 'loops'), maxIntermediates: integer(loops, 'maxIntermediates', 'loops', 0) },
     links: { minTransfer: flop(links, 'minTransfer', 'links'), hubDegree: integer(links, 'hubDegree', 'links', 1) },
+    hubs: { maxTransactions: integer(hubs, 'maxTransactions', 'hubs', 1) },
     systemAccounts,
     staleAfterHours: positiveNumber(raw, 'staleAfterHours', ''),
     sources,

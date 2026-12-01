@@ -8,6 +8,8 @@ export type Logger = (message: string) => void;
 export interface FetchOptions {
   /** Receives one message per skipped entry (default: console.warn). */
   log?: Logger;
+  /** Runs before each page is asked for; if it throws, the fetch rejects with that error. */
+  beforePage?: () => void;
 }
 
 export interface SponsorPosition {
@@ -134,7 +136,7 @@ export async function fetchTransfers(
       return id !== undefined && knownTransactions.has(id);
     };
   }
-  const items = await c.paged<unknown>(`/accounts/${account}/transactions`, isKnown);
+  const items = await c.paged<unknown>(`/accounts/${account}/transactions`, isKnown, opts.beforePage);
 
   const seen = new Set<string>();
   const transfers: Transfer[] = [];
@@ -187,7 +189,7 @@ function settleTime(item: Obj, status: string): number | undefined {
 export async function fetchChannels(c: ExplorerClient, agent: Address, opts: FetchOptions = {}): Promise<Channel[]> {
   const log = opts.log ?? console.warn;
   const requested = requireAddress(agent, 'The agent');
-  const items = await c.paged<unknown>(`/compute-channels?agent=${requested}`);
+  const items = await c.paged<unknown>(`/compute-channels?agent=${requested}`, undefined, opts.beforePage);
 
   const seen = new Set<string>();
   const channels: Channel[] = [];

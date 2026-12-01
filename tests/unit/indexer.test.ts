@@ -10,7 +10,8 @@ import { findLoops } from '../../src/analysis/loops.ts';
 import { ExplorerClient } from '../../src/explorer/client.ts';
 import type { BlockEvents, IndexerApi } from '../../src/indexer/chain.ts';
 import { runIndex, type IndexerDeps } from '../../src/indexer.ts';
-import { readState } from '../../src/state/store.ts';
+import { movedVouchersTo } from '../../src/indexer/wallets.ts';
+import { readState, writeAttempt } from '../../src/state/store.ts';
 import type { Address, Channel, Rules, Transfer } from '../../src/types.ts';
 import { parseFlop } from '../../src/units.ts';
 import { AGENTS, CARRY_AT_ACTIVATION, FAUCET, HONEST, SPONSOR, fixtureWorld, rules as loadTestRules } from '../helpers/world.ts';
@@ -77,6 +78,8 @@ interface FakeChain {
   holders?: Map<Address, bigint>;
   events?: BlockEvents[];
   fail?: boolean;
+  /** The finalized head (default BLOCK). */
+  head?: number;
 }
 
 /** A stub chain: holders as given, the recorded carry for the five agents (0 for the rest), no validators. */
@@ -94,8 +97,8 @@ function fakeConnect(chain: FakeChain = {}): IndexerDeps['connect'] {
       genesisHash: { toHex: () => '0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800' },
       rpc: {
         chain: {
-          getFinalizedHead: async () => ({ toHex: () => hashOf(BLOCK) }),
-          getHeader: async () => ({ number: { toNumber: () => BLOCK } }),
+          getFinalizedHead: async () => ({ toHex: () => hashOf(chain.head ?? BLOCK) }),
+          getHeader: async () => ({ number: { toNumber: () => chain.head ?? BLOCK } }),
           getBlockHash: async (n: number) => ({ toHex: () => hashOf(n) }),
         },
       },
@@ -147,6 +150,8 @@ interface FakeExplorer {
   extraTransfers?: Transfer[];
   /** What `/accounts/<address>` reports as `txCount`, where it is not the number of listed transactions. */
   txCounts?: Map<Address, number>;
+  /** An account whose transaction list never ends: every page is 100 new remarks. */
+  endless?: Address;
   extraItems?: Map<Address, unknown[]>;
   requests?: string[];
 }
@@ -173,6 +178,10 @@ function fakeExplorer(opts: FakeExplorer = {}): ExplorerClient {
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
     const account = /^\/accounts\/([^/]+)\/transactions$/.exec(path)?.[1];
+    if (account !== undefined && account === opts.endless) {
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      return json(Array.from({ length: 100 }, (_, i) => ({ hash: `0xendless${offset + i}`, section: 'system', method: 'remark', sender: account, params: [], success: true, timestamp: NOW - offset - i })));
+    }
     if (account !== undefined) {
       const byTransaction = new Map<string, Transfer[]>();
       for (const t of transfers) {
@@ -422,6 +431,7 @@ describe('runIndex: a full first run over the recorded fixtures', () => {
     assert.equal(state.holders.find((h) => h.address === AGENTS[0]!.address)?.vouchers, flop(AGENTS[0]!.vouchers));
     assert.equal(state.flags.get(AGENTS[0]!.address)?.colour, 'red');
     assert.equal(typeof state.groups[0]?.links[0]?.amount, 'bigint');
+    for (const hub of state.hubs) assert.ok(['degree', 'too-large'].includes(hub.reason));
   });
 });
 
@@ -515,6 +525,160 @@ describe('runIndex: later runs', () => {
   });
 });
 
+describe('runIndex: drain checks', () => {
+  const ledger = (sender: Address, at: number, params: unknown) => ({
+    hash: `0xledger${at}`,
+    section: 'ledger',
+    method: 'transfer',
+    sender,
+    params,
+    success: true,
+    timestamp: at,
+  });
+
+  it('keeps the "moved vouchers" note on later runs, and the wallet file while it has notes', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const moved = AGENTS[0]!.address;
+    const holders = defaultHolders();
+    holders.set(moved, flop('5'));
+    const item = ledger(moved, NOW + HOUR - 600_000, ['0x01', { Id: MOVED_TO }, flop('3000').toString(), '0x02']);
+    const explorer = fakeExplorer({ extraItems: new Map([[moved, [item]]]) });
+    await runIndex(deps(dir, { connect: fakeConnect({ holders }), explorer, now: () => NOW + HOUR }));
+    assert.deepEqual(readJson(dir, `wallets/${moved}.json`).notes, [`moved vouchers to ${MOVED_TO}`]);
+    for (const later of [NOW + 2 * HOUR, NOW + 30 * HOUR]) {
+      await runIndex(deps(dir, { connect: fakeConnect({ holders }), explorer, now: () => later }));
+      assert.deepEqual(readJson(dir, `wallets/${moved}.json`).notes, [`moved vouchers to ${MOVED_TO}`], `at ${later}`);
+    }
+  });
+
+  it('fails the run when the explorer cannot say whether a drained agent moved its vouchers', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const before = snapshotFiles(dir);
+    const drained = AGENTS[1]!.address;
+    const holders = defaultHolders();
+    holders.set(drained, flop('5'));
+    let reads = 0;
+    const explorer = fakeExplorer({ fail: (path) => path.startsWith(`/accounts/${drained}/transactions`) && ++reads > 1 });
+    const result = await runIndex(deps(dir, { connect: fakeConnect({ holders }), explorer, now: () => NOW + HOUR }));
+    assert.deepEqual(result, { ok: false, changed: false });
+    assert.ok(reads > 1, 'the drain check asked the explorer');
+    for (const [path, text] of before) if (path !== 'meta.json') assert.equal(snapshotFiles(dir).get(path), text, path);
+    assert.equal(readJson(dir, 'meta.json').lastAttempt, NOW + HOUR);
+  });
+
+  it('counts a ledger.transfer inside a batch as a move, and one with no readable recipient too', async () => {
+    const explorer = fakeExplorer({
+      extraItems: new Map([
+        [
+          W1,
+          [
+            {
+              hash: '0xbatchledger',
+              section: 'utility',
+              method: 'batchAll',
+              sender: W1,
+              params: [[{ section: 'ledger', method: 'transfer', args: { instrument: '0x01', to: { Id: MOVED_TO }, units: '5', proof: '0x02' } }]],
+              success: true,
+              timestamp: NOW + 10,
+            },
+          ],
+        ],
+        [W2, [ledger(W2, NOW + 10, ['0x01', 'not an address', '5', '0x02'])]],
+      ]),
+    });
+    assert.deepEqual(await movedVouchersTo(explorer, W1, NOW), { to: MOVED_TO });
+    assert.deepEqual(await movedVouchersTo(explorer, W2, NOW), { to: undefined });
+    assert.equal(await movedVouchersTo(explorer, AGENTS[0]!.address, NOW), undefined);
+  });
+});
+
+describe('runIndex: bounded reads', () => {
+  it('stops paging a candidate at the run deadline instead of reading on to the page cap', async () => {
+    const dir = freshDir();
+    const requests: string[] = [];
+    const explorer = fakeExplorer({ requests, endless: W1 });
+    const clock = (): number => NOW + requests.length * 60_000;
+    const result = await runIndex(deps(dir, { explorer, now: clock, deadlineMs: 28 * 60_000 }));
+    assert.deepEqual(result, { ok: false, changed: false });
+    assert.ok(requests.filter((r) => r.startsWith(`/accounts/${W1}/transactions`)).length < 40, `${requests.length} requests`);
+  });
+
+  it('never writes a cursor for a failed read, so the next run reads that address in full', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const miner = AGENTS[4]!.miner;
+    const cursors = readJson(dir, 'cursors.json');
+    cursors[miner] = { fetchedAt: NOW, ids: ['0xnot-in-transfers'] };
+    writeFileSync(join(dir, 'cursors.json'), JSON.stringify(cursors));
+    await runIndex(deps(dir, { explorer: fakeExplorer({ fail: (path) => path.startsWith(`/accounts/${miner}/`) }), now: () => NOW + HOUR }));
+    assert.equal(readJson(dir, 'cursors.json')[miner], undefined);
+  });
+
+  it('treats a too-large group member as a hub and rebuilds the groups, instead of making the group stale', async () => {
+    const dir = freshDir();
+    const X = encodeAddress(new Uint8Array(32).fill(31), 42);
+    const W3 = encodeAddress(new Uint8Array(32).fill(32), 42);
+    const holders = defaultHolders();
+    holders.set(W3, flop('5'));
+    const extraTransfers: Transfer[] = [
+      { id: '0xviax1', from: W1, to: X, amount: flop('5'), at: ACT + 7 * HOUR },
+      { id: '0xviax2', from: W3, to: X, amount: flop('5'), at: ACT + 8 * HOUR },
+    ];
+    // Without the size limit, W1 and W3 form a group through X.
+    const control = freshDir();
+    await runIndex(deps(control, { connect: fakeConnect({ holders }), explorer: fakeExplorer({ extraTransfers }) }));
+    assert.ok((readJson(control, 'groups.json') as { agents: string[] }[]).some((g) => g.agents.includes(W1) && g.agents.includes(W3)));
+
+    const explorer = fakeExplorer({ extraTransfers, txCounts: new Map([[W3, 647_640]]) });
+    await runIndex(deps(dir, { connect: fakeConnect({ holders }), explorer }));
+    const meta = readJson(dir, 'meta.json');
+    assert.deepEqual(meta.staleWallets, []);
+    assert.ok(!(readJson(dir, 'groups.json') as { agents: string[] }[]).some((g) => g.agents.includes(W3)));
+    assert.deepEqual(
+      readJson(dir, 'hubs.json').find((h: { address: string }) => h.address === W3),
+      { address: W3, reason: 'too-large' },
+    );
+    assert.equal(readJson(dir, `wallets/${W1}.json`).flag.colour, 'amber');
+  });
+
+  it('records why each address is a hub', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    for (const hub of readJson(dir, 'hubs.json') as { address: string; reason: string }[]) {
+      assert.ok(['degree', 'too-large'].includes(hub.reason), JSON.stringify(hub));
+    }
+  });
+
+  it('takes the size limit from rules.hubs.maxTransactions', async () => {
+    const dir = freshDir();
+    const GIANT = encodeAddress(new Uint8Array(32).fill(21), 42);
+    const extraTransfers: Transfer[] = [{ id: '0xgiant1', from: W1, to: GIANT, amount: flop('9'), at: ACT + 7 * HOUR }];
+    const requests: string[] = [];
+    const roomy: Rules = { ...rules, hubs: { maxTransactions: 1_000_000 } };
+    await runIndex(deps(dir, { rules: roomy, explorer: fakeExplorer({ requests, extraTransfers, txCounts: new Map([[GIANT, 647_640]]) }) }));
+    assert.ok(requests.some((r) => r.startsWith(`/accounts/${GIANT}/transactions`)), 'read under a higher limit');
+  });
+});
+
+describe('runIndex: a corrupt meta.json', () => {
+  it('writeAttempt replaces a meta.json it cannot read with one holding only lastAttempt', () => {
+    const dir = freshDir();
+    writeFileSync(join(dir, 'meta.json'), '{ not json');
+    writeAttempt(NOW, dir);
+    assert.deepEqual(readJson(dir, 'meta.json'), { lastAttempt: NOW });
+  });
+
+  it('resolves { ok: false } and writes a fresh meta with only lastAttempt', async () => {
+    const dir = freshDir();
+    writeFileSync(join(dir, 'meta.json'), '{ not json');
+    const result = await runIndex(deps(dir, { connect: fakeConnect({ fail: true }) }));
+    assert.deepEqual(result, { ok: false, changed: false });
+    assert.deepEqual(readJson(dir, 'meta.json'), { lastAttempt: NOW });
+  });
+});
+
 describe('runIndex: reading counterparties again only when needed', () => {
   /** Transaction listings (not channels) the explorer was asked for, by address. */
   const listed = (requests: string[]): Set<string> =>
@@ -600,7 +764,10 @@ describe('runIndex: an account too large to read', () => {
     const result = await runIndex(deps(dir, { explorer }));
     assert.equal(result.ok, true);
     assert.ok(!requests.some((r) => r.startsWith(`/accounts/${GIANT}/transactions`)), 'its transactions are never paged');
-    assert.ok(readJson(dir, 'hubs.json').includes(GIANT));
+    assert.deepEqual(
+      readJson(dir, 'hubs.json').find((h: { address: string }) => h.address === GIANT),
+      { address: GIANT, reason: 'too-large' },
+    );
     for (const group of readJson(dir, 'groups.json') as { agents: string[]; links: Transfer[] }[]) {
       assert.ok(!group.agents.includes(W1) && !group.agents.includes(W2), 'W1 and W2 are not grouped through it');
       assert.ok(!group.links.some((t) => t.from === GIANT || t.to === GIANT));
@@ -622,25 +789,33 @@ describe('runIndex: an account too large to read', () => {
 });
 
 describe('runIndex: takedowns', () => {
-  it('records a slash of a group miner, and a blacklist when the slash says so', async () => {
+  const slashAt = (block: number): BlockEvents[] => [
+    {
+      block,
+      at: blockTime(block),
+      events: [
+        { name: 'minerSlashing.MinerSlashed', data: { miner: AGENTS[0]!.miner, reason: 'InvalidProof', amount: flop('100').toString(), blacklisted: true } },
+        { name: 'minerStaking.SponsorUnbondingStarted', data: { miner: AGENTS[0]!.miner, sponsor: SPONSOR, amount: '1' } },
+      ],
+    },
+  ];
+
+  it('does not record a slash of a miner whose agent is first flagged in the same run', async () => {
     const dir = freshDir();
+    await runIndex(deps(dir, { connect: fakeConnect({ events: slashAt(BLOCK - 10) }) }));
+    assert.deepEqual(readJson(dir, 'takedowns.json'), []);
+    assert.equal(readJson(dir, 'meta.json').counters.dealtWithMiners.value, 0);
+  });
+
+  it('records a slash of a miner of a group the previous run flagged, and a blacklist when the slash says so', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
     const miner = AGENTS[0]!.miner;
-    const at = blockTime(BLOCK - 10);
-    const events: BlockEvents[] = [
-      {
-        block: BLOCK - 10,
-        at,
-        events: [
-          { name: 'minerSlashing.MinerSlashed', data: { miner, reason: 'InvalidProof', amount: flop('100').toString(), blacklisted: true } },
-          { name: 'minerStaking.SponsorUnbondingStarted', data: { miner, sponsor: SPONSOR, amount: '1' } },
-        ],
-      },
-    ];
-    await runIndex(deps(dir, { connect: fakeConnect({ events }) }));
+    await runIndex(deps(dir, { connect: fakeConnect({ head: BLOCK + 100, events: slashAt(BLOCK + 50) }), now: () => NOW + HOUR }));
     const takedowns = readJson(dir, 'takedowns.json');
     const slashed = takedowns.find((t: { subject: string; signal: string }) => t.subject === miner && t.signal === 'slashed');
     assert.ok(slashed, JSON.stringify(takedowns));
-    assert.equal(slashed.actedAt, at);
+    assert.equal(slashed.actedAt, blockTime(BLOCK + 50));
     assert.match(slashed.detail, /^Blacklisted by FLOP \(minerSlashing\.MinerBlacklisted\) and slashed 100\.0 FLOP/);
     assert.ok(!takedowns.some((t: { signal: string }) => t.signal === 'sponsor-lost'));
     assert.equal(readJson(dir, 'meta.json').counters.dealtWithMiners.value, 1);

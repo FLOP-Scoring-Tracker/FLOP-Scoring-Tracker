@@ -27,7 +27,7 @@ import { fromPolkadot, type IndexerApi } from './indexer/chain.ts';
 import { counterValues, utcDate, walletRecord, withDayAgo } from './indexer/records.ts';
 import { firstBlockAtOrAfter, scanSlashes, slashEventsFrom } from './indexer/slashes.ts';
 import { DeadlineError, WalletFetcher, type RefreshPolicy, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
-import { readState, stableJson, stateFiles, walletFilesToRemove, writeAttempt, writeState, type Json, type State } from './state/store.ts';
+import { readState, stableJson, stateFiles, walletFilesToRemove, writeAttempt, writeState, type Hub, type Json, type State } from './state/store.ts';
 import type { Address, AppealDecision, Colour, Rules, Transfer } from './types.ts';
 
 export interface IndexerDeps {
@@ -174,29 +174,37 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const scan = scanSlashes(api, scanFrom, head.block, names, () => stopScan || deps.now() > run.deadline - SCAN_RESERVE_MS, log);
 
   // 4. Per candidate: transfers, channels, and the transfers of its counterparties.
-  const fetcher = new WalletFetcher(explorer, prev, log, checkDeadline, now, deps.refresh);
+  const fetcher = new WalletFetcher(explorer, prev, log, checkDeadline, now, deps.refresh, rules.hubs.maxTransactions);
   let stale: Set<Address>;
   const staleGroups = new Set<string>();
   let groups: Group[];
-  let hubs: Address[];
+  let hubs: Hub[];
   try {
     log(`explorer: reading ${candidates.length} candidates (estimate ${estimate} planck)`);
     stale = await fetchCandidates(fetcher, candidates, system, log);
 
     // Groups, then the transfers and channels of members that are not candidates, for their funding and loops.
-    // An account too large to read counts as a hub: its transfers are left out of the links.
+    // An account too large to read counts as a hub: its transfers are left out of the links. A member found to be too
+    // large only when its group is read is made a hub the same way, and the groups are built again without it.
     const unread = fetcher.oversized();
-    const linkable = fetcher.allTransfers().filter((t) => !unread.has(t.from) && !unread.has(t.to));
-    const built = buildGroups(new Set(vouchers.keys()), linkable, runRules, prev.groups);
-    groups = built.groups;
-    for (const group of groups) {
-      for (const member of group.agents) {
-        const transfers = await fetcher.transfers(member, 'reuse');
-        const channels = await fetcher.channels(member);
-        if (!transfers.ok || !channels.ok || unread.has(member)) staleGroups.add(group.id);
+    let built: { groups: Group[]; hubs: Address[] };
+    for (;;) {
+      const linkable = fetcher.allTransfers().filter((t) => !unread.has(t.from) && !unread.has(t.to));
+      built = buildGroups(new Set(vouchers.keys()), linkable, runRules, prev.groups);
+      const before = unread.size;
+      staleGroups.clear();
+      for (const group of built.groups) {
+        for (const member of group.agents) {
+          const transfers = await fetcher.transfers(member, 'reuse');
+          const channels = await fetcher.channels(member);
+          if (!transfers.ok || !channels.ok) staleGroups.add(group.id);
+        }
       }
+      if (unread.size === before) break;
     }
-    hubs = sorted(new Set([...built.hubs, ...unread]));
+    groups = built.groups;
+    const degreeHubs = new Set(built.hubs);
+    hubs = sorted(new Set([...built.hubs, ...unread])).map((address) => ({ address, reason: degreeHubs.has(address) ? 'degree' : 'too-large' }));
   } catch (error) {
     stopScan = true;
     await scan.catch(() => {});
@@ -227,7 +235,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     const carried = carry.get(a)?.carry ?? 0n;
     fundings.set(a, fundingFor(a, amount, carried, uniqueById(fetcher.listing(a)), paidMinersFrom(own), validators, runRules, sponsoredMiners));
   }
-  const hubSet = new Set(hubs);
+  const hubSet = new Set(hubs.map((h) => h.address));
   const groupLoops = new Map<string, Loop[]>();
   for (const group of groups) {
     const channels = group.agents.flatMap((m) => fetcher.channelList(m));
@@ -272,10 +280,10 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     if (record.colour !== 'none' || record.history.length > 0 || record.linked !== undefined || record.appeal !== undefined) flags.set(a, record);
   }
 
-  // Takedowns. `flagged` is the previous run's records; a wallet the previous run never recorded adds this run's, so
-  // the miners of a wallet flagged for the first time are watched from the first run. A drain needs a previous flag.
-  const flagged = new Map(flags);
-  for (const [a, record] of prev.flags) flagged.set(a, record);
+  // Takedowns. `flagged` is the previous run's records, before this run reclassified anyone: a drained agent may
+  // already be "none" now. So a first run watches nothing, and a miner is watched from the run after its agent is
+  // first flagged.
+  const flagged = prev.flags;
   const watched: Group[] = [...groups];
   for (const [a, loops] of ownLoops) {
     if (loops.length > 0) watched.push({ id: `wallet-${a}`, agents: [a], miners: sorted(new Set(loops.map((l) => l.miner))), links: [] });
@@ -295,22 +303,27 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     threshold,
   );
   const known = new Set(prev.takedowns.map((t) => `${t.signal}\u0000${t.subject}`));
+  // Notes carry over from the previous wallet records, so a "moved vouchers" note stays.
   const notes = new Map<Address, string[]>();
+  for (const [a, record] of prev.wallets) {
+    const kept = (record as { notes?: unknown } | null)?.notes;
+    if (Array.isArray(kept) && kept.length > 0) notes.set(a, kept.map(String));
+  }
+  const addNote = (a: Address, note: string): void => {
+    const list = notes.get(a) ?? [];
+    if (!list.includes(note)) notes.set(a, [...list, note]);
+  };
   const takedowns: Takedown[] = [];
   for (const takedown of detected) {
     if (!known.has(`${takedown.signal}\u0000${takedown.subject}`)) {
       if (takedown.signal === 'vouchers-drained') {
         const before = prev.flags.get(takedown.subject);
         if (before === undefined || !isFlag(before.colour)) continue;
-        // Ruling R32: vouchers the agent moved itself are not a takedown.
-        try {
-          const to = await movedVouchersTo(explorer, takedown.subject, prev.meta?.lastSuccess ?? now - FIRST_SCAN_MS);
-          if (to !== undefined) {
-            notes.set(takedown.subject, [`moved vouchers to ${to}`]);
-            continue;
-          }
-        } catch (error) {
-          log(`explorer: could not check whether ${takedown.subject} moved its vouchers, so no drain is recorded: ${reason(error)}`);
+        // Ruling R32: vouchers the agent moved itself are not a takedown. If the explorer cannot say, the run fails,
+        // so the next run sees the same fall and checks again; a drain is never lost or guessed.
+        const moved = await movedVouchersTo(explorer, takedown.subject, prev.meta?.lastSuccess ?? now - FIRST_SCAN_MS);
+        if (moved !== undefined) {
+          addNote(takedown.subject, moved.to === undefined ? 'moved vouchers to an address the explorer does not show' : `moved vouchers to ${moved.to}`);
           continue;
         }
       }
@@ -322,8 +335,13 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     takedowns.push(takedown);
   }
 
-  // Wallet records: every wallet coloured grey, amber or red, every linked wallet, and any with a note.
+  // Wallet records: every wallet coloured grey, amber or red, every linked wallet, and any with a note. A wallet with
+  // a note that this run did not analyse keeps its previous file.
   const wallets = new Map<Address, Json>();
+  for (const a of notes.keys()) {
+    const previous = prev.wallets.get(a);
+    if (!analysedSet.has(a) && previous !== undefined) wallets.set(a, previous);
+  }
   for (const a of analysed) {
     const previous = prev.wallets.get(a);
     if (staleAll.has(a)) {

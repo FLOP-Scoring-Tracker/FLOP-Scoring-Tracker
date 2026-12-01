@@ -19,6 +19,8 @@ export interface Rules {
   estimate: { carryAllowance: Planck; bufferPct: number; bufferFlat: Planck };
   loops: { dust: Planck; maxIntermediates: number };
   links: { minTransfer: Planck; hubDegree: number };
+  /** A counterparty with more transactions than `maxTransactions` is not read and counts as a hub. */
+  hubs: { maxTransactions: number };
   systemAccounts: { address: Address; label: string }[];
   staleAfterHours: number;
   sources: Record<string, { url: string; quote: string }>;

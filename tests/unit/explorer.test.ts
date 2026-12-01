@@ -837,3 +837,29 @@ describe('a failing page makes the whole fetch reject, so the indexer marks the 
     await assert.rejects(fetchSponsors(client(failingSecondPage({ data, pagination: { hasMore: true } }), { retries: 0 }), { log: collector().log }), ExplorerError);
   });
 });
+
+describe('beforePage', () => {
+  it('runs before every page and ends paging with its error', async () => {
+    const { fetchFn, calls } = fakeFetch(({ url }) => {
+      const offset = Number(new URL(url).searchParams.get('offset'));
+      return json(Array.from({ length: 100 }, (_, i) => ({ n: offset + i })));
+    });
+    let pages = 0;
+    const stopAtThree = (): void => {
+      pages += 1;
+      if (pages > 3) throw new Error('deadline');
+    };
+    await assert.rejects(client(fetchFn).paged('/x', undefined, stopAtThree), /deadline/);
+    assert.equal(calls.length, 3);
+  });
+
+  it('is passed through by fetchTransfers and fetchChannels', async () => {
+    const { fetchFn, calls } = fakeFetch(() => json([]));
+    const stop = (): void => {
+      throw new Error('deadline');
+    };
+    await assert.rejects(fetchTransfers(client(fetchFn), AGENT, undefined, { beforePage: stop }), /deadline/);
+    await assert.rejects(fetchChannels(client(fetchFn), AGENT, { beforePage: stop }), /deadline/);
+    assert.equal(calls.length, 0);
+  });
+});
