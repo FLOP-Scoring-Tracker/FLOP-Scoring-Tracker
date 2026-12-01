@@ -19,7 +19,7 @@ import { assertGenesis, connect } from '../src/chain/connect.ts';
 import { fetchHolders, type HoldersApi } from '../src/chain/holders.ts';
 import { storageEntry, type StorageQuery } from '../src/chain/storage.ts';
 import { loadRules } from '../src/config.ts';
-import type { Address, Planck } from '../src/types.ts';
+import type { Address, Planck, Rules } from '../src/types.ts';
 import { formatFlop } from '../src/units.ts';
 
 const EVENT_PATTERN = /slash|penal|forfeit|burn|sponsor/i;
@@ -34,9 +34,6 @@ const BLOCKS_PER_DAY = 14_400;
 const DAY_MS = 86_400_000;
 const TOP = 10;
 const EXPLAIN = 3;
-/** The tracker's default drain threshold, to see how many ordinary decreases would trip it. */
-const DRAIN_PCT = 50n;
-const DRAIN_MIN = 10n * 10n ** 18n;
 
 type Api = Awaited<ReturnType<typeof connect>>;
 type Metadata = Record<string, Record<string, { meta: { docs: { toString(): string }[] } }>>;
@@ -265,7 +262,7 @@ async function explain(api: Api, asset: string, drop: Drop, from: { number: numb
   }
 }
 
-async function compareDays(api: Api, asset: string): Promise<void> {
+async function compareDays(api: Api, asset: string, threshold: Rules['drainThreshold']): Promise<void> {
   console.log('\n== 4. Holder snapshots a day apart ==');
   const headHash = (await retry(() => api.rpc.chain.getFinalizedHead())).toHex();
   const headBlock = (await retry(() => api.rpc.chain.getHeader(headHash))).number.toNumber();
@@ -288,11 +285,15 @@ async function compareDays(api: Api, asset: string): Promise<void> {
 
   const toZero = drops.filter((d) => d.after === 0n);
   const sum = (list: Drop[]): Planck => list.reduce((total, d) => total + (d.before - d.after), 0n);
-  const trips = drops.filter((d) => d.before - d.after >= (d.before * DRAIN_PCT) / 100n && d.before - d.after >= DRAIN_MIN);
+  const trips =
+    threshold === undefined
+      ? []
+      : drops.filter((d) => (d.before - d.after) * 100n >= d.before * BigInt(threshold.pct) && d.before - d.after >= threshold.minFlop);
   const risen = now.holders.filter((h) => (old.holders.find((o) => o.address === h.address)?.vouchers ?? 0n) < h.vouchers).length;
   console.log(`  holders whose balance fell: ${drops.length} of ${old.holders.length} (${risen} rose or are new)`);
   console.log(`  total fall: ${flop(sum(drops))}; to zero or absent: ${toZero.length} holders, ${flop(sum(toZero))}`);
-  console.log(`  falls that meet the default drain threshold (>= 50% and >= 10 FLOP): ${trips.length}, ${flop(sum(trips))}`);
+  const rule = threshold === undefined ? 'no drainThreshold in the rules' : `>= ${threshold.pct}% and >= ${flop(threshold.minFlop)} FLOP`;
+  console.log(`  falls that meet the rules' drain threshold (${rule}): ${trips.length}, ${flop(sum(trips))}`);
   console.log(`  ${TOP} largest falls:`);
   for (const d of drops.slice(0, TOP)) {
     const pct = d.before === 0n ? 0 : Number(((d.before - d.after) * 10_000n) / d.before) / 100;
@@ -312,7 +313,7 @@ async function main(): Promise<void> {
     await printPalletHolders(api, rules.voucherAsset);
     const head = (await retry(() => api.rpc.chain.getHeader())).number.toNumber();
     await sampleVoucherEvents(api, rules.voucherAsset, head);
-    await compareDays(api, rules.voucherAsset);
+    await compareDays(api, rules.voucherAsset, rules.drainThreshold);
   } finally {
     await api.disconnect();
   }

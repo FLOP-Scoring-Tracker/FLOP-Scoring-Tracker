@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatFlop, parseAmount, parseFlop } from '../../src/units.ts';
+import { flopText, formatFlop, parseAmount, parseFlop } from '../../src/units.ts';
 
 const ONE = 10n ** 18n;
 
@@ -76,6 +76,31 @@ describe('formatFlop', () => {
     assert.throws(() => formatFlop(ONE, -1), { name: 'RangeError', message });
     assert.throws(() => formatFlop(ONE, 19), { name: 'RangeError', message });
     assert.throws(() => formatFlop(ONE, 1.5), { name: 'RangeError', message });
+  });
+});
+
+describe('flopText', () => {
+  it('writes one decimal with thousands separators, truncating', () => {
+    assert.equal(flopText(parseFlop('3121.1')), '3,121.1');
+    assert.equal(flopText(parseFlop('2891')), '2,891.0');
+    assert.equal(flopText(parseFlop('1500.29')), '1,500.2');
+    assert.equal(flopText(parseFlop('12345678.5')), '12,345,678.5');
+    assert.equal(flopText(parseFlop('0.4')), '0.4');
+  });
+
+  it('writes none as 0', () => {
+    assert.equal(flopText(0n), '0');
+  });
+
+  it('does not show a small amount as zero', () => {
+    assert.equal(flopText(parseFlop('0.04')), '0.040');
+    assert.equal(flopText(parseFlop('0.0019')), '0.001');
+    assert.equal(flopText(parseFlop('0.0004')), '<0.001');
+    assert.equal(flopText(1n), '<0.001');
+  });
+
+  it('keeps the sign of a negative amount', () => {
+    assert.equal(flopText(-parseFlop('1234.5')), '-1,234.5');
   });
 });
 

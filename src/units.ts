@@ -50,6 +50,20 @@ export function formatFlop(planck: bigint, dp = 3): string {
 }
 
 /**
+ * An amount as FLOP for a sentence: one decimal with thousands separators ("3,121.1"), "0" for none. It truncates,
+ * so it never overstates, and an amount too small to show in tenths gets three decimals ("0.040"), or "<0.001",
+ * so that it is never shown as zero.
+ */
+export function flopText(planck: bigint): string {
+  if (planck === 0n) return '0';
+  let text = formatFlop(planck, 1);
+  if (text === '0.0' || text === '-0.0') text = formatFlop(planck, 3);
+  if (text === '0.000' || text === '-0.000') return planck < 0n ? '>-0.001' : '<0.001';
+  const [whole = '0', fraction = ''] = text.split('.');
+  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction}`;
+}
+
+/**
  * Parse an explorer amount in planck: a bigint, a safe non-negative integer, or a
  * string holding digits, comma-grouped digits or 0x-prefixed hex. Throws otherwise.
  */

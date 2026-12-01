@@ -1,5 +1,5 @@
 import type { Address, AppealDecision, Channel, Colour, Planck, Rules, Transfer } from '../types.ts';
-import { formatFlop } from '../units.ts';
+import { flopText } from '../units.ts';
 import { estimateAt } from './estimate.ts';
 import type { Funding } from './funding.ts';
 import type { Group } from './groups.ts';
@@ -16,12 +16,6 @@ const CLEARED_ON_APPEAL = 'cleared on appeal';
 /** A colour that is shown as a flag. */
 function isFlag(colour: Colour): boolean {
   return colour === 'amber' || colour === 'red';
-}
-
-/** An amount as FLOP with one decimal and thousands separators. It truncates, so it never overstates. */
-function flopText(amount: Planck): string {
-  const [whole = '0', fraction = '0'] = formatFlop(amount, 1).split('.');
-  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction}`;
 }
 
 function shortAddress(address: Address): string {

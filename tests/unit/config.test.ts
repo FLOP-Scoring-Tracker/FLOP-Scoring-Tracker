@@ -91,6 +91,17 @@ describe('config/rules.yaml', () => {
     assert.ok(threshold.minFlop > 0n);
   });
 
+  it('describes the sponsorship events as watched and possibly routine, not as FLOP acting', () => {
+    const header = readFileSync(RULES_PATH, 'utf8').split('takedownEvents:')[0] ?? '';
+    const [slashes = '', sponsorship = ''] = header.split('Sponsorship changes');
+    assert.match(slashes, /show FLOP acting/);
+    assert.doesNotMatch(slashes, /SponsorUnbondingStarted|SponsorRefunded/);
+    assert.match(sponsorship, /watched but not proof that FLOP acted/);
+    assert.match(sponsorship, /may be routine/);
+    assert.match(sponsorship, /SponsorUnbondingStarted/);
+    assert.match(sponsorship, /SponsorRefunded/);
+  });
+
   it('keeps the default drain threshold of 50% and 10 FLOP, as the probe found no ordinary falls', () => {
     assert.deepEqual(rules.drainThreshold, { pct: 50, minFlop: parseFlop('10') });
   });

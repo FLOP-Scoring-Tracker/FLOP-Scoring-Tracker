@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import type { Address, Planck } from '../types.ts';
-import { formatFlop, normaliseAddress, parseFlop } from '../units.ts';
+import type { Address, Planck, Rules } from '../types.ts';
+import { flopText, normaliseAddress } from '../units.ts';
 import type { FlagRecord } from './flags.ts';
 import type { Group } from './groups.ts';
 
@@ -30,21 +30,24 @@ export interface TakedownSnapshot {
   sponsors: Map<Address, { status: string }>;
 }
 
-/** A slash that the chain reported against `who`, at `at` ms. */
+/**
+ * One slash-related event that the chain reported against the miner `who`, at `at` ms (its block's time).
+ *
+ * The indexer passes one entry per event it read from the events named in `rules.takedownEvents` that name a miner
+ * (the sponsorship events are not slash events: a lost sponsorship is read from the `sponsors` maps). `event` is the
+ * event's `section.method`, for example `minerSlashing.MinerSlashed`. `amount` is what the event reports as slashed,
+ * in planck, and is left out when it reports none: `minerSlashing.MinerBlacklisted` and `flopPoui.MinerSlashed` carry
+ * no amount, and a reported 0 counts as none.
+ *
+ * Events for one miner with the same `at` are one incident. A `minerStaking.SponsorStakeSlashed` in an incident that
+ * also holds a `MinerSlashed` is the sponsor-owned part of that same slash, so its amount is not added again.
+ */
 export interface SlashEvent {
   who: Address;
   at: number;
-  amount: Planck;
+  event: string;
+  amount?: Planck;
 }
-
-/** A fall in a flagged agent's vouchers counts as a drain when it is both `pct` percent and `minFlop` or more. */
-export interface DrainThreshold {
-  pct: number;
-  minFlop: Planck;
-}
-
-/** The threshold that `rules.drainThreshold` repeats: a fall of 50% or more and at least 10 FLOP. */
-export const DEFAULT_DRAIN_THRESHOLD: DrainThreshold = { pct: 50, minFlop: parseFlop('10') };
 
 const ACTIVE = 'active';
 
@@ -55,17 +58,6 @@ function compare(a: string, b: string): number {
 /** Amber and red are the flags; the colour is what counts, `since` only says when it began. */
 function isFlagged(record: FlagRecord | undefined): record is FlagRecord {
   return record !== undefined && (record.colour === 'amber' || record.colour === 'red');
-}
-
-/** An amount as FLOP with thousands separators and one decimal, but "0" for none. Truncates, so it never overstates. */
-function flopText(amount: Planck): string {
-  if (amount === 0n) return '0';
-  // A balance too small to show in tenths would read as zero: show thousandths, or say it is smaller.
-  let text = formatFlop(amount, 1);
-  if (text === '0.0') text = formatFlop(amount, 3);
-  if (text === '0.000') return '<0.001';
-  const [whole = '0', fraction = ''] = text.split('.');
-  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction}`;
 }
 
 function keyOf(takedown: Pick<Takedown, 'subject' | 'signal'>): string {
@@ -81,16 +73,77 @@ function earliest(current: number | undefined, candidate: number): number {
   return current === undefined || candidate < current ? candidate : current;
 }
 
+function methodOf(event: string): string {
+  return event.slice(event.lastIndexOf('.') + 1);
+}
+
+const isBlacklist = (event: SlashEvent): boolean => methodOf(event.event).endsWith('Blacklisted');
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+function distinct(names: string[], add: string): void {
+  if (!names.includes(add)) names.push(add);
+}
+
+/**
+ * When FLOP first acted on a miner and what it did, from all of the miner's slash events. Events are grouped into
+ * incidents by `at`; within an incident the sponsor's share of a slash is not added to the amount again. The text
+ * never says "Slashed 0 FLOP": a slash with no reported amount says so.
+ */
+function slashSummary(events: SlashEvent[]): { actedAt: number; detail: string } {
+  const sorted = [...events].sort((a, b) => a.at - b.at);
+  const incidents = new Map<number, SlashEvent[]>();
+  for (const event of sorted) incidents.set(event.at, [...(incidents.get(event.at) ?? []), event]);
+
+  const blacklisted: string[] = [];
+  const slashed: string[] = [];
+  let slashIncidents = 0;
+  let unknownAmount = false;
+  let total = 0n;
+  for (const incident of incidents.values()) {
+    for (const event of incident) if (isBlacklist(event)) distinct(blacklisted, event.event);
+    const slashes = incident.filter((event) => !isBlacklist(event));
+    if (slashes.length === 0) continue;
+
+    const primary = slashes.some((event) => methodOf(event.event) === 'MinerSlashed');
+    const counted = slashes.filter((event) => !(primary && methodOf(event.event) === 'SponsorStakeSlashed'));
+    const known = counted.reduce((sum, event) => sum + (event.amount ?? 0n), 0n);
+    slashIncidents += 1;
+    total += known;
+    if (known === 0n) unknownAmount = true;
+    for (const event of counted) distinct(slashed, event.event);
+  }
+
+  const parts: string[] = [];
+  if (blacklisted.length > 0) parts.push(`Blacklisted by FLOP (${blacklisted.join(', ')})`);
+  if (slashIncidents > 0) {
+    const notes = [slashed.join(', ')];
+    if (slashIncidents > 1) notes.push(`${slashIncidents} incidents`);
+    if (total === 0n) notes.push('amount not reported');
+    const text = total === 0n ? 'Slashed' : `Slashed ${unknownAmount ? 'at least ' : ''}${flopText(total)} FLOP`;
+    parts.push(`${text} (${notes.join('; ')})`);
+  }
+  const [first = 'Slashed', second] = parts;
+  return { actedAt: sorted[0]?.at ?? 0, detail: second === undefined ? first : `${first} and ${lowerFirst(second)}` };
+}
+
 /**
  * Work out which flagged wallets and miners FLOP has acted on, and add them to `existing`.
+ *
+ * `flagged` is the flag records in force at `prev`: the previous run's, before this run reclassifies anyone. An agent
+ * whose vouchers have fallen to almost nothing is soon no longer over the estimate, so with this run's records it
+ * would already be "none" and its drain would be missed.
  *
  * - **Drain:** a flagged agent (amber or red, its own or through its group) whose vouchers fell from `v0` in
  *   `prev` to `v1` in `now` (absent counts as 0) with `v0 - v1` at least `threshold.pct` percent of `v0` and at
  *   least `threshold.minFlop`. `actedAt` is `at`, the time of this run.
- * - **Miner signals:** for each miner of a group that has a flagged agent, a slash event against it is `slashed`
- *   (at the earliest event's time, with the amounts added up), and a sponsor position that was `active` in
- *   `prev` and is anything else, or absent, in `now` is `sponsor-lost` (at `at`). Slashes on any other wallet
- *   are not takedowns.
+ * - **Miner signals:** for each miner of a group that has a flagged agent, slash events against it (see
+ *   `SlashEvent`) give one `slashed` takedown, at the earliest event's time. Its detail names the events and the
+ *   amount slashed, or says that no amount was reported, or that the miner was blacklisted. A sponsor position that
+ *   was `active` in `prev` and is anything else, or absent, in `now` is `sponsor-lost` (at `at`); a sponsor may leave
+ *   for its own reasons, so this shows a change, not that FLOP acted. Slashes on any other wallet are not takedowns.
  * - **Manual:** every entry of `manual` becomes `flop-announced`. Its `flaggedSince` is replaced by the tracker's
  *   own flag time when the subject is a flagged wallet, a group id or a miner the tracker knows.
  *
@@ -106,7 +159,7 @@ export function detectTakedowns(
   manual: Takedown[],
   at: number,
   existing: Takedown[],
-  threshold: DrainThreshold = DEFAULT_DRAIN_THRESHOLD,
+  threshold: NonNullable<Rules['drainThreshold']>,
 ): Takedown[] {
   const result = new Map<string, Takedown>();
   const add = (takedown: Takedown): void => {
@@ -150,24 +203,14 @@ export function detectTakedowns(
     });
   }
 
-  // Slashes.
-  const slashes = new Map<Address, { first: number; total: Planck; count: number }>();
-  for (const event of now.slashEvents) {
-    const known = slashes.get(event.who);
-    if (known === undefined) slashes.set(event.who, { first: event.at, total: event.amount, count: 1 });
-    else slashes.set(event.who, { first: Math.min(known.first, event.at), total: known.total + event.amount, count: known.count + 1 });
-  }
+  // Slashes and sponsorships.
+  const slashes = new Map<Address, SlashEvent[]>();
+  for (const event of now.slashEvents) slashes.set(event.who, [...(slashes.get(event.who) ?? []), event]);
   for (const [miner, flaggedSince] of minerSince) {
-    const slash = slashes.get(miner);
-    if (slash !== undefined) {
-      add({
-        subject: miner,
-        kind: 'miner',
-        signal: 'slashed',
-        flaggedSince,
-        actedAt: slash.first,
-        detail: `Slashed ${flopText(slash.total)} FLOP${slash.count > 1 ? ` in ${slash.count} events` : ''}`,
-      });
+    const events = slashes.get(miner);
+    if (events !== undefined) {
+      const { actedAt, detail } = slashSummary(events);
+      add({ subject: miner, kind: 'miner', signal: 'slashed', flaggedSince, actedAt, detail });
     }
 
     const before = prev.sponsors.get(miner)?.status;

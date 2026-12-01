@@ -22,14 +22,15 @@ activation:
 # or `explorer` from the explorer when the node has discarded it. Reset to what the RPC serves on each check.
 carryMethod: state # tracker setting: observed 2026-12-01
 
-# On-chain events (`section.method`) that show FLOP acting on a miner linked to a flagged wallet. Every one
-# names the miner in a `miner` field. Found on 2026-12-01 with scripts/probe-takedowns.ts, which lists the events
-# in the runtime metadata. Tracker settings.
-#   Slashed: minerSlashing.MinerSlashed (miner slashed for misconduct), flopPoui.MinerSlashed (miner slashed by
-#   the proof-of-inference pallet), minerSlashing.MinerBlacklisted (miner blacklisted permanently) and
-#   minerStaking.SponsorStakeSlashed (a slash debited the sponsor's position behind the miner).
-#   Sponsorship lost: minerStaking.SponsorUnbondingStarted (the sponsor began to unbond) and
-#   minerStaking.SponsorRefunded (the sponsor's principal was released).
+# On-chain events (`section.method`) about a miner linked to a flagged wallet. Every one names the miner in a
+# `miner` field. Found on 2026-12-01 with scripts/probe-takedowns.ts, which lists the events in the runtime
+# metadata. Tracker settings.
+#   Slashes, which show FLOP acting: minerSlashing.MinerSlashed (miner slashed for misconduct),
+#   flopPoui.MinerSlashed (miner slashed by the proof-of-inference pallet), minerSlashing.MinerBlacklisted (miner
+#   blacklisted permanently) and minerStaking.SponsorStakeSlashed (the sponsor-owned part of a slash).
+#   Sponsorship changes, watched but not proof that FLOP acted, as a sponsor may leave for its own reasons and
+#   these may be routine: minerStaking.SponsorUnbondingStarted (the sponsor began to unbond) and
+#   minerStaking.SponsorRefunded (the sponsor's principal was released). 34 unbonds began in 33 minutes on 1 Dec.
 # Left out on purpose: computeChannel.AuditDataForfeited, an automatic forfeit for a missing audit blob that can
 # hit any miner that goes offline, and validators.ValidatorSlashed, which concerns validators, not miners.
 takedownEvents: # tracker setting

@@ -120,6 +120,12 @@ describe('classify', () => {
     assert.ok(!result.reason.includes(UNCLEAR));
   });
 
+  it('writes a loop amount with one decimal and thousands separators, as the shared FLOP text does', () => {
+    const wording = (returned: string) => classify(flop('50'), estimate, funding('14', [source('wallet')]), [loop(wallet(10), returned)], rules).reason;
+    assert.ok(wording('0.4').includes(': 0.4 FLOP returned'), wording('0.4'));
+    assert.ok(wording('12345.67').includes(': 12,345.6 FLOP returned'), wording('12345.67'));
+  });
+
   it('is red whatever funded the unexplained FLOP, when a loop exists', () => {
     assert.equal(classify(flop('50'), estimate, funding('14', [source('validator')]), [loop()], rules).colour, 'red');
   });
