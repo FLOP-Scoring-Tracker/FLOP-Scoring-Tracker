@@ -1,3 +1,6 @@
+import { decodeAddress, encodeAddress } from '@polkadot/util-crypto';
+import type { Address } from './types.ts';
+
 /** Planck per FLOP: FLOP amounts on chain have 18 decimals. */
 const DECIMALS = 18;
 const PLANCK_PER_FLOP = 10n ** BigInt(DECIMALS);
@@ -67,4 +70,29 @@ export function parseAmount(raw: unknown): bigint {
     if (GROUPED_INTEGER.test(text)) return BigInt(text.replaceAll(',', ''));
   }
   throw new Error(`Cannot parse amount: ${describe(raw)}`);
+}
+
+/** The SS58 prefix this chain's addresses are written in (they start with "5"). */
+const SS58_PREFIX = 42;
+/** Account ids are 32 bytes; `decodeAddress` also accepts shorter hex values, which are not accounts. */
+const ACCOUNT_ID_BYTES = 32;
+
+/**
+ * Re-encode an explorer address in the canonical prefix-42 form. Accepts an SS58 string (any prefix), a
+ * 32-byte hex account id, or an object holding one as `{ Id }` or `{ id }` (how the explorer writes a
+ * transfer's recipient). Returns undefined for anything else, including bad checksums and non-strings.
+ */
+export function normaliseAddress(raw: unknown): Address | undefined {
+  let value = raw;
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    const wrapped = value as { Id?: unknown; id?: unknown };
+    value = wrapped.Id ?? wrapped.id;
+  }
+  if (typeof value !== 'string') return undefined;
+  try {
+    const bytes = decodeAddress(value);
+    return bytes.length === ACCOUNT_ID_BYTES ? encodeAddress(bytes, SS58_PREFIX) : undefined;
+  } catch {
+    return undefined;
+  }
 }
