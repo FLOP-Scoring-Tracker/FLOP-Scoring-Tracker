@@ -1,9 +1,9 @@
-import type { Address, AppealDecision, Channel, Colour, Planck, Rules } from '../types.ts';
+import type { Address, AppealDecision, Channel, Colour, Planck, Rules, Transfer } from '../types.ts';
 import { formatFlop } from '../units.ts';
 import { estimateAt } from './estimate.ts';
 import type { Funding } from './funding.ts';
 import type { Group } from './groups.ts';
-import type { Loop } from './loops.ts';
+import { relayed, type Loop } from './loops.ts';
 
 /** The wording of each flag. The fixed sentences come from the design; a short factual detail may follow. */
 const NONE_REASON = 'At or under the estimate.';
@@ -89,25 +89,18 @@ function addTo<K>(map: Map<K, Planck>, key: K, amount: Planck): void {
   map.set(key, (map.get(key) ?? 0n) + amount);
 }
 
-/** The sum of the amounts whose key `keep` accepts. */
-function sumWhere(map: ReadonlyMap<Address, Planck>, keep: (key: Address) => boolean): Planck {
-  let sum = 0n;
-  for (const [key, amount] of map) if (keep(key)) sum += amount;
-  return sum;
-}
-
 /** What each member of one group sent into, and received from, its flagged members, from `group.links` only. */
 function flowsOf(group: Group, flagged: ReadonlySet<Address>, system: ReadonlySet<Address>) {
   const members = new Set(group.agents);
   const sent = new Map<Address, Planck>();
   const received = new Map<Address, Planck>();
-  // Through a go-between X: what each member sent X, and what X sent each member.
-  const intoX = new Map<Address, Map<Address, Planck>>();
-  const outOfX = new Map<Address, Map<Address, Planck>>();
-  const leg = (all: Map<Address, Map<Address, Planck>>, x: Address): Map<Address, Planck> => {
-    let found = all.get(x);
-    if (found === undefined) all.set(x, (found = new Map()));
-    return found;
+  // Through a go-between X: what members sent X, and what X sent members.
+  const intoX = new Map<Address, Transfer[]>();
+  const outOfX = new Map<Address, Transfer[]>();
+  const add = (all: Map<Address, Transfer[]>, x: Address, t: Transfer): void => {
+    const found = all.get(x);
+    if (found === undefined) all.set(x, [t]);
+    else found.push(t);
   };
 
   const seen = new Set<string>();
@@ -121,21 +114,22 @@ function flowsOf(group: Group, flagged: ReadonlySet<Address>, system: ReadonlySe
       if (flagged.has(t.to)) addTo(sent, t.from, t.amount);
       if (flagged.has(t.from)) addTo(received, t.to, t.amount);
     } else if (fromMember) {
-      addTo(leg(intoX, t.to), t.from, t.amount);
+      add(intoX, t.to, t);
     } else if (toMember) {
-      addTo(leg(outOfX, t.from), t.to, t.amount);
+      add(outOfX, t.from, t);
     }
   }
 
-  // Through X, the amount is the smaller of the two legs. FLOP into X counts for the sender only if X passed
-  // it to a flagged member, and FLOP out of X counts for the receiver only if a flagged member put it in.
-  const smaller = (a: Planck, b: Planck): Planck => (a < b ? a : b);
+  // Through X, FLOP counts only as X passes it on after it arrived (see `relayed`). A member sent into the flagged
+  // members what X passed from its own sends on to flagged members; a member received what X passed to it from
+  // what flagged members had sent X.
+  const passed = (legIn: Transfer[], legOut: Transfer[]): Planck => relayed(legIn, legOut).reduce((sum, r) => sum + r.amount, 0n);
   for (const [x, outs] of outOfX) {
-    const ins = intoX.get(x) ?? new Map<Address, Planck>();
-    const toFlagged = sumWhere(outs, (m) => flagged.has(m));
-    const fromFlagged = sumWhere(ins, (m) => flagged.has(m));
-    for (const [m, put] of ins) addTo(sent, m, smaller(put, toFlagged));
-    for (const [m, got] of outs) addTo(received, m, smaller(fromFlagged, got));
+    const ins = intoX.get(x) ?? [];
+    const toFlagged = outs.filter((t) => flagged.has(t.to));
+    const fromFlagged = ins.filter((t) => flagged.has(t.from));
+    for (const m of new Set(ins.map((t) => t.from))) addTo(sent, m, passed(ins.filter((t) => t.from === m), toFlagged));
+    for (const m of new Set(outs.map((t) => t.to))) addTo(received, m, passed(fromFlagged, outs.filter((t) => t.to === m)));
   }
   return { sent, received };
 }
@@ -152,8 +146,9 @@ function flowsOf(group: Group, flagged: ReadonlySet<Address>, system: ReadonlySe
  *  - **received** at least `minTransfer` from such members and turned it into vouchers: the smaller of what it
  *    received and its `unexplained` funding is at least `minTransfer`.
  *
- * Sent and received are measured from `group.links` only, and a go-between X counts as the smaller of its two
- * legs. A member that received that much but has nothing unexplained gets `linked` and no colour: anyone can
+ * Sent and received are measured from `group.links` only. Through a go-between X, FLOP counts only as X passes it
+ * on after it arrived: X's payments to flagged members count as sent by a member only up to what that member had
+ * sent X by then, and X's payments to a member count as received only up to what flagged members had sent X by then. A member that received that much but has nothing unexplained gets `linked` and no colour: anyone can
  * send FLOP to any address, so being tipped is not a flag. It is checked again on every run.
  *
  * Every address in `own` is returned, plus every group member that `own` lacks (taken as none). Every address in

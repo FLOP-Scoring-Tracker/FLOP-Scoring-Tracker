@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildGroups, type Group } from '../../src/analysis/groups.ts';
+import { buildGroups, findHubs, type Group } from '../../src/analysis/groups.ts';
 import { loadRules } from '../../src/config.ts';
 import { decodeFixture } from '../../src/explorer/fixture.ts';
 import type { Address, Rules, Transfer } from '../../src/types.ts';
@@ -262,6 +262,21 @@ describe('buildGroups', () => {
       assert.deepEqual(hubs, []);
       assert.equal(groups.length, 1);
       assert.deepEqual(groups[0]?.agents, agents);
+    });
+
+    it('is what findHubs returns for the same transfers, with system accounts ignored and a different set on request', () => {
+      const centre = wallet(500);
+      const senders = Array.from({ length: 11 }, (_, i) => wallet(i + 1));
+      const receivers = Array.from({ length: 10 }, (_, i) => wallet(i + 50));
+      const transfers = [
+        ...senders.map((s) => tx(s, centre, '2')),
+        ...receivers.map((r) => tx(centre, r, '2')),
+        ...Array.from({ length: 30 }, (_, i) => tx(FAUCET, wallet(200 + i), '10')),
+      ];
+      assert.deepEqual(findHubs(transfers, rules), [centre]);
+      assert.deepEqual(findHubs(transfers, rules), build([], transfers).hubs);
+      assert.deepEqual(findHubs(transfers, rules, new Set([FAUCET, ...senders])), [], 'with its senders treated as system accounts the centre has 10');
+      assert.deepEqual(findHubs([], rules), []);
     });
 
     it('counts distinct counterparties, not transfers', () => {

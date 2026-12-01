@@ -1,4 +1,5 @@
 import type { Address, Channel, Planck, Rules, Transfer } from '../types.ts';
+import { findHubs } from './groups.ts';
 
 /** FLOP that went round: from members to a miner through channels, and back from the miner to the members. */
 export interface Loop {
@@ -20,11 +21,14 @@ export interface Loop {
   transfers: Transfer[];
 }
 
-/** Optional sets that the caller knows and the rules do not: the hubs `buildGroups` found, and the system accounts. */
+/** Optional sets that the caller knows and the rules do not: the hubs `buildGroups` found, and more system accounts. */
 export interface LoopOptions {
-  /** Wallets that never count as an intermediate. Default: none. */
+  /**
+   * Wallets that never count as an intermediate. Default: the hubs in `transfers`, worked out as `buildGroups`
+   * does (`findHubs`). Pass `buildGroups`' own hubs when `transfers` is only part of what it saw.
+   */
   hubs?: ReadonlySet<Address>;
-  /** Wallets that are neither a miner nor an intermediate. Default: `rules.systemAccounts`. */
+  /** System accounts to add to `rules.systemAccounts` (the runtime sponsors, say). It never replaces them. */
   system?: ReadonlySet<Address>;
 }
 
@@ -37,16 +41,40 @@ function byTimeThenId(a: Transfer, b: Transfer): number {
   return a.at !== b.at ? a.at - b.at : compare(a.id, b.id);
 }
 
-function sum(transfers: readonly Transfer[]): Planck {
-  let total = 0n;
-  for (const t of transfers) total += t.amount;
-  return total;
-}
-
 function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
   const list = map.get(key);
   if (list === undefined) map.set(key, [value]);
   else list.push(value);
+}
+
+/** Part of one transfer that a relay passed on. */
+export interface Relayed {
+  transfer: Transfer;
+  /** At most `transfer.amount`, and more than zero. */
+  amount: Planck;
+}
+
+/**
+ * What a go-between X passed on, in order. `legIn` is what was sent to X, `legOut` what X sent on. FLOP cannot leave
+ * before it arrived, so each transfer of `legOut`, oldest first, counts only up to what `legIn` had delivered at or
+ * before its time, less what earlier transfers of `legOut` already used. A transfer with nothing to draw on counts
+ * for nothing and is left out of the result. Equal times count the arrival first. The inputs are not changed.
+ */
+export function relayed(legIn: readonly Transfer[], legOut: readonly Transfer[]): Relayed[] {
+  const arrivals = [...legIn].sort(byTimeThenId);
+  const result: Relayed[] = [];
+  let next = 0;
+  let available = 0n;
+  let used = 0n;
+  for (const transfer of [...legOut].sort(byTimeThenId)) {
+    while (next < arrivals.length && (arrivals[next] as Transfer).at <= transfer.at) available += (arrivals[next++] as Transfer).amount;
+    const room = available - used;
+    if (room < 1n) continue;
+    const amount = transfer.amount < room ? transfer.amount : room;
+    used += amount;
+    result.push({ transfer, amount });
+  }
+  return result;
 }
 
 /** One return of FLOP to the members, as it adds to the loop. */
@@ -62,10 +90,12 @@ interface Return {
  * A miner counts when the members' settled escrow to it, at any time, is at least one planck, and it is not a
  * member or a system account. It sent FLOP back directly (a transfer from the miner to a member, at any time:
  * before activation counts too) or through one intermediate X, a wallet that is not a system account, a hub, a
- * member or the miner. For X the return is the smaller of what the miner sent X and what X sent the members, and
- * it is dated by the second leg, the time it reached a member. Nothing goes beyond one intermediate, and
- * `rules.loops.maxIntermediates` of 0 turns intermediates off. `returned` adds the direct and every
- * intermediate return. Only a loop with `returned` of at least `rules.loops.dust` is returned.
+ * member or the miner. System accounts are `rules.systemAccounts` plus `opts.system`; hubs are `opts.hubs`, or
+ * those `findHubs` finds in `transfers`. For X the return is what X sent the members, in time order, each transfer
+ * counted only up to what the miner had sent X by then (see `relayed`): X's earlier payments to the members, from
+ * its own money, are not the miner's. It is dated by the second leg, the time it reached a member. Nothing goes
+ * beyond one intermediate, and `rules.loops.maxIntermediates` of 0 turns intermediates off. `returned` adds the
+ * direct and every intermediate return. Only a loop with `returned` of at least `rules.loops.dust` is returned.
  *
  * An intermediate that several miners sent to is measured for each of them, so their `returned` can add up to
  * more than X passed on; each loop is still a real path, and a loop only has to clear the dust threshold.
@@ -82,8 +112,7 @@ export function findLoops(
   const activationMs = Date.parse(rules.activation.at);
   if (Number.isNaN(activationMs)) throw new RangeError(`activation.at is not a date: ${rules.activation.at}`);
   const memberSet = new Set(members);
-  const system = opts.system ?? new Set(rules.systemAccounts.map((account) => account.address));
-  const hubs = opts.hubs ?? new Set<Address>();
+  const system = new Set([...rules.systemAccounts.map((account) => account.address), ...(opts.system ?? [])]);
   const dust = rules.loops.dust > 1n ? rules.loops.dust : 1n;
   const viaAllowed = rules.loops.maxIntermediates >= 1;
 
@@ -95,6 +124,7 @@ export function findLoops(
     paid.set(channel.miner, (paid.get(channel.miner) ?? 0n) + channel.escrow);
   }
   if (paid.size === 0) return [];
+  const hubs = viaAllowed ? (opts.hubs ?? new Set(findHubs(transfers, rules, system))) : new Set<Address>();
 
   // Index each transfer once, whatever number of fixtures or pages it came from.
   const seen = new Set<string>();
@@ -134,29 +164,24 @@ export function findLoops(
 
     for (const [x, legIn] of fromMiner.get(miner) ?? []) {
       if (x === miner) continue;
-      const legOut = [...(toMembers.get(x) ?? [])].sort(byTimeThenId);
-      if (legOut.length === 0) continue;
-      const received = sum(legIn);
-      const passed = sum(legOut);
-      const viaX = received < passed ? received : passed;
-      if (viaX < 1n) continue;
+      const counted = relayed(legIn, toMembers.get(x) ?? []);
+      if (counted.length === 0) continue;
 
-      returned += viaX;
-      const passedBefore = sum(legOut.filter((t) => t.at < activationMs));
-      returnedBefore += viaX < passedBefore ? viaX : passedBefore;
-      // The return reaches the members as X passes it on, up to what the miner sent X.
-      let cumulative = 0n;
-      let counted = 0n;
-      for (const t of legOut) {
-        cumulative += t.amount;
-        const upTo = cumulative < received ? cumulative : received;
-        if (upTo > counted) returns.push({ at: t.at, amount: upTo - counted });
-        counted = upTo;
+      let viaX = 0n;
+      for (const { transfer, amount } of counted) {
+        viaX += amount;
+        returns.push({ at: transfer.at, amount });
+        if (transfer.at < activationMs) returnedBefore += amount;
+        firstReturnAt = Math.min(firstReturnAt, transfer.at);
+        evidence.set(transfer.id, transfer);
       }
-      for (const t of legIn) evidence.set(t.id, t);
-      for (const t of legOut) {
+      returned += viaX;
+      // The sends to X that the counted returns drew on: the oldest, up to what was passed on.
+      let covered = 0n;
+      for (const t of [...legIn].sort(byTimeThenId)) {
+        if (covered >= viaX) break;
         evidence.set(t.id, t);
-        firstReturnAt = Math.min(firstReturnAt, t.at);
+        covered += t.amount;
       }
       if (via === undefined || viaX > via.returned || (viaX === via.returned && compare(x, via.address) < 0)) {
         via = { address: x, returned: viaX };

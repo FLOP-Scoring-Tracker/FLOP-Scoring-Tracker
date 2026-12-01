@@ -131,6 +131,33 @@ describe('classify', () => {
     assert.ok(result.reason.includes('2 miners'), result.reason);
   });
 
+  describe('with loops found from transfers', () => {
+    const FRIEND = wallet(40);
+
+    function settledChannel(): Channel {
+      return { id: 'c-honest', agent: W, miner: MINER, escrow: flop('50'), minerPaid: 0n, status: 'settled', openedAt: ACT, settledAt: ACT + HOUR };
+    }
+
+    function tx(from: Address, to: Address, amount: string, at: number): Transfer {
+      return { id: `${from}-${to}-${at}`, from, to, amount: flop(amount), at };
+    }
+
+    function classified(transfers: Transfer[]): { colour: Colour; loops: number } {
+      const loops = findLoops([W], [settledChannel()], transfers, rules);
+      const f = fundingFor(W, flop('50'), 0n, transfers, paidMinersFrom([settledChannel()]), new Set(), rules);
+      return { colour: classify(flop('50'), flop('36'), f, loops, rules).colour, loops: loops.length };
+    }
+
+    it('stays amber when a friend paid the wallet before the miner ever paid the friend', () => {
+      // The friend funded the wallet (unexplained FLOP), and later happened to be paid by the same miner. Not a loop.
+      assert.deepEqual(classified([tx(FRIEND, W, '40', ACT + HOUR), tx(MINER, FRIEND, '40', ACT + 2 * HOUR)]), { colour: 'amber', loops: 0 });
+    });
+
+    it('is red when the miner paid the friend first and the friend then paid the wallet', () => {
+      assert.deepEqual(classified([tx(MINER, FRIEND, '40', ACT + HOUR), tx(FRIEND, W, '40', ACT + 2 * HOUR)]), { colour: 'red', loops: 1 });
+    });
+  });
+
   it('never uses the words the site avoids', () => {
     // Written in pieces so that a search of the repo for those words finds none of them, in this guard or elsewhere.
     const banned = new RegExp(['che' + 'at', 'fra' + 'ud', 'sc' + 'am'].join('|'), 'i');
@@ -167,6 +194,11 @@ describe('inheritGroupFlags', () => {
   function tx(from: Address, to: Address, amount: string): Transfer {
     n += 1;
     return { id: `t${String(n).padStart(4, '0')}`, from, to, amount: flop(amount), at: n };
+  }
+
+  /** A transfer of an amount in planck, to sit just under or exactly on `rules.links.minTransfer`. */
+  function txp(from: Address, to: Address, amount: bigint): Transfer {
+    return { ...tx(from, to, '0'), amount };
   }
 
   function group(agents: Address[], links: Transfer[], id = G): Group {
@@ -209,26 +241,31 @@ describe('inheritGroupFlags', () => {
     });
 
     it('needs at least links.minTransfer, and counts what was sent to every flagged member together', () => {
-      const small = tx(FEEDER, RED, '0.9');
-      const smaller = { ...tx(FEEDER, AMBER, '0.1'), amount: rules.links.minTransfer - flop('0.9') };
-      const below = inheritGroupFlags(ownOf([[RED, 'red'], [FEEDER, 'none']]), [group([RED, FEEDER], [small])], new Map(), rules);
+      const min = rules.links.minTransfer;
+      const half = min / 2n;
+      const below = inheritGroupFlags(
+        ownOf([[RED, 'red'], [FEEDER, 'none']]),
+        [group([RED, FEEDER], [txp(FEEDER, RED, min - 1n)])],
+        new Map(),
+        rules,
+      );
       assert.equal(below.get(FEEDER)?.colour, 'none');
       assert.equal(below.get(FEEDER)?.viaGroup, false);
       const together = inheritGroupFlags(
         ownOf([[RED, 'red'], [AMBER, 'amber'], [FEEDER, 'none']]),
-        [group([RED, AMBER, FEEDER], [small, smaller])],
+        [group([RED, AMBER, FEEDER], [txp(FEEDER, RED, half), txp(FEEDER, AMBER, min - half)])],
         new Map(),
         rules,
       );
-      assert.equal(together.get(FEEDER)?.colour, 'red', 'exactly the minimum: 0.9 + 0.1');
-      const exact = inheritGroupFlags(ownOf([[RED, 'red'], [FEEDER, 'none']]), [group([RED, FEEDER], [tx(FEEDER, RED, '1')])], new Map(), rules);
+      assert.equal(together.get(FEEDER)?.colour, 'red', 'exactly the minimum, in two parts');
+      const exact = inheritGroupFlags(ownOf([[RED, 'red'], [FEEDER, 'none']]), [group([RED, FEEDER], [txp(FEEDER, RED, min)])], new Map(), rules);
       assert.equal(exact.get(FEEDER)?.colour, 'red');
     });
 
     it('does not count FLOP sent to a member that is not flagged', () => {
       const result = inheritGroupFlags(
         ownOf([[RED, 'red'], [OTHER, 'none'], [FEEDER, 'none']]),
-        [group([RED, OTHER, FEEDER], [tx(FEEDER, OTHER, '6'), tx(RED, FEEDER, '0.1')])],
+        [group([RED, OTHER, FEEDER], [tx(FEEDER, OTHER, '6'), txp(RED, FEEDER, rules.links.minTransfer - 1n)])],
         new Map(),
         rules,
       );
@@ -236,27 +273,58 @@ describe('inheritGroupFlags', () => {
     });
 
     it('counts FLOP sent through one intermediate, as the smaller of the two legs', () => {
-      const inGroup = (second: string): ReturnType<typeof inheritGroupFlags> =>
+      const inGroup = (second: bigint): ReturnType<typeof inheritGroupFlags> =>
         inheritGroupFlags(
           ownOf([[RED, 'red'], [FEEDER, 'none']]),
-          [group([RED, FEEDER], [tx(FEEDER, HUB, '6'), tx(HUB, RED, second)])],
+          [group([RED, FEEDER], [tx(FEEDER, HUB, '6'), txp(HUB, RED, second)])],
           new Map(),
           rules,
         );
-      assert.equal(inGroup('3').get(FEEDER)?.colour, 'red');
-      assert.equal(inGroup('0.9').get(FEEDER)?.colour, 'none');
-      assert.equal(inGroup('3').get(HUB), undefined, 'the intermediate is not a member and gets no entry');
+      assert.equal(inGroup(flop('3')).get(FEEDER)?.colour, 'red');
+      assert.equal(inGroup(rules.links.minTransfer - 1n).get(FEEDER)?.colour, 'none');
+      assert.equal(inGroup(flop('3')).get(HUB), undefined, 'the intermediate is not a member and gets no entry');
     });
 
     it('ignores what an intermediate got from other members when the legs are measured', () => {
       const result = inheritGroupFlags(
         ownOf([[RED, 'red'], [OTHER, 'none'], [FEEDER, 'none']]),
-        [group([RED, OTHER, FEEDER], [tx(OTHER, HUB, '9'), tx(FEEDER, HUB, '0.5'), tx(HUB, RED, '9')])],
+        [group([RED, OTHER, FEEDER], [tx(OTHER, HUB, '9'), txp(FEEDER, HUB, rules.links.minTransfer - 1n), tx(HUB, RED, '9')])],
         new Map(),
         rules,
       );
       assert.equal(result.get(OTHER)?.colour, 'red');
-      assert.equal(result.get(FEEDER)?.colour, 'none', 'its own leg is 0.5');
+      assert.equal(result.get(FEEDER)?.colour, 'none', 'its own leg is under the minimum');
+    });
+
+    it('counts nothing sent through an intermediate that passed it on to a flagged member before the member sent it anything', () => {
+      const early = inheritGroupFlags(
+        ownOf([[RED, 'red'], [FEEDER, 'none']]),
+        [group([RED, FEEDER], [tx(HUB, RED, '6'), tx(FEEDER, HUB, '6')])],
+        new Map(),
+        rules,
+      );
+      assert.equal(early.get(FEEDER)?.colour, 'none');
+      assert.equal(early.get(FEEDER)?.viaGroup, false);
+      const inOrder = inheritGroupFlags(
+        ownOf([[RED, 'red'], [FEEDER, 'none']]),
+        [group([RED, FEEDER], [tx(FEEDER, HUB, '6'), tx(HUB, RED, '6')])],
+        new Map(),
+        rules,
+      );
+      assert.equal(inOrder.get(FEEDER)?.colour, 'red');
+    });
+
+    it('counts only the part of what an intermediate passed on that the member\'s earlier sends cover', () => {
+      const min = rules.links.minTransfer;
+      // The go-between paid the red member min - 1 before the member sent anything, and min - 1 after it sent min.
+      // Added up that would be 2 x min - 2, enough; in order only min - 1 is covered, one planck short.
+      const result = inheritGroupFlags(
+        ownOf([[RED, 'red'], [FEEDER, 'none']]),
+        [group([RED, FEEDER], [txp(HUB, RED, min - 1n), txp(FEEDER, HUB, min), txp(HUB, RED, min - 1n)])],
+        new Map(),
+        rules,
+      );
+      assert.equal(result.get(FEEDER)?.colour, 'none');
     });
 
     it('does not use a transfer the other way: being sent FLOP by a flagged member is not sending it', () => {
@@ -313,13 +381,15 @@ describe('inheritGroupFlags', () => {
     it('needs the smaller of what it received and what is unexplained to reach links.minTransfer', () => {
       const own = ownOf([[RED, 'red'], [FEEDER, 'none']]);
       const links = [tx(RED, FEEDER, '50')];
-      const tiny = inheritGroupFlags(own, [group([RED, FEEDER], links)], fundings([[FEEDER, '0.9']]), rules);
-      assert.equal(tiny.get(FEEDER)?.colour, 'none', 'unexplained 0.9');
+      const min = rules.links.minTransfer;
+      const withUnexplained = (planck: bigint): Map<Address, Funding> => new Map([[FEEDER, { ...funding('0'), unexplained: planck }]]);
+      const tiny = inheritGroupFlags(own, [group([RED, FEEDER], links)], withUnexplained(min - 1n), rules);
+      assert.equal(tiny.get(FEEDER)?.colour, 'none', 'unexplained one planck under the minimum');
       assert.ok(tiny.get(FEEDER)?.linked);
-      const exact = inheritGroupFlags(own, [group([RED, FEEDER], links)], fundings([[FEEDER, '1']]), rules);
-      assert.equal(exact.get(FEEDER)?.colour, 'red', 'unexplained 1');
-      const little = inheritGroupFlags(own, [group([RED, FEEDER], [tx(RED, FEEDER, '0.9')])], fundings([[FEEDER, '40']]), rules);
-      assert.equal(little.get(FEEDER)?.colour, 'none', 'received 0.9');
+      const exact = inheritGroupFlags(own, [group([RED, FEEDER], links)], withUnexplained(min), rules);
+      assert.equal(exact.get(FEEDER)?.colour, 'red', 'unexplained exactly the minimum');
+      const little = inheritGroupFlags(own, [group([RED, FEEDER], [txp(RED, FEEDER, min - 1n)])], fundings([[FEEDER, '40']]), rules);
+      assert.equal(little.get(FEEDER)?.colour, 'none', 'received one planck under the minimum');
       assert.equal(little.get(FEEDER)?.linked, undefined, 'too little to be linked');
     });
 
@@ -344,6 +414,25 @@ describe('inheritGroupFlags', () => {
       assert.equal(result.get(FEEDER)?.reason, SPENT);
       const unspent = inheritGroupFlags(own, [via], fundings([[FEEDER, '0']]), rules);
       assert.deepEqual(unspent.get(FEEDER)?.linked, { group: G, received: flop('30') });
+    });
+
+    it('counts nothing received through an intermediate that paid the member before a flagged member paid the intermediate', () => {
+      const own = ownOf([[RED, 'red'], [FEEDER, 'none']]);
+      const early = inheritGroupFlags(own, [group([RED, FEEDER], [tx(HUB, FEEDER, '50'), tx(RED, HUB, '50')])], fundings([[FEEDER, '40']]), rules);
+      assert.equal(early.get(FEEDER)?.colour, 'none');
+      assert.equal(early.get(FEEDER)?.linked, undefined, 'nothing came from the flagged member');
+      const inOrder = inheritGroupFlags(own, [group([RED, FEEDER], [tx(RED, HUB, '50'), tx(HUB, FEEDER, '50')])], fundings([[FEEDER, '40']]), rules);
+      assert.equal(inOrder.get(FEEDER)?.colour, 'red');
+    });
+
+    it('counts only the part of what the intermediate paid the member that the flagged member\'s earlier sends cover', () => {
+      const result = inheritGroupFlags(
+        ownOf([[RED, 'red'], [FEEDER, 'none']]),
+        [group([RED, FEEDER], [tx(RED, HUB, '30'), tx(HUB, FEEDER, '20'), tx(HUB, FEEDER, '20')])],
+        fundings([[FEEDER, '0']]),
+        rules,
+      );
+      assert.deepEqual(result.get(FEEDER)?.linked, { group: G, received: flop('30') });
     });
 
     it('sums direct and indirect receipts', () => {
@@ -797,12 +886,12 @@ describe('recorded fixtures', () => {
   /** The fixture world analysed as the indexer will: groups, group loops, funding, estimate and class for each agent. */
   function analyse() {
     const world = fixtureWorld();
-    const { groups } = buildGroups(world.agents, world.transfers, rules, []);
+    const { groups, hubs } = buildGroups(world.agents, world.transfers, rules, []);
     const estimate = estimateAt(rules, NOON);
     const group = groups.find((g) => g.agents.includes(AGENTS[0]!.address));
     assert.ok(group, 'the top agents sit in a group');
     for (const agent of AGENTS) assert.ok(group.agents.includes(agent.address), `${agent.address} is in that group`);
-    const loops = findLoops(group.agents, world.channels, world.transfers, rules);
+    const loops = findLoops(group.agents, world.channels, world.transfers, rules, { hubs: new Set(hubs) });
     return { world, groups, group, loops, estimate };
   }
 

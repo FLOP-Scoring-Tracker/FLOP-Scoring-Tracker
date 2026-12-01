@@ -22,6 +22,55 @@ function byTimeThenId(a: Transfer, b: Transfer): number {
   return a.at !== b.at ? a.at - b.at : compare(a.id, b.id);
 }
 
+/** The addresses of `rules.systemAccounts`. */
+function systemOf(rules: Rules): Set<Address> {
+  return new Set(rules.systemAccounts.map((account) => account.address));
+}
+
+/** The edges that link wallets: each transfer id once, of at least `minTransfer`, between two different non-system addresses. */
+function edgesOf(transfers: Transfer[], rules: Rules, system: ReadonlySet<Address>): Map<string, Transfer> {
+  const edges = new Map<string, Transfer>();
+  for (const t of transfers) {
+    if (t.amount < rules.links.minTransfer || t.from === t.to || system.has(t.from) || system.has(t.to)) continue;
+    if (!edges.has(t.id)) edges.set(t.id, t);
+  }
+  return edges;
+}
+
+/** Each address's distinct counterparties across `edges`, whichever way the transfer went. */
+function counterpartiesOf(edges: ReadonlyMap<string, Transfer>): Map<Address, Set<Address>> {
+  const counterparties = new Map<Address, Set<Address>>();
+  const meet = (a: Address, b: Address): void => {
+    const known = counterparties.get(a);
+    if (known === undefined) counterparties.set(a, new Set([b]));
+    else known.add(b);
+  };
+  for (const t of edges.values()) {
+    meet(t.from, t.to);
+    meet(t.to, t.from);
+  }
+  return counterparties;
+}
+
+/** The addresses with more than `rules.links.hubDegree` distinct counterparties. */
+function hubsOf(counterparties: ReadonlyMap<Address, ReadonlySet<Address>>, rules: Rules): Set<Address> {
+  const hubs = new Set<Address>();
+  for (const [address, others] of counterparties) {
+    if (others.size > rules.links.hubDegree) hubs.add(address);
+  }
+  return hubs;
+}
+
+/**
+ * The hubs in `transfers`, sorted: the addresses with more than `rules.links.hubDegree` distinct counterparties
+ * across the edges that `buildGroups` draws (transfers of at least `rules.links.minTransfer` between two non-system
+ * addresses). `buildGroups` returns the same list for the same transfers. `system` is the set of system accounts and
+ * defaults to `rules.systemAccounts`; a caller that passes one passes the whole set.
+ */
+export function findHubs(transfers: Transfer[], rules: Rules, system: ReadonlySet<Address> = systemOf(rules)): Address[] {
+  return [...hubsOf(counterpartiesOf(edgesOf(transfers, rules, system)), rules)].sort(compare);
+}
+
 /** Union-find over addresses, with path compression. */
 class Components {
   private readonly parent = new Map<Address, Address>();
@@ -83,29 +132,9 @@ export function buildGroups(
   rules: Rules,
   previous: Group[],
 ): { groups: Group[]; hubs: Address[] } {
-  const system = new Set(rules.systemAccounts.map((account) => account.address));
-
-  const edges = new Map<string, Transfer>();
-  for (const t of transfers) {
-    if (t.amount < rules.links.minTransfer || t.from === t.to || system.has(t.from) || system.has(t.to)) continue;
-    if (!edges.has(t.id)) edges.set(t.id, t);
-  }
-
-  const counterparties = new Map<Address, Set<Address>>();
-  const meet = (a: Address, b: Address): void => {
-    const known = counterparties.get(a);
-    if (known === undefined) counterparties.set(a, new Set([b]));
-    else known.add(b);
-  };
-  for (const t of edges.values()) {
-    meet(t.from, t.to);
-    meet(t.to, t.from);
-  }
-
-  const hubSet = new Set<Address>();
-  for (const [address, others] of counterparties) {
-    if (others.size > rules.links.hubDegree) hubSet.add(address);
-  }
+  const edges = edgesOf(transfers, rules, systemOf(rules));
+  const counterparties = counterpartiesOf(edges);
+  const hubSet = hubsOf(counterparties, rules);
   const hubs = [...hubSet].sort(compare);
 
   /** An agent that is not a hub. */

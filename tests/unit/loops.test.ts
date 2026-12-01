@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
-import { buildGroups } from '../../src/analysis/groups.ts';
-import { findLoops } from '../../src/analysis/loops.ts';
+import { buildGroups, findHubs } from '../../src/analysis/groups.ts';
+import { findLoops, relayed } from '../../src/analysis/loops.ts';
 import type { Address, Channel, Rules, Transfer } from '../../src/types.ts';
 import { parseFlop } from '../../src/units.ts';
 import { AGENTS, FAUCET, HONEST, SPONSOR, fixtureWorld, rules as loadTestRules } from '../helpers/world.ts';
@@ -200,9 +200,40 @@ describe('findLoops', () => {
       assert.deepEqual(findLoops([A1], channels, [tx(MINER, MINER, '5', ACT)], rules), [], 'the miner to itself');
     });
 
-    it('lets the caller choose the system accounts', () => {
+    it('adds the caller\'s system accounts to the rules\' and never replaces them', () => {
+      const leg = (via: Address): Transfer[] => [tx(MINER, via, '5', ACT), tx(via, A1, '5', ACT + HOUR)];
+      const channels = [channel(A1, MINER)];
+      assert.deepEqual(findLoops([A1], channels, leg(X), rules, { system: new Set([X]) }), [], 'the extra account');
+      // A caller that lists only the runtime sponsors still gets the faucet and the known sponsors excluded.
+      const extra = { system: new Set([wallet(77)]) };
+      assert.deepEqual(findLoops([A1], channels, leg(FAUCET), rules, extra), [], 'the faucet');
+      assert.deepEqual(findLoops([A1], channels, leg(SPONSOR), rules, extra), [], 'a sponsor in the rules');
+      assert.equal(findLoops([A1], channels, leg(X), rules, extra).length, 1, 'an ordinary wallet is still an intermediate');
+      // And a system account that a channel paid is no miner, with or without extra accounts.
+      assert.deepEqual(findLoops([A1], [channel(A1, FAUCET)], [tx(FAUCET, A1, '5', ACT)], rules, extra), []);
+    });
+
+    it('works out the hubs from the transfers when it is not given any, as buildGroups does', () => {
+      const channels = [channel(A1, MINER)];
       const leg = [tx(MINER, X, '5', ACT), tx(X, A1, '5', ACT + HOUR)];
-      assert.deepEqual(findLoops([A1], [channel(A1, MINER)], leg, rules, { system: new Set([X]) }), []);
+      // X has 22 distinct counterparties: the miner, A1 and 20 more. That is more than rules.links.hubDegree (20).
+      const busy = Array.from({ length: 20 }, (_, i) => tx(X, wallet(100 + i), '5', ACT + 2 * HOUR));
+      assert.deepEqual(findHubs([...leg, ...busy], rules), [X]);
+      assert.deepEqual(findLoops([A1], channels, [...leg, ...busy], rules), [], 'X is a hub, so not an intermediate');
+      // One fewer is 21, still above the limit; two fewer is exactly 20, which is not a hub.
+      assert.deepEqual(findLoops([A1], channels, [...leg, ...busy.slice(1)], rules), [], 'X has 21 counterparties');
+      assert.equal(findLoops([A1], channels, [...leg, ...busy.slice(2)], rules).length, 1, 'X has 20 counterparties');
+      // Counterparties count only across transfers that could link: below links.minTransfer they are not edges.
+      const dust = Array.from({ length: 20 }, (_, i) => ({ ...tx(X, wallet(200 + i), '5', ACT), amount: rules.links.minTransfer - 1n }));
+      assert.equal(findLoops([A1], channels, [...leg, ...dust], rules).length, 1);
+    });
+
+    it('uses the hubs it is given instead of working them out', () => {
+      const channels = [channel(A1, MINER)];
+      const leg = [tx(MINER, X, '5', ACT), tx(X, A1, '5', ACT + HOUR)];
+      const busy = Array.from({ length: 20 }, (_, i) => tx(X, wallet(100 + i), '5', ACT + 2 * HOUR));
+      assert.equal(findLoops([A1], channels, [...leg, ...busy], rules, { hubs: new Set() }).length, 1, 'told there are none');
+      assert.deepEqual(findLoops([A1], channels, leg, rules, { hubs: new Set([X]) }), [], 'told X is one');
     });
 
     it('goes no further than rules.loops.maxIntermediates allows', () => {
@@ -258,6 +289,93 @@ describe('findLoops', () => {
     });
   });
 
+  describe('the order of the two legs', () => {
+    it('counts nothing that X sent the members before the miner sent X anything', () => {
+      const early = tx(X, A1, '5', ACT + HOUR);
+      const into = tx(MINER, X, '5', ACT + 2 * HOUR);
+      assert.deepEqual(findLoops([A1], [channel(A1, MINER)], [early, into], rules), []);
+    });
+
+    it('counts a transfer that X sent in the same instant as the miner sent X', () => {
+      const [loop] = findLoops([A1], [channel(A1, MINER)], [tx(X, A1, '5', ACT + HOUR), tx(MINER, X, '5', ACT + HOUR)], rules);
+      assert.equal(loop?.returned, parseFlop('5'));
+    });
+
+    it('counts only the part of a later transfer that the miner\'s earlier sends cover, and leaves the rest out of the evidence', () => {
+      const uncovered = tx(X, A1, '2', ACT + HOUR / 2);
+      const into = tx(MINER, X, '3', ACT + HOUR);
+      const first = tx(X, A1, '2', ACT + 2 * HOUR);
+      const second = tx(X, A1, '2', ACT + 3 * HOUR);
+      const later = tx(MINER, X, '9', ACT + 4 * HOUR); // arrives after everything X passed on
+      const [loop] = findLoops([A1], [channel(A1, MINER)], [later, second, uncovered, first, into], rules);
+      assert.equal(loop?.returned, parseFlop('3'), '2 from the first, 1 of the second');
+      assert.equal(loop?.firstReturnAt, first.at, 'not the transfer before the miner sent anything');
+      assert.deepEqual(loop?.transfers, [into, first, second], 'only the legs that were counted');
+    });
+
+    it('dates the counted part, so only what X sent after activation counts as after it', () => {
+      const [loop] = findLoops(
+        [A1],
+        [channel(A1, MINER)],
+        [tx(MINER, X, '10', ACT - 2 * DAY), tx(X, A1, '4', ACT - DAY), tx(X, A1, '9', ACT + HOUR)],
+        rules,
+      );
+      assert.equal(loop?.returned, parseFlop('10'));
+      assert.equal(loop?.returnedBefore, parseFlop('4'));
+    });
+
+    it('counts nothing when X sent the members FLOP before activation and the miner sent X only afterwards', () => {
+      assert.deepEqual(findLoops([A1], [channel(A1, MINER)], [tx(X, A1, '10', ACT - HOUR), tx(MINER, X, '10', ACT + HOUR)], rules), []);
+    });
+
+    it('reaches the dust threshold at the time of the counted transfer that took it there', () => {
+      const [loop] = findLoops(
+        [A1],
+        [channel(A1, MINER)],
+        [tx(X, A1, '9', ACT), tx(MINER, X, '0.5', ACT + HOUR), tx(X, A1, '0.3', ACT + 2 * HOUR), tx(X, A1, '0.3', ACT + 3 * HOUR)],
+        rules,
+      );
+      assert.equal(loop?.returned, parseFlop('0.5'), 'the miner sent X 0.5 and no more');
+      assert.equal(loop?.firstReturnAt, ACT + 2 * HOUR);
+      assert.equal(loop?.reachedDustAt, ACT + 3 * HOUR, '0.3, then 0.5 in all');
+    });
+
+    it('applies the order to each intermediate on its own', () => {
+      const [loop] = findLoops(
+        [A1],
+        [channel(A1, MINER)],
+        [
+          tx(MINER, X, '4', ACT),
+          tx(X, A1, '4', ACT + HOUR),
+          tx(Y, A1, '6', ACT + HOUR), // Y paid the member before the miner sent Y anything
+          tx(MINER, Y, '6', ACT + 2 * HOUR),
+        ],
+        rules,
+      );
+      assert.equal(loop?.returned, parseFlop('4'));
+      assert.equal(loop?.via, X);
+    });
+
+    describe('relayed', () => {
+      it('credits each outgoing transfer, oldest first, from what had arrived by its time', () => {
+        const a = tx(MINER, X, '3', 100);
+        const b = tx(MINER, X, '3', 300);
+        const o1 = tx(X, A1, '4', 200);
+        const o2 = tx(X, A1, '4', 400);
+        const o3 = tx(X, A1, '4', 500);
+        assert.deepEqual(
+          relayed([b, a], [o3, o1, o2]).map((r) => [r.transfer.id, r.amount]),
+          [[o1.id, parseFlop('3')], [o2.id, parseFlop('3')]],
+        );
+      });
+
+      it('is empty with nothing in or nothing out', () => {
+        assert.deepEqual(relayed([], [tx(X, A1, '4', 1)]), []);
+        assert.deepEqual(relayed([tx(MINER, X, '4', 1)], []), []);
+      });
+    });
+  });
+
   describe('the result', () => {
     it('lists the biggest loop first, then by miner address', () => {
       const channels = [channel(A1, MINER), channel(A1, MINER2), channel(A1, wallet(12)), channel(A1, wallet(13))];
@@ -291,10 +409,11 @@ describe('findLoops', () => {
     it('finds, for the top agent, the loop with its paired miner, including what came back before activation', () => {
       const top = AGENTS[0]!;
       const { agents, transfers, channels } = fixtureWorld();
-      const { groups } = buildGroups(agents, transfers, rules, []);
+      const { groups, hubs } = buildGroups(agents, transfers, rules, []);
       const group = groups.find((g) => g.agents.includes(top.address));
       assert.ok(group, 'the top agent is in a group');
-      const loops = findLoops(group.agents, channels, transfers, rules);
+      const loops = findLoops(group.agents, channels, transfers, rules, { hubs: new Set(hubs) });
+      assert.deepEqual(findLoops(group.agents, channels, transfers, rules), loops, 'the hubs it works out are the ones buildGroups found');
       const loop = loops.find((l) => l.miner === top.miner);
       assert.ok(loop, 'the paired miner closes a loop');
       assert.ok(loop.paid > parseFlop('1000'), `paid ${loop.paid}`);
