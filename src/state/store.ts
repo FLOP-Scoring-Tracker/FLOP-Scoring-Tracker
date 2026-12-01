@@ -319,11 +319,14 @@ export function readState(dir = 'data'): State {
 
   const cursors = optional(dir, 'cursors.json');
   if (cursors !== undefined) {
-    // An entry that is a bare list of ids (the first layout) counts as read at the last successful run.
-    const readAt = typeof s.meta?.lastSuccess === 'number' ? s.meta.lastSuccess : 0;
+    // Only `{ ids, fetchedAt }` entries are cursors. Anything else is ignored, so that address is read again in full:
+    // a cursor must never claim a read that did not happen.
     for (const [address, raw] of Object.entries(obj(cursors, 'cursors.json'))) {
-      const entry = Array.isArray(raw) ? { ids: raw, fetchedAt: readAt } : obj(raw, `cursors.json ${address}`);
-      s.cursors.set(address, { ids: list(entry.ids, `cursors.json ${address}.ids`).map(String), fetchedAt: Number(entry.fetchedAt) });
+      if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) continue;
+      const entry = raw as Obj;
+      const fetchedAt = Number(entry.fetchedAt);
+      if (!Array.isArray(entry.ids) || !Number.isSafeInteger(fetchedAt)) continue;
+      s.cursors.set(address, { ids: entry.ids.map(String), fetchedAt });
     }
   }
   const transfers = optional(dir, 'transfers.json');

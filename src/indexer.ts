@@ -197,9 +197,12 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
       }
     }
     hubs = sorted(new Set([...built.hubs, ...unread]));
-  } finally {
+  } catch (error) {
     stopScan = true;
+    await scan.catch(() => {});
+    throw error;
   }
+  // The scan carries on until it is done or its own budget ends (SCAN_RESERVE_MS before the deadline).
   const { scanned, blocks } = await scan;
   const { slashes, sponsorship } = slashEventsFrom(blocks, log);
   checkDeadline();

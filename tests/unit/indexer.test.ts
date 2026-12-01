@@ -562,14 +562,27 @@ describe('runIndex: reading counterparties again only when needed', () => {
     for (const a of counterparties) assert.ok(allOthers.has(a), `${a} is read again after a day`);
   });
 
-  it('reads a cursors.json written as bare id lists as read at the last success', async () => {
+  it('ignores a cursor written as a bare id list, so that address is read again in full', async () => {
     const dir = freshDir();
     await runIndex(deps(dir));
     const path = join(dir, 'cursors.json');
     const cursors = readJson(dir, 'cursors.json') as Record<string, { ids: string[] }>;
     writeFileSync(path, JSON.stringify(Object.fromEntries(Object.entries(cursors).map(([a, c]) => [a, c.ids]))));
-    const state = readState(dir);
-    assert.deepEqual(state.cursors.get(AGENTS[0]!.address), { ids: cursors[AGENTS[0]!.address]!.ids, fetchedAt: NOW });
+    assert.equal(readState(dir).cursors.size, 0);
+  });
+
+  it('reads a counterparty again when its copy lacks a transfer a candidate has with it', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const miner = AGENTS[4]!.miner;
+    const cursors = readJson(dir, 'cursors.json');
+    cursors[miner] = { fetchedAt: NOW, ids: [] };
+    writeFileSync(join(dir, 'cursors.json'), JSON.stringify(cursors));
+    const requests: string[] = [];
+    await runIndex(deps(dir, { explorer: fakeExplorer({ requests }), now: () => NOW + HOUR }));
+    assert.ok(listed(requests).has(miner), 'the miner is read again');
+    assert.ok(readJson(dir, 'cursors.json')[miner].ids.length > 0);
+    assert.equal(readJson(dir, 'flags.json')[AGENTS[4]!.address].colour, 'red');
   });
 });
 
@@ -631,6 +644,17 @@ describe('runIndex: takedowns', () => {
     assert.match(slashed.detail, /^Blacklisted by FLOP \(minerSlashing\.MinerBlacklisted\) and slashed 100\.0 FLOP/);
     assert.ok(!takedowns.some((t: { signal: string }) => t.signal === 'sponsor-lost'));
     assert.equal(readJson(dir, 'meta.json').counters.dealtWithMiners.value, 1);
+  });
+
+  it('lets the slash scan finish after the explorer is read, rather than stopping it there', async () => {
+    const dir = freshDir();
+    const connect = fakeConnect();
+    const slow: IndexerDeps['connect'] = async (url, ms) => {
+      const api = await connect(url, ms);
+      return { ...api, blockEvents: async () => new Promise<BlockEvents[]>((resolve) => setTimeout(() => resolve([]), 5)) } as IndexerApi;
+    };
+    await runIndex(deps(dir, { connect: slow }));
+    assert.equal(readJson(dir, 'meta.json').slashScan.to, BLOCK);
   });
 
   it('records drained vouchers, but not for an agent that moved its vouchers itself', async () => {

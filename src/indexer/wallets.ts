@@ -227,8 +227,8 @@ export function counterparties(address: Address, transfers: Transfer[], system: 
 
 /**
  * Step 4 of the run: for each candidate, its transfers, its channels and the transfers of its non-system
- * counterparties (one hop). The candidate itself is always read again. A counterparty is read again when one of the
- * candidate's new transfers involves it (or when its copy is due for a refresh); otherwise its previous copy is used.
+ * counterparties (one hop). The candidate itself is always read again. A counterparty is read again when its copy
+ * lacks a transfer the candidate has with it (or when its copy is due for a refresh); otherwise its copy is used.
  * Returns the candidates whose data is incomplete because a fetch failed (stale).
  */
 export async function fetchCandidates(
@@ -239,20 +239,21 @@ export async function fetchCandidates(
 ): Promise<Set<Address>> {
   const stale = new Set<Address>();
   // Every candidate first, so the refresh budget goes to counterparties that are not candidates themselves.
-  const renewed = new Map<Address, Set<Address>>();
   for (const candidate of candidates) {
-    const known = fetcher.knownIds(candidate);
     const own = await fetcher.transfers(candidate);
     const channels = await fetcher.channels(candidate);
     if (!own.ok || !channels.ok) stale.add(candidate);
-    renewed.set(candidate, new Set(counterparties(candidate, own.items.filter((t) => !known.has(t.id)), system)));
   }
   log(`explorer: ${candidates.length} candidates read; now their counterparties`);
   let done = 0;
   for (const candidate of candidates) {
-    for (const other of counterparties(candidate, fetcher.listing(candidate), system)) {
-      const mode = renewed.get(candidate)?.has(other) === true ? 'renew' : 'reuse';
-      if (!(await fetcher.transfers(other, mode)).ok) stale.add(candidate);
+    const mine = fetcher.listing(candidate);
+    for (const other of counterparties(candidate, mine, system)) {
+      // A copy that lacks any transfer the candidate has with it (a new one, or a copy that was never complete) is
+      // read again; otherwise it is reused.
+      const known = fetcher.knownIds(other);
+      const missing = mine.some((t) => (t.from === other || t.to === other) && !known.has(t.id));
+      if (!(await fetcher.transfers(other, missing ? 'renew' : 'reuse')).ok) stale.add(candidate);
     }
     done += 1;
     if (done % 25 === 0 || done === candidates.length) log(`explorer: counterparties of ${done} of ${candidates.length} candidates read`);
