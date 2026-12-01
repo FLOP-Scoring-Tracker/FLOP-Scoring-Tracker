@@ -45,7 +45,7 @@ loops:
 # participant. A direct transfer of at least `minTransfer` links two wallets; a wallet linked to more
 # than `hubDegree` others is a hub and never joins a group.
 links:
-  minTransfer: "1" # tracker setting
+  minTransfer: "0.4" # tracker setting, set by the owner on 1 Dec: anything under 0.4 FLOP does not link
   hubDegree: 20 # tracker setting
 
 # Known system accounts never count as a link or an intermediate. Tracker settings, all in the

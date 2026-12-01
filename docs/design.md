@@ -182,7 +182,8 @@ its sources are listed (which wallets or miners sent it).
 ### Linked groups
 
 Wallets are linked when FLOP moves between them outside channels and the faucet. My call on the exact rule:
-a direct transfer of at least 1 FLOP links two wallets, and links pass through wallets that hold no
+a direct transfer of at least 0.4 FLOP links two wallets (owner's decision, 1 Dec: anything under 0.4 FLOP
+doesn't link), and links pass through wallets that hold no
 vouchers (feeders), up to one such wallet between two agents. Examples: the feeder
 wallets that topped up the top agents and kept exactly 6.0 FLOP each, and agents that pay each other. A
 group is the connected set of linked agent wallets, and the miners that sit on red loops with them.

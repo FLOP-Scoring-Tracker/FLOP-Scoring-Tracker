@@ -133,22 +133,27 @@ describe('buildGroups', () => {
       assert.deepEqual(hubs, []);
     });
 
-    it('does not link on a 0.5 FLOP transfer', () => {
+    it('does not link on a 0.39 FLOP transfer, and links on a 0.4 FLOP one', () => {
       const a = wallet(1);
       const b = wallet(2);
       const m = wallet(3);
-      const { groups } = build([a, b], [tx(a, b, '0.5')]);
+      assert.equal(rules.links.minTransfer, parseFlop('0.4'));
+      const { groups } = build([a, b], [tx(a, b, '0.39')]);
       assert.deepEqual(groups, []);
       // Nor through an intermediate.
-      const viaM = build([a, b], [tx(m, a, '0.5'), tx(m, b, '0.5')]);
+      const viaM = build([a, b], [tx(m, a, '0.39'), tx(m, b, '0.39')]);
       assert.deepEqual(viaM.groups, []);
+      // At 0.4 FLOP both link.
+      assert.deepEqual(build([a, b], [tx(a, b, '0.4')]).groups.map((g) => g.agents), [[a, b]]);
+      assert.deepEqual(build([a, b], [tx(m, a, '0.4'), tx(m, b, '0.4')]).groups.map((g) => g.agents), [[a, b]]);
     });
 
     it('links at exactly the minimum transfer and not a planck below it', () => {
       const a = wallet(1);
       const b = wallet(2);
       const c = wallet(3);
-      const exactly = tx(a, b, '1');
+      const exactly = tx(a, b, '0.4');
+      assert.equal(exactly.amount, rules.links.minTransfer);
       const below: Transfer = { id: 'below', from: a, to: c, amount: rules.links.minTransfer - 1n, at: 1 };
       const { groups } = build([a, b, c], [exactly, below]);
       assert.equal(groups.length, 1);
@@ -159,7 +164,7 @@ describe('buildGroups', () => {
     it('adds up nothing: many small transfers never link', () => {
       const a = wallet(1);
       const b = wallet(2);
-      const small = Array.from({ length: 40 }, () => tx(a, b, '0.9'));
+      const small = Array.from({ length: 40 }, () => tx(a, b, '0.39'));
       assert.deepEqual(build([a, b], small).groups, []);
     });
 

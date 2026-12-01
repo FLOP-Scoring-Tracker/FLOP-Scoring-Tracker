@@ -60,7 +60,7 @@ describe('config/rules.yaml', () => {
     assert.equal(rules.estimate.bufferFlat, parseFlop('2'));
     assert.equal(rules.loops.dust, parseFlop('0.4'));
     assert.equal(rules.loops.maxIntermediates, 1);
-    assert.equal(rules.links.minTransfer, parseFlop('1'));
+    assert.equal(rules.links.minTransfer, parseFlop('0.4'));
     assert.equal(rules.links.hubDegree, 20);
     assert.equal(rules.staleAfterHours, 2);
   });
