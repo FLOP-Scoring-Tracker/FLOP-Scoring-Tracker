@@ -805,3 +805,35 @@ describe('fetchSponsors', () => {
     assert.equal(messages.length, 2);
   });
 });
+
+describe('a failing page makes the whole fetch reject, so the indexer marks the wallet stale rather than using part of it', () => {
+  /** Page 0 is full; page 1 fails with a 500 that is not retried. */
+  function failingSecondPage(firstPage: unknown): typeof fetch {
+    return fakeFetch(({ url }) => (new URL(url).searchParams.get('offset') === '0' ? json(firstPage) : json({ error: 'down' }, 500))).fetchFn;
+  }
+  const transfer = (n: number) => ({
+    hash: hash(n),
+    section: 'balances',
+    method: 'transferKeepAlive',
+    sender: OTHER,
+    params: [{ Id: AGENT }, '1000'],
+    success: true,
+    timestamp: 1_796_000_000_000 - n,
+  });
+  const channel = (n: number) => ({ channelId: hash(n), agent: AGENT, miner: MINER, escrow: '1', status: 'settled', openedAt: 1 });
+
+  it('fetchTransfers', async () => {
+    const page = Array.from({ length: 100 }, (_, n) => transfer(n));
+    await assert.rejects(fetchTransfers(client(failingSecondPage(page), { retries: 0 }), AGENT, undefined, { log: collector().log }), ExplorerError);
+  });
+
+  it('fetchChannels', async () => {
+    const page = { data: Array.from({ length: 100 }, (_, n) => channel(n)), pagination: { hasMore: true } };
+    await assert.rejects(fetchChannels(client(failingSecondPage(page), { retries: 0 }), AGENT, { log: collector().log }), ExplorerError);
+  });
+
+  it('fetchSponsors', async () => {
+    const data = Array.from({ length: 100 }, (_, n) => ({ id: String(n), operator: MINER, sponsor: SPONSOR, amount: '1', status: 'active' }));
+    await assert.rejects(fetchSponsors(client(failingSecondPage({ data, pagination: { hasMore: true } }), { retries: 0 }), { log: collector().log }), ExplorerError);
+  });
+});

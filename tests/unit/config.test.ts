@@ -113,6 +113,14 @@ describe('config/rules.yaml', () => {
     assert.equal(byAddress.get('5G9xKgFMTR4177okRPGYUFy1B9j8L55oW8rs8pABApJY3nyN'), 'miner sponsor');
   });
 
+  it('lists the FLOP programme accounts as system accounts', () => {
+    const byAddress = new Map(rules.systemAccounts.map((a) => [a.address, a.label]));
+    assert.equal(byAddress.get('5FBjAPdW3uBt5gg7kojtpDKqpnV957h3QKytcCzGpibcK8gG'), 'FLOP labs subsidy');
+    assert.equal(byAddress.get('5CgefzUTY2iTSty9qMDfxuVSf1f9aw8Bmvbb3H6ZSwTFPMMZ'), 'FLOP foundation subsidy');
+    assert.equal(byAddress.get('5HYaZvzDnVQ7sGP65K3P2cUsxk7M91EC8c4yrw8B7Rj1A6kL'), 'FLOP sudo multisig');
+    assert.equal(rules.systemAccounts.filter((a) => a.label === 'faucet').length, 1, 'exactly one faucet, which fundingFor finds by label');
+  });
+
   it('gives every source a url and a non-empty quote', () => {
     const entries = Object.entries(rules.sources);
     assert.ok(entries.length >= 4);

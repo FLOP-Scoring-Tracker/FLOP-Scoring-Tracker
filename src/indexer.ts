@@ -1,0 +1,424 @@
+/**
+ * The indexer: one run reads the chain and the explorer, analyses every wallet above the estimate, and writes the
+ * state to `data/` (see src/state/store.ts). Run from the repository root:
+ *
+ *   npm run index [-- --deadline <minutes>]
+ *
+ * A run that fails anywhere, or passes its deadline, writes only `meta.lastAttempt`. Partial data never raises or
+ * clears a flag: a wallet the explorer fails for keeps its previous record and is listed in `meta.staleWallets`.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+import { estimateAt } from './analysis/estimate.ts';
+import { advanceFlags, backfillSince, classify, inheritGroupFlags, type FlagRecord, type NextFlag } from './analysis/flags.ts';
+import { fundingFor, paidMinersFrom, type Funding } from './analysis/funding.ts';
+import { buildGroups, type Group } from './analysis/groups.ts';
+import { findLoops, type Loop } from './analysis/loops.ts';
+import { detectTakedowns, loadManualTakedowns, type Takedown } from './analysis/takedowns.ts';
+import { carryAtActivation } from './chain/carry.ts';
+import { assertGenesis, connect } from './chain/connect.ts';
+import { fetchHolders } from './chain/holders.ts';
+import { loadRules } from './config.ts';
+import { ExplorerClient } from './explorer/client.ts';
+import { fetchSponsors, type SponsorPosition } from './explorer/fetch.ts';
+import { fromPolkadot, type IndexerApi } from './indexer/chain.ts';
+import { counterValues, utcDate, walletRecord, withDayAgo } from './indexer/records.ts';
+import { firstBlockAtOrAfter, scanSlashes, slashEventsFrom } from './indexer/slashes.ts';
+import { DeadlineError, WalletFetcher, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
+import { readState, stableJson, stateFiles, walletFilesToRemove, writeAttempt, writeState, type Json, type State } from './state/store.ts';
+import type { Address, AppealDecision, Colour, Rules, Transfer } from './types.ts';
+
+export interface IndexerDeps {
+  /** Connect to the chain within `timeoutMs`. */
+  connect: (url: string, timeoutMs: number) => Promise<IndexerApi>;
+  explorer: ExplorerClient;
+  now: () => number;
+  rules: Rules;
+  dir: string;
+  /** The whole run's budget from its start, in ms (default 28 minutes). Past it the run aborts and writes only `meta.lastAttempt`. */
+  deadlineMs?: number;
+  /** The takedowns FLOP announced off chain (default decisions/takedowns.yaml). */
+  manualTakedownsPath?: string;
+  appeals?: AppealDecision[];
+  log?: (message: string) => void;
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const CONNECT_TIMEOUT_MS = 8 * MINUTE;
+const DEFAULT_DEADLINE_MS = 28 * MINUTE;
+/** The slash scan stops this long before the deadline, to leave time for the analysis and the write. */
+const SCAN_RESERVE_MS = 4 * MINUTE;
+/** With no previous scan, the slash scan reads the blocks of the last 2 h. */
+const FIRST_SCAN_MS = 2 * HOUR;
+
+const isFlag = (colour: Colour): boolean => colour === 'amber' || colour === 'red';
+const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const sorted = <T extends string>(items: Iterable<T>): T[] => [...items].sort();
+
+interface Run {
+  deps: IndexerDeps;
+  now: number;
+  deadline: number;
+  log: (message: string) => void;
+  checkDeadline: () => void;
+}
+
+/** `rules` with every sponsor the explorer lists added to the system accounts (labelled "miner sponsor"). */
+function withSponsors(rules: Rules, sponsors: Map<Address, SponsorPosition>): Rules {
+  const known = new Set(rules.systemAccounts.map((a) => a.address));
+  const added = sorted(new Set([...sponsors.values()].map((p) => p.sponsor))).filter((a) => !known.has(a));
+  return { ...rules, systemAccounts: [...rules.systemAccounts, ...added.map((address) => ({ address, label: 'miner sponsor' }))] };
+}
+
+/** Whether the new state differs from what is on disk, leaving out the run times in meta.json. */
+function differs(next: State, dir: string): boolean {
+  const withoutTimes = (text: string): string => {
+    const { lastAttempt: _a, lastSuccess: _s, ...rest } = JSON.parse(text) as Record<string, unknown>;
+    return stableJson(rest);
+  };
+  for (const [path, text] of stateFiles(next)) {
+    const full = join(dir, path);
+    if (!existsSync(full)) return true;
+    const old = readFileSync(full, 'utf8');
+    if (path === 'meta.json' ? withoutTimes(old) !== withoutTimes(text) : old !== text) return true;
+  }
+  return walletFilesToRemove(next, dir).length > 0;
+}
+
+/**
+ * One indexer run (see the file comment). Resolves `{ ok: false }` after writing only `meta.lastAttempt` when the
+ * connection, any step, or the deadline fails it; `changed` says whether any data file differs from the last run.
+ */
+export async function runIndex(deps: IndexerDeps): Promise<{ ok: boolean; changed: boolean }> {
+  const log = deps.log ?? console.error;
+  const now = deps.now();
+  const deadline = now + (deps.deadlineMs ?? DEFAULT_DEADLINE_MS);
+  const run: Run = {
+    deps,
+    now,
+    deadline,
+    log,
+    checkDeadline: () => {
+      if (deps.now() > deadline) throw new DeadlineError(`the run passed its deadline of ${Math.round((deadline - now) / MINUTE)} minutes`);
+    },
+  };
+  const fail = (step: string, error: unknown): { ok: false; changed: false } => {
+    log(`indexer: ${step} failed, so only meta.lastAttempt is written: ${reason(error)}`);
+    writeAttempt(now, deps.dir);
+    return { ok: false, changed: false };
+  };
+
+  let prev: State;
+  try {
+    prev = readState(deps.dir);
+  } catch (error) {
+    return fail('reading the previous state', error);
+  }
+  let api: IndexerApi;
+  try {
+    api = await deps.connect(deps.rules.rpc, CONNECT_TIMEOUT_MS);
+  } catch (error) {
+    return fail('connecting to the chain', error);
+  }
+  try {
+    const next = await index(api, prev, run);
+    run.checkDeadline();
+    const changed = differs(next, deps.dir);
+    writeState(next, deps.dir);
+    return { ok: true, changed };
+  } catch (error) {
+    return fail('the run', error);
+  } finally {
+    await api.disconnect().catch(() => {});
+  }
+}
+
+async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
+  const { deps, now, log, checkDeadline } = run;
+  const { rules, explorer } = deps;
+  const firstRun = prev.meta?.lastSuccess === undefined;
+  assertGenesis(api, rules.genesis);
+  checkDeadline();
+
+  // 2. Holders. Zero-voucher entries are not agents.
+  const head = await fetchHolders(api, rules.voucherAsset);
+  const holders = head.holders.filter((h) => h.vouchers > 0n);
+  const vouchers = new Map(holders.map((h) => [h.address, h.vouchers]));
+  log(`chain: ${holders.length} holders at block ${head.block}`);
+  checkDeadline();
+
+  // 3. Candidates: above the estimate, plus every wallet the last run coloured or linked.
+  const estimate = estimateAt(rules, now);
+  const candidateSet = new Set(holders.filter((h) => h.vouchers > estimate).map((h) => h.address));
+  for (const [address, record] of prev.flags) if (record.colour !== 'none' || record.linked !== undefined) candidateSet.add(address);
+  const candidates = [...candidateSet];
+
+  // 5 (first, as the sponsors are system accounts the one-hop fetch must skip). Sponsors and validators.
+  const sponsors = await fetchSponsors(explorer, { log });
+  const runRules = withSponsors(rules, sponsors);
+  const system = new Set(runRules.systemAccounts.map((a) => a.address));
+  const sponsoredMiners = new Set(sponsors.keys());
+  const validators = new Set(await api.validators());
+  checkDeadline();
+
+  // Slash events, read from the chain while the explorer is read.
+  const names = new Set(rules.takedownEvents ?? []);
+  const scanFrom =
+    prev.meta?.slashScan !== undefined ? prev.meta.slashScan.to + 1 : await firstBlockAtOrAfter(api, now - FIRST_SCAN_MS, 0, head.block);
+  let stopScan = false;
+  const scan = scanSlashes(api, scanFrom, head.block, names, () => stopScan || deps.now() > run.deadline - SCAN_RESERVE_MS, log);
+
+  // 4. Per candidate: transfers, channels, and the transfers of its counterparties.
+  const fetcher = new WalletFetcher(explorer, prev, log, checkDeadline);
+  let stale: Set<Address>;
+  const staleGroups = new Set<string>();
+  let groups: Group[];
+  let hubs: Address[];
+  try {
+    log(`explorer: reading ${candidates.length} candidates (estimate ${estimate} planck)`);
+    stale = await fetchCandidates(fetcher, candidates, system, log);
+
+    // Groups, then the transfers and channels of members that are not candidates, for their funding and loops.
+    const built = buildGroups(new Set(vouchers.keys()), fetcher.allTransfers(), runRules, prev.groups);
+    groups = built.groups;
+    hubs = built.hubs;
+    for (const group of groups) {
+      for (const member of group.agents) {
+        const transfers = await fetcher.transfers(member);
+        const channels = await fetcher.channels(member);
+        if (!transfers.ok || !channels.ok) staleGroups.add(group.id);
+      }
+    }
+  } finally {
+    stopScan = true;
+  }
+  const { scanned, blocks } = await scan;
+  const { slashes, sponsorship } = slashEventsFrom(blocks, log);
+  checkDeadline();
+
+  // 6. Carry, for wallets that have none on record.
+  const groupOf = new Map<Address, Group>();
+  for (const group of groups) for (const member of group.agents) groupOf.set(member, group);
+  const analysed = sorted(new Set([...candidates, ...groupOf.keys()]));
+  const analysedSet = new Set(analysed);
+  const missing = analysed.filter((a) => !prev.carry.has(a));
+  const carryNew = await carryAtActivation(api, rules, missing, async (a) => explorerCarry(a, fetcher.listing(a), fetcher.channelList(a), rules));
+  const carry = new Map([...prev.carry].filter(([a]) => analysedSet.has(a)));
+  for (const [a, entry] of carryNew) carry.set(a, entry);
+  checkDeadline();
+
+  // 7. Analysis: funding, groups (above), loops, classification, group flags, history, takedowns, counters.
+  const allTransfers = fetcher.allTransfers();
+  const fundings = new Map<Address, Funding>();
+  for (const a of analysed) {
+    const own = fetcher.channelList(a);
+    const amount = vouchers.get(a) ?? 0n;
+    const carried = carry.get(a)?.carry ?? 0n;
+    fundings.set(a, fundingFor(a, amount, carried, uniqueById(fetcher.listing(a)), paidMinersFrom(own), validators, runRules, sponsoredMiners));
+  }
+  const hubSet = new Set(hubs);
+  const groupLoops = new Map<string, Loop[]>();
+  for (const group of groups) {
+    const channels = group.agents.flatMap((m) => fetcher.channelList(m));
+    const loops = findLoops(group.agents, channels, allTransfers, runRules, { hubs: hubSet });
+    groupLoops.set(group.id, loops);
+    group.miners = sorted(new Set([...group.miners, ...loops.map((l) => l.miner)]));
+  }
+  const ownLoops = new Map<Address, Loop[]>();
+  for (const a of analysed) {
+    if (!groupOf.has(a)) ownLoops.set(a, findLoops([a], fetcher.channelList(a), allTransfers, runRules, { hubs: hubSet }));
+  }
+  const loopsOf = (a: Address): Loop[] => {
+    const group = groupOf.get(a);
+    return group === undefined ? (ownLoops.get(a) ?? []) : (groupLoops.get(group.id) ?? []);
+  };
+
+  const own = new Map<Address, { colour: Colour; reason: string }>();
+  for (const a of analysed) own.set(a, classify(vouchers.get(a) ?? 0n, estimate, fundings.get(a) as Funding, loopsOf(a), runRules));
+  const final = inheritGroupFlags(own, groups, fundings, runRules);
+
+  // A stale wallet, or any member of a group with a stale member, keeps its previous record.
+  const staleAll = new Set(stale);
+  for (const group of groups) {
+    if (staleGroups.has(group.id) || group.agents.some((m) => stale.has(m))) for (const m of group.agents) staleAll.add(m);
+  }
+  const next = new Map<Address, NextFlag>();
+  for (const [a, flag] of final) if (!staleAll.has(a)) next.set(a, flag);
+
+  const newEvidenceAfter = (a: Address, t: number): boolean =>
+    loopsOf(a).some((l) => l.transfers.some((x) => x.at > t)) ||
+    fetcher.listing(a).some((x) => x.to === a && x.from !== a && !system.has(x.from) && x.at > t);
+  const advanced = advanceFlags(prev.flags, next, now, rules.version, deps.appeals ?? [], newEvidenceAfter);
+  if (firstRun) {
+    for (const [a, record] of advanced) {
+      if (!next.has(a) || !isFlag(record.colour) || prev.flags.has(a)) continue;
+      const { amberSince, redSince } = backfillSince(fetcher.channelList(a), loopsOf(a), rules);
+      record.since = (record.colour === 'red' ? redSince : amberSince) ?? now;
+    }
+  }
+  const flags = new Map<Address, FlagRecord>();
+  for (const [a, record] of advanced) {
+    if (record.colour !== 'none' || record.history.length > 0 || record.linked !== undefined || record.appeal !== undefined) flags.set(a, record);
+  }
+
+  // Takedowns. `flagged` is the previous run's records; a wallet the previous run never recorded adds this run's, so
+  // the miners of a wallet flagged for the first time are watched from the first run. A drain needs a previous flag.
+  const flagged = new Map(flags);
+  for (const [a, record] of prev.flags) flagged.set(a, record);
+  const watched: Group[] = [...groups];
+  for (const [a, loops] of ownLoops) {
+    if (loops.length > 0) watched.push({ id: `wallet-${a}`, agents: [a], miners: sorted(new Set(loops.map((l) => l.miner))), links: [] });
+  }
+  const manual = loadManualTakedowns(deps.manualTakedownsPath ?? 'decisions/takedowns.yaml');
+  for (const error of manual.errors) log(`takedowns: ${error}`);
+  const threshold = rules.drainThreshold;
+  if (threshold === undefined) throw new Error('rules.drainThreshold is missing');
+  const detected = detectTakedowns(
+    { holders: new Map(prev.holders.map((h) => [h.address, h.vouchers])), sponsors: prev.sponsors },
+    { holders: vouchers, sponsors, slashEvents: slashes },
+    flagged,
+    watched,
+    manual.entries,
+    now,
+    prev.takedowns,
+    threshold,
+  );
+  const known = new Set(prev.takedowns.map((t) => `${t.signal}\u0000${t.subject}`));
+  const notes = new Map<Address, string[]>();
+  const takedowns: Takedown[] = [];
+  for (const takedown of detected) {
+    if (!known.has(`${takedown.signal}\u0000${takedown.subject}`)) {
+      if (takedown.signal === 'vouchers-drained') {
+        const before = prev.flags.get(takedown.subject);
+        if (before === undefined || !isFlag(before.colour)) continue;
+        // Ruling R32: vouchers the agent moved itself are not a takedown.
+        try {
+          const to = await movedVouchersTo(explorer, takedown.subject, prev.meta?.lastSuccess ?? now - FIRST_SCAN_MS);
+          if (to !== undefined) {
+            notes.set(takedown.subject, [`moved vouchers to ${to}`]);
+            continue;
+          }
+        } catch (error) {
+          log(`explorer: could not check whether ${takedown.subject} moved its vouchers, so no drain is recorded: ${reason(error)}`);
+          continue;
+        }
+      }
+      if (takedown.signal === 'sponsor-lost') {
+        const seen = sponsorship.filter((e) => e.who === takedown.subject).map((e) => `${e.event} at ${new Date(e.at).toISOString()}`);
+        if (seen.length > 0) takedown.detail = `${takedown.detail} (${seen.join(', ')})`;
+      }
+    }
+    takedowns.push(takedown);
+  }
+
+  // Wallet records: every wallet coloured grey, amber or red, every linked wallet, and any with a note.
+  const wallets = new Map<Address, Json>();
+  for (const a of analysed) {
+    const previous = prev.wallets.get(a);
+    if (staleAll.has(a)) {
+      if (previous !== undefined) wallets.set(a, previous);
+      continue;
+    }
+    const record = flags.get(a);
+    const walletNotes = notes.get(a) ?? [];
+    if (record === undefined) continue;
+    if (record.colour === 'none' && record.linked === undefined && walletNotes.length === 0) continue;
+    const group = groupOf.get(a);
+    wallets.set(
+      a,
+      walletRecord({
+        address: a,
+        vouchers: vouchers.get(a) ?? 0n,
+        estimate,
+        flag: record,
+        current: final.get(a),
+        funding: fundings.get(a),
+        carryMethod: carry.get(a)?.method,
+        loops: loopsOf(a),
+        channels: fetcher.channelList(a),
+        transfers: fetcher.listing(a),
+        links: group === undefined ? [] : group.links.filter((t) => t.from === a || t.to === a),
+        system,
+        notes: walletNotes,
+      }),
+    );
+  }
+
+  const values = counterValues(holders.length, flags.values(), takedowns);
+  const counters = withDayAgo(values, prev.snapshotDates, now, deps.dir);
+  const date = utcDate(now);
+  const cursors = fetcher.cursors();
+  const byId = new Map(allTransfers.map((t) => [t.id, t]));
+  const transfers = new Map<string, Transfer>();
+  for (const ids of cursors.values()) for (const id of ids) transfers.set(id, byId.get(id) as Transfer);
+
+  log(`indexer: ${values.aboveEstimate} above the estimate, ${values.badActors} red (${values.badActorsViaGroup} via group), ${staleAll.size} stale`);
+  return {
+    meta: {
+      lastAttempt: now,
+      lastSuccess: now,
+      block: head.block,
+      ruleVersion: rules.version,
+      staleWallets: sorted(staleAll),
+      counters,
+      estimate: {
+        activation: rules.activation.at,
+        activationBlock: rules.activation.block,
+        grant: rules.faucet.grant.toString(),
+        windowHours: rules.faucet.windowHours,
+        carryAllowance: rules.estimate.carryAllowance.toString(),
+        bufferPct: rules.estimate.bufferPct,
+        bufferFlat: rules.estimate.bufferFlat.toString(),
+        ruleVersion: rules.version,
+      },
+      ...(scanned === undefined ? (prev.meta?.slashScan === undefined ? {} : { slashScan: prev.meta.slashScan }) : { slashScan: scanned }),
+    },
+    holders,
+    flags,
+    groups,
+    takedowns,
+    hubs,
+    wallets,
+    cursors,
+    transfers,
+    carry,
+    sponsors,
+    snapshotDates: prev.snapshotDates,
+    ...(prev.snapshotDates.includes(date) ? {} : { newSnapshot: { date, snapshot: { block: head.block, at: now, holders, counters } } }),
+  };
+}
+
+/** `npm run index`: one live run against the chain and explorer in config/rules.yaml, writing to data/. */
+async function main(): Promise<void> {
+  const { values } = parseArgs({ options: { deadline: { type: 'string' }, dir: { type: 'string', default: 'data' } } });
+  const deadlineMinutes = values.deadline === undefined ? undefined : Number(values.deadline);
+  if (deadlineMinutes !== undefined && !(deadlineMinutes > 0)) throw new Error(`--deadline must be a number of minutes above 0 (got ${values.deadline})`);
+  const rules = loadRules();
+  // The explorer answers 429 (Retry-After 10) after about two dozen quick requests, and 503 now and then.
+  const explorer = new ExplorerClient(rules.explorer, { minGapMs: 450, retries: 6 });
+  const log = (message: string): void => console.error(`${new Date().toISOString()} ${message}`);
+  const started = Date.now();
+  const result = await runIndex({
+    connect: async (url, timeoutMs) => fromPolkadot(await connect(url, timeoutMs), log),
+    explorer,
+    now: Date.now,
+    rules,
+    dir: values.dir ?? 'data',
+    ...(deadlineMinutes === undefined ? {} : { deadlineMs: deadlineMinutes * MINUTE }),
+    log,
+  });
+  log(`indexer: ${result.ok ? 'done' : 'failed'} in ${((Date.now() - started) / MINUTE).toFixed(1)} min; ${result.changed ? 'data changed' : 'no change'}`);
+  if (!result.ok) process.exitCode = 1;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    await main();
+  } catch (error) {
+    console.error(reason(error));
+    process.exitCode = 1;
+  }
+}

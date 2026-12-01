@@ -1,0 +1,206 @@
+import type { ExplorerClient } from '../explorer/client.ts';
+import { fetchChannels, fetchTransfers } from '../explorer/fetch.ts';
+import type { Address, Channel, Planck, Rules, Transfer } from '../types.ts';
+import { normaliseAddress } from '../units.ts';
+
+type Log = (message: string) => void;
+
+/** Thrown when the run has used up its time. It is never caught as a failure of one wallet. */
+export class DeadlineError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DeadlineError';
+  }
+}
+
+const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** Each transfer once, by id; the first copy wins. */
+export function uniqueById(transfers: Iterable<Transfer>): Transfer[] {
+  const byId = new Map<string, Transfer>();
+  for (const t of transfers) if (!byId.has(t.id)) byId.set(t.id, t);
+  return [...byId.values()];
+}
+
+/** What one address's fetch gave: `ok` false means the explorer failed and `transfers` are only what was known before. */
+export interface Listing<T> {
+  ok: boolean;
+  items: T[];
+}
+
+/**
+ * Reads wallets from the explorer once per run each, and remembers the result. Transfers are fetched incrementally:
+ * paging stops at the first transaction the previous run already knew (its cursor), and the known transfers are
+ * added back from the previous state. A failed fetch is all or nothing: the wallet keeps what was known before and
+ * is reported as not `ok`, never as a partial list.
+ */
+export class WalletFetcher {
+  readonly #explorer: ExplorerClient;
+  readonly #cursors: ReadonlyMap<Address, string[]>;
+  readonly #known: ReadonlyMap<string, Transfer>;
+  readonly #log: Log;
+  readonly #checkDeadline: () => void;
+  readonly #transfers = new Map<Address, Listing<Transfer>>();
+  readonly #channels = new Map<Address, Listing<Channel>>();
+
+  constructor(
+    explorer: ExplorerClient,
+    previous: { cursors: ReadonlyMap<Address, string[]>; transfers: ReadonlyMap<string, Transfer> },
+    log: Log,
+    checkDeadline: () => void,
+  ) {
+    this.#explorer = explorer;
+    this.#cursors = previous.cursors;
+    this.#known = previous.transfers;
+    this.#log = log;
+    this.#checkDeadline = checkDeadline;
+  }
+
+  /** The transfers the previous run knew for `address`, or undefined if any of them is missing (then fetch it all again). */
+  #cached(address: Address): Transfer[] | undefined {
+    const ids = this.#cursors.get(address);
+    if (ids === undefined) return undefined;
+    const found = ids.map((id) => this.#known.get(id));
+    return found.every((t): t is Transfer => t !== undefined) ? found : undefined;
+  }
+
+  async transfers(address: Address): Promise<Listing<Transfer>> {
+    const done = this.#transfers.get(address);
+    if (done !== undefined) return done;
+    this.#checkDeadline();
+    const cached = this.#cached(address);
+    let listing: Listing<Transfer>;
+    try {
+      const ids = cached === undefined ? undefined : new Set(cached.map((t) => t.id));
+      const fresh = await fetchTransfers(this.#explorer, address, ids, { log: this.#log });
+      listing = { ok: true, items: uniqueById([...fresh, ...(cached ?? [])]) };
+    } catch (error) {
+      if (error instanceof DeadlineError) throw error;
+      this.#log(`explorer: transfers of ${address} failed, keeping what was known: ${reason(error)}`);
+      listing = { ok: false, items: cached ?? [] };
+    }
+    this.#transfers.set(address, listing);
+    return listing;
+  }
+
+  /** The channels `address` opened as an agent. Entries the explorer lists under another agent are dropped and logged. */
+  async channels(address: Address): Promise<Listing<Channel>> {
+    const done = this.#channels.get(address);
+    if (done !== undefined) return done;
+    this.#checkDeadline();
+    let listing: Listing<Channel>;
+    try {
+      const all = await fetchChannels(this.#explorer, address, { log: this.#log });
+      const own = all.filter((c) => c.agent === address);
+      for (const c of all) if (c.agent !== address) this.#log(`explorer: dropped channel ${c.id} listed under ${address}: its agent is ${c.agent}`);
+      listing = { ok: true, items: own };
+    } catch (error) {
+      if (error instanceof DeadlineError) throw error;
+      this.#log(`explorer: channels of ${address} failed: ${reason(error)}`);
+      listing = { ok: false, items: [] };
+    }
+    this.#channels.set(address, listing);
+    return listing;
+  }
+
+  /** The transfers and channels already read for `address` this run (empty if none). */
+  listing(address: Address): Transfer[] {
+    return this.#transfers.get(address)?.items ?? [];
+  }
+
+  channelList(address: Address): Channel[] {
+    return this.#channels.get(address)?.items ?? [];
+  }
+
+  hasChannels(address: Address): boolean {
+    return this.#channels.has(address);
+  }
+
+  hasTransfers(address: Address): boolean {
+    return this.#transfers.has(address);
+  }
+
+  /** Every transfer read this run (known ones included), each once. */
+  allTransfers(): Transfer[] {
+    return uniqueById([...this.#transfers.values()].flatMap((l) => l.items));
+  }
+
+  /** The cursors to keep: the known transfer ids of every address read this run. */
+  cursors(): Map<Address, string[]> {
+    const out = new Map<Address, string[]>();
+    for (const [address, listing] of this.#transfers) out.set(address, listing.items.map((t) => t.id).sort());
+    return out;
+  }
+}
+
+/** The other ends of `address`'s transfers that are not system accounts. */
+export function counterparties(address: Address, transfers: Transfer[], system: ReadonlySet<Address>): Address[] {
+  const others = new Set<Address>();
+  for (const t of transfers) {
+    const other = t.from === address ? t.to : t.from;
+    if (other !== address && !system.has(other)) others.add(other);
+  }
+  return [...others].sort();
+}
+
+/**
+ * Step 4 of the run: for each candidate, its transfers, its channels and the transfers of its non-system
+ * counterparties (one hop). Returns the candidates whose data is incomplete because a fetch failed (stale).
+ */
+export async function fetchCandidates(
+  fetcher: WalletFetcher,
+  candidates: Address[],
+  system: ReadonlySet<Address>,
+  log: Log,
+): Promise<Set<Address>> {
+  const stale = new Set<Address>();
+  let done = 0;
+  for (const candidate of candidates) {
+    const own = await fetcher.transfers(candidate);
+    const channels = await fetcher.channels(candidate);
+    let ok = own.ok && channels.ok;
+    for (const other of counterparties(candidate, own.items, system)) {
+      if (!(await fetcher.transfers(other)).ok) ok = false;
+    }
+    if (!ok) stale.add(candidate);
+    done += 1;
+    if (done % 25 === 0 || done === candidates.length) log(`explorer: ${done} of ${candidates.length} candidates read`);
+  }
+  return stale;
+}
+
+/**
+ * The carry a wallet could have had at activation, from the explorer, for when the node no longer serves that
+ * block's state: FLOP received before activation less the escrow of channels opened before activation, never below 0.
+ */
+export function explorerCarry(address: Address, transfers: Transfer[], channels: Channel[], rules: Rules): Planck {
+  const activation = Date.parse(rules.activation.at);
+  const received = transfers.filter((t) => t.to === address && t.from !== address && t.at < activation).reduce((sum, t) => sum + t.amount, 0n);
+  const escrow = channels.filter((c) => c.agent === address && c.openedAt < activation).reduce((sum, c) => sum + c.escrow, 0n);
+  return received > escrow ? received - escrow : 0n;
+}
+
+type Obj = Record<string, unknown>;
+const isObject = (value: unknown): value is Obj => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Where `agent` sent vouchers itself since `since` (ms): the recipient of its newest successful `ledger.transfer`
+ * in that time (or a phrase saying the recipient is unreadable), or undefined if it sent none. Rejects if the explorer fails, so a drain is never judged on part of
+ * the list.
+ */
+export async function movedVouchersTo(explorer: ExplorerClient, agent: Address, since: number): Promise<Address | undefined> {
+  const time = (item: unknown): number => (isObject(item) ? Number(item.timestamp) : Number.NaN);
+  const items = await explorer.paged<unknown>(`/accounts/${agent}/transactions`, (item) => time(item) < since);
+  for (const item of items) {
+    if (!isObject(item) || item.section !== 'ledger' || item.method !== 'transfer' || item.success !== true) continue;
+    if (normaliseAddress(item.sender) !== agent) continue;
+    const params = item.params;
+    // ledger.transfer(instrument, to, units, proof): the recipient is the second argument.
+    const named = isObject(params) ? normaliseAddress(params.to) : undefined;
+    const positional = Array.isArray(params) ? normaliseAddress(params[1]) : undefined;
+    const to = named ?? positional;
+    if (to === agent) continue;
+    return to ?? 'an address the explorer does not show';
+  }
+  return undefined;
+}

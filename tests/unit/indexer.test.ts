@@ -1,0 +1,561 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { encodeAddress } from '@polkadot/util-crypto';
+import { backfillSince } from '../../src/analysis/flags.ts';
+import { buildGroups } from '../../src/analysis/groups.ts';
+import { findLoops } from '../../src/analysis/loops.ts';
+import { ExplorerClient } from '../../src/explorer/client.ts';
+import type { BlockEvents, IndexerApi } from '../../src/indexer/chain.ts';
+import { runIndex, type IndexerDeps } from '../../src/indexer.ts';
+import { readState } from '../../src/state/store.ts';
+import type { Address, Channel, Rules, Transfer } from '../../src/types.ts';
+import { parseFlop } from '../../src/units.ts';
+import { AGENTS, CARRY_AT_ACTIVATION, FAUCET, HONEST, SPONSOR, fixtureWorld, rules as loadTestRules } from '../helpers/world.ts';
+
+/** Noon on 1 Dec: 29 h after activation, so the estimate is 36.1 FLOP. */
+const NOW = Date.parse('2026-12-01T12:00:00Z');
+const HOUR = 3_600_000;
+const BLOCK = 520_420;
+/** The fake chain's block time: block `BLOCK` is at NOW, and each block is 1.33 s. */
+const BLOCK_MS = 1330;
+const blockTime = (n: number): number => NOW - (BLOCK - n) * BLOCK_MS;
+const BASE = 'https://explorer.test/api';
+
+/** A FLOP programme account from rules.yaml (the labs subsidy), and a sponsor that only the explorer lists. */
+const PROGRAMME = '5FBjAPdW3uBt5gg7kojtpDKqpnV957h3QKytcCzGpibcK8gG';
+const RUNTIME_SPONSOR = encodeAddress(new Uint8Array(32).fill(7), 42);
+/** Synthetic wallets: two candidates funded only by system accounts, a zero-voucher holder, a stray miner. */
+const W1 = encodeAddress(new Uint8Array(32).fill(11), 42);
+const W2 = encodeAddress(new Uint8Array(32).fill(12), 42);
+const ZERO = encodeAddress(new Uint8Array(32).fill(13), 42);
+const STRAY_MINER = encodeAddress(new Uint8Array(32).fill(14), 42);
+const MOVED_TO = encodeAddress(new Uint8Array(32).fill(15), 42);
+
+const flop = parseFlop;
+const ACT = Date.parse('2026-11-30T06:51:13Z');
+
+const world = fixtureWorld();
+const TOP = new Set(AGENTS.map((a) => a.address));
+const FEEDERS = [...world.agents].filter((a) => !TOP.has(a) && a !== HONEST).sort();
+
+/** Transfers only system accounts make: the programme account and a runtime sponsor fund W1 and W2. */
+const SYSTEM_TRANSFERS: Transfer[] = [
+  { id: '0xsys1', from: PROGRAMME, to: W1, amount: flop('30'), at: ACT + 2 * HOUR },
+  { id: '0xsys2', from: PROGRAMME, to: W2, amount: flop('30'), at: ACT + 3 * HOUR },
+  { id: '0xsys3', from: RUNTIME_SPONSOR, to: W1, amount: flop('30'), at: ACT + 4 * HOUR },
+  { id: '0xsys4', from: RUNTIME_SPONSOR, to: W2, amount: flop('30'), at: ACT + 5 * HOUR },
+  { id: '0xsys5', from: PROGRAMME, to: AGENTS[0]!.address, amount: flop('50'), at: ACT + 6 * HOUR },
+];
+
+/** A channel the explorer lists under 5F1QQL that belongs to another agent: it must be dropped. */
+const MISMATCHED_CHANNEL: Channel = {
+  id: '0xmismatch',
+  agent: AGENTS[0]!.address,
+  miner: STRAY_MINER,
+  escrow: flop('500'),
+  minerPaid: flop('400'),
+  status: 'settled',
+  openedAt: ACT + HOUR,
+  settledAt: ACT + 2 * HOUR,
+};
+
+function defaultHolders(): Map<Address, bigint> {
+  const holders = new Map<Address, bigint>();
+  for (const agent of AGENTS) holders.set(agent.address, flop(agent.vouchers));
+  for (const feeder of FEEDERS) holders.set(feeder, flop('5'));
+  holders.set(HONEST, flop('19.96'));
+  holders.set(W1, flop('60'));
+  holders.set(W2, flop('60'));
+  holders.set(ZERO, 0n);
+  return holders;
+}
+
+interface FakeChain {
+  holders?: Map<Address, bigint>;
+  events?: BlockEvents[];
+  fail?: boolean;
+}
+
+/** A stub chain: holders as given, the recorded carry for the five agents (0 for the rest), no validators. */
+function fakeConnect(chain: FakeChain = {}): IndexerDeps['connect'] {
+  return async () => {
+    if (chain.fail === true) throw new Error('No answer from wss://chain.test within 480000 ms');
+    const holders = chain.holders ?? defaultHolders();
+    const hashOf = (n: number): string => `0x${n.toString(16).padStart(64, '0')}`;
+    const printable = (value: bigint | number | string) => ({ toString: () => String(value) });
+    const entries = [...holders].map(([address, balance]) => [
+      { args: [printable('asset'), printable(address)], toHex: () => `0xkey${address}` },
+      { isSome: true, unwrap: () => ({ balance: printable(balance) }) },
+    ]);
+    const api: IndexerApi = {
+      genesisHash: { toHex: () => '0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800' },
+      rpc: {
+        chain: {
+          getFinalizedHead: async () => ({ toHex: () => hashOf(BLOCK) }),
+          getHeader: async () => ({ number: { toNumber: () => BLOCK } }),
+          getBlockHash: async (n: number) => ({ toHex: () => hashOf(n) }),
+        },
+      },
+      at: async () => ({
+        query: {
+          timestamp: { now: async () => printable(NOW) },
+          assets: { account: { entriesPaged: async () => entries } },
+          system: {
+            account: {
+              multi: async (addresses: string[]) =>
+                addresses.map((a) => ({ data: { free: printable(CARRY_AT_ACTIVATION[a] ?? 0n), reserved: printable(0) } })),
+            },
+          },
+        },
+      }),
+      validators: async () => [],
+      blockTime: async (n: number) => blockTime(n),
+      blockEvents: async (blocks: number[]) => (chain.events ?? []).filter((b) => blocks.includes(b.block)),
+      disconnect: async () => {},
+    } as unknown as IndexerApi;
+    return api;
+  };
+}
+
+/** One explorer transaction item for the transfers of one transaction, as the live explorer lists them. */
+function transactionItem(hash: string, transfers: Transfer[]): unknown {
+  const first = transfers[0]!;
+  if (!transfers.some((t) => t.id.includes('#'))) {
+    return {
+      hash,
+      section: 'balances',
+      method: 'transferKeepAlive',
+      sender: first.from,
+      params: [{ Id: first.to }, first.amount.toString()],
+      success: true,
+      timestamp: first.at,
+    };
+  }
+  const positions = transfers.map((t) => Number(t.id.split('#')[1]));
+  const calls: unknown[] = Array.from({ length: Math.max(...positions) + 1 }, () => ({ section: 'system', method: 'remark', args: {} }));
+  transfers.forEach((t, i) => {
+    calls[positions[i]!] = { section: 'balances', method: 'transferKeepAlive', args: { dest: { Id: t.to }, value: t.amount.toString() } };
+  });
+  return { hash, section: 'utility', method: 'batchAll', sender: first.from, params: [calls], success: true, timestamp: first.at };
+}
+
+interface FakeExplorer {
+  fail?: (path: string) => boolean;
+  extraItems?: Map<Address, unknown[]>;
+  requests?: string[];
+}
+
+/** An explorer over the recorded fixtures (plus the synthetic transfers), paged as the live one pages. */
+function fakeExplorer(opts: FakeExplorer = {}): ExplorerClient {
+  const transfers = [...world.transfers, ...SYSTEM_TRANSFERS];
+  const channels = [...world.channels, MISMATCHED_CHANNEL];
+  const sponsored = AGENTS.map((a) => a.miner);
+  const positions = [
+    ...sponsored.map((miner, i) => ({ id: `p${i}`, operator: miner, sponsor: SPONSOR, amount: flop('35000').toString(), status: 'active' })),
+    { id: 'p9', operator: STRAY_MINER, sponsor: RUNTIME_SPONSOR, amount: flop('35000').toString(), status: 'active' },
+  ];
+  const page = (items: unknown[], url: URL): unknown[] => {
+    const offset = Number(url.searchParams.get('offset') ?? 0);
+    const limit = Number(url.searchParams.get('limit') ?? 100);
+    return items.slice(offset, offset + limit);
+  };
+  const fetchFn = (async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    const path = url.pathname.replace(/^\/api/, '');
+    opts.requests?.push(`${path}${url.search}`);
+    if (opts.fail?.(`${path}${url.search}`) === true) return new Response('{"error":"boom"}', { status: 500 });
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+
+    const account = /^\/accounts\/([^/]+)\/transactions$/.exec(path)?.[1];
+    if (account !== undefined) {
+      const byTransaction = new Map<string, Transfer[]>();
+      for (const t of transfers) {
+        if (t.from !== account && t.to !== account) continue;
+        const hash = t.id.split('#')[0]!;
+        byTransaction.set(hash, [...(byTransaction.get(hash) ?? []), t]);
+      }
+      const items = [...byTransaction].map(([hash, list]) => transactionItem(hash, list));
+      const all = [...(opts.extraItems?.get(account) ?? []), ...items] as { timestamp: number; hash: string }[];
+      all.sort((a, b) => b.timestamp - a.timestamp || (a.hash < b.hash ? -1 : 1));
+      return json(page(all, url));
+    }
+    if (path === '/compute-channels') {
+      const agent = url.searchParams.get('agent');
+      const listed = channels.filter((c) => (c.id === MISMATCHED_CHANNEL.id ? agent === AGENTS[4]!.address : c.agent === agent));
+      const items = listed.map((c) => ({
+        channelId: c.id,
+        agent: c.agent,
+        miner: c.miner,
+        escrow: c.escrow.toString(),
+        minerPaid: c.minerPaid.toString(),
+        status: c.status,
+        openedAt: c.openedAt,
+        ...(c.settledAt === undefined ? {} : { settlement: { timestamp: c.settledAt } }),
+      }));
+      const data = page(items, url);
+      return json({ data, pagination: { total: items.length, hasMore: false } });
+    }
+    if (path === '/sponsor-positions') return json({ data: page(positions, url), pagination: { hasMore: false } });
+    return new Response('{"error":"not found"}', { status: 404 });
+  }) as typeof fetch;
+  return new ExplorerClient(BASE, { fetchFn, minGapMs: 0, retries: 0, sleep: async () => {} });
+}
+
+const quiet = (): void => {};
+
+let rules: Rules;
+const dirs: string[] = [];
+let manual: string;
+
+function freshDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'indexer-test-'));
+  dirs.push(dir);
+  return dir;
+}
+
+function deps(dir: string, extra: Partial<IndexerDeps> = {}): IndexerDeps {
+  return { connect: fakeConnect(), explorer: fakeExplorer(), now: () => NOW, rules, dir, manualTakedownsPath: manual, log: quiet, ...extra };
+}
+
+/** Every file under `dir`, by relative path, with its bytes. */
+function snapshotFiles(dir: string): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const full = join(entry.parentPath, entry.name);
+    files.set(full.slice(dir.length + 1), readFileSync(full, 'utf8'));
+  }
+  return files;
+}
+
+const readJson = (dir: string, path: string): any => JSON.parse(readFileSync(join(dir, path), 'utf8'));
+
+before(() => {
+  rules = loadTestRules();
+  const manualDir = freshDir();
+  manual = join(manualDir, 'takedowns.yaml');
+  writeFileSync(manual, '[]\n');
+});
+
+after(() => {
+  for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+});
+
+describe('runIndex: a full first run over the recorded fixtures', () => {
+  let dir: string;
+  let result: { ok: boolean; changed: boolean };
+  const requests: string[] = [];
+
+  before(async () => {
+    dir = freshDir();
+    result = await runIndex(deps(dir, { explorer: fakeExplorer({ requests }) }));
+  });
+
+  it('succeeds and reports a change', () => {
+    assert.deepEqual(result, { ok: true, changed: true });
+  });
+
+  for (const agent of AGENTS) {
+    it(`flags ${agent.address.slice(0, 6)} red on its own evidence`, () => {
+      const flags = readJson(dir, 'flags.json');
+      assert.equal(flags[agent.address]?.colour, 'red');
+      assert.notEqual(flags[agent.address]?.viaGroup, true);
+      const wallet = readJson(dir, `wallets/${agent.address}.json`);
+      assert.equal(wallet.flag.colour, 'red');
+      assert.ok(wallet.loops.some((l: { miner: string }) => l.miner === agent.miner), 'its paired miner is in the loops');
+    });
+  }
+
+  it('does not flag the honest wallet or write a wallet file for it', () => {
+    const flags = readJson(dir, 'flags.json');
+    assert.ok(flags[HONEST] === undefined || flags[HONEST].colour === 'none', JSON.stringify(flags[HONEST]));
+    assert.ok(!snapshotFiles(dir).has(`wallets/${HONEST}.json`));
+  });
+
+  it('puts the five agents in one group, with their paired miners, and colours the feeders red via the group', () => {
+    const groups = readJson(dir, 'groups.json');
+    const group = groups.find((g: { agents: string[] }) => g.agents.includes(AGENTS[0]!.address));
+    assert.ok(group);
+    for (const agent of AGENTS) {
+      assert.ok(group.agents.includes(agent.address));
+      assert.ok(group.miners.includes(agent.miner), `${agent.miner} is a miner of the group`);
+    }
+    const flags = readJson(dir, 'flags.json');
+    for (const feeder of FEEDERS) {
+      assert.equal(flags[feeder]?.colour, 'red', feeder);
+      assert.equal(flags[feeder]?.viaGroup, true, feeder);
+    }
+  });
+
+  it('writes the counters with no day-ago values on the first run', () => {
+    const meta = readJson(dir, 'meta.json');
+    assert.deepEqual(Object.keys(meta.counters).sort(), [
+      'aboveEstimate',
+      'agents',
+      'badActorGroups',
+      'badActors',
+      'badActorsViaGroup',
+      'dealtWithAgents',
+      'dealtWithMiners',
+    ]);
+    assert.deepEqual(meta.counters.agents, { value: defaultHolders().size - 1, dayAgo: null });
+    assert.equal(meta.counters.badActors.value, AGENTS.length + FEEDERS.length);
+    assert.equal(meta.counters.badActorsViaGroup.value, FEEDERS.length);
+    assert.equal(meta.counters.badActorGroups.value, 1);
+    // Grey, amber and red: the 16 red, plus W1 and W2 (amber).
+    assert.equal(meta.counters.aboveEstimate.value, AGENTS.length + FEEDERS.length + 2);
+    assert.equal(meta.counters.dealtWithAgents.value, 0);
+    assert.equal(meta.counters.dealtWithMiners.value, 0);
+    for (const counter of Object.values(meta.counters) as { dayAgo: unknown }[]) assert.equal(counter.dayAgo, null);
+  });
+
+  it('writes meta with the block, the rule version, the estimate inputs and the run times', () => {
+    const meta = readJson(dir, 'meta.json');
+    assert.equal(meta.block, BLOCK);
+    assert.equal(meta.ruleVersion, rules.version);
+    assert.equal(meta.lastAttempt, NOW);
+    assert.equal(meta.lastSuccess, NOW);
+    assert.deepEqual(meta.staleWallets, []);
+    assert.deepEqual(meta.estimate, {
+      activation: '2026-11-30T06:51:13Z',
+      activationBlock: 448896,
+      bufferFlat: flop('2').toString(),
+      bufferPct: 10,
+      carryAllowance: flop('11').toString(),
+      grant: flop('10').toString(),
+      ruleVersion: rules.version,
+      windowHours: 24,
+    });
+  });
+
+  it('excludes zero-voucher holders from holders.json and the agents count', () => {
+    const holders: [string, string][] = readJson(dir, 'holders.json');
+    assert.ok(!holders.some(([a]) => a === ZERO));
+    assert.equal(holders.length, defaultHolders().size - 1);
+    assert.deepEqual(holders[0], [AGENTS[0]!.address, flop(AGENTS[0]!.vouchers).toString()]);
+  });
+
+  it('writes holders.json one compact entry per line and other files with sorted keys and two-space indent', () => {
+    const text = readFileSync(join(dir, 'holders.json'), 'utf8');
+    assert.equal(text.split('\n')[1], `  ["${AGENTS[0]!.address}","${flop(AGENTS[0]!.vouchers)}"],`);
+    const meta = readFileSync(join(dir, 'meta.json'), 'utf8');
+    const keys = Object.keys(JSON.parse(meta));
+    assert.deepEqual(keys, [...keys].sort());
+    assert.match(meta, /^\{\n {2}"aboveEstimate"|^\{\n {2}"block"/);
+  });
+
+  it('writes the first snapshot of the UTC day with the holders and counters', () => {
+    const snapshot = readJson(dir, 'snapshots/2026-12-01.json');
+    assert.equal(snapshot.block, BLOCK);
+    assert.equal(snapshot.at, NOW);
+    assert.equal(snapshot.holders.length, defaultHolders().size - 1);
+    assert.equal(snapshot.counters.badActors.value, AGENTS.length + FEEDERS.length);
+  });
+
+  it('takes `since` for a wallet flagged on the first run from the chain history, not the run time', () => {
+    const address = AGENTS[4]!.address;
+    const own = world.fixtures.get(address)!.channels;
+    const { groups, hubs } = buildGroups(world.agents, world.transfers, rules, []);
+    const group = groups.find((g) => g.agents.includes(address))!;
+    const loops = findLoops(group.agents, world.channels, world.transfers, rules, { hubs: new Set(hubs) });
+    const { redSince } = backfillSince(own, loops, rules);
+    assert.ok(redSince !== null && redSince < NOW);
+    const flags = readJson(dir, 'flags.json');
+    assert.equal(flags[address].since, redSince);
+    assert.equal(flags[address].history[0].at, NOW);
+  });
+
+  it('never treats a programme account or a runtime sponsor as a funding source, a link or a wallet to fetch', () => {
+    for (const address of [W1, W2]) {
+      const wallet = readJson(dir, `wallets/${address}.json`);
+      assert.equal(wallet.flag.colour, 'amber');
+      assert.deepEqual(wallet.funding.sources, []);
+      assert.equal(wallet.group, undefined);
+    }
+    const top = readJson(dir, `wallets/${AGENTS[0]!.address}.json`);
+    assert.ok(!top.funding.sources.some((s: { from: string }) => s.from === PROGRAMME));
+    for (const group of readJson(dir, 'groups.json') as { agents: string[]; links: Transfer[] }[]) {
+      assert.ok(!group.agents.includes(W1) && !group.agents.includes(W2));
+      for (const link of group.links) {
+        for (const end of [link.from, link.to]) assert.ok(![PROGRAMME, RUNTIME_SPONSOR, FAUCET, SPONSOR].includes(end), end);
+      }
+    }
+    for (const system of [PROGRAMME, RUNTIME_SPONSOR, FAUCET, SPONSOR]) {
+      assert.ok(!requests.some((r) => r.startsWith(`/accounts/${system}/`)), `${system} was never fetched`);
+    }
+  });
+
+  it('drops a channel the explorer lists under the wrong agent', () => {
+    const wallet = readJson(dir, `wallets/${AGENTS[4]!.address}.json`);
+    assert.ok(!wallet.channelsByMiner.some((c: { miner: string }) => c.miner === STRAY_MINER));
+  });
+
+  it('keeps cursors of the known transfer ids for each fetched address', () => {
+    const cursors = readJson(dir, 'cursors.json');
+    const ids = new Set(world.fixtures.get(AGENTS[4]!.address)!.transfers.map((t) => t.id));
+    assert.ok(cursors[AGENTS[4]!.address].length >= ids.size);
+    for (const id of ids) assert.ok(cursors[AGENTS[4]!.address].includes(id));
+  });
+
+  it('records the slash scan window of the first run: the last 2 h of blocks, by timestamp', () => {
+    const meta = readJson(dir, 'meta.json');
+    let from = BLOCK;
+    while (blockTime(from - 1) >= NOW - 2 * HOUR) from -= 1;
+    assert.deepEqual(meta.slashScan, { from, method: 'rpc-block-scan', to: BLOCK });
+  });
+
+  it('reads state back with bigints restored', () => {
+    const state = readState(dir);
+    assert.equal(state.holders.find((h) => h.address === AGENTS[0]!.address)?.vouchers, flop(AGENTS[0]!.vouchers));
+    assert.equal(state.flags.get(AGENTS[0]!.address)?.colour, 'red');
+    assert.equal(typeof state.groups[0]?.links[0]?.amount, 'bigint');
+  });
+});
+
+describe('runIndex: later runs', () => {
+  it('gives changed: false for a second run with no new data, and leaves every file as it was', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const first = snapshotFiles(dir);
+    const second = await runIndex(deps(dir));
+    assert.deepEqual(second, { ok: true, changed: false });
+    assert.deepEqual(snapshotFiles(dir), first);
+  });
+
+  it('keeps `since` from the previous run instead of backfilling again', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const since = readJson(dir, 'flags.json')[AGENTS[4]!.address].since;
+    await runIndex(deps(dir, { now: () => NOW + 2 * HOUR }));
+    assert.equal(readJson(dir, 'flags.json')[AGENTS[4]!.address].since, since);
+  });
+
+  it('fills dayAgo from the snapshot about 24 h earlier', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const next = await runIndex(deps(dir, { now: () => NOW + 24 * HOUR }));
+    assert.equal(next.ok, true);
+    const meta = readJson(dir, 'meta.json');
+    assert.equal(meta.counters.badActors.dayAgo, AGENTS.length + FEEDERS.length);
+    assert.ok(snapshotFiles(dir).has('snapshots/2026-12-02.json'));
+  });
+
+  it('on a connect failure leaves holders.json byte-identical and changes only meta.lastAttempt', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const before = snapshotFiles(dir);
+    const later = NOW + HOUR;
+    const result = await runIndex(deps(dir, { connect: fakeConnect({ fail: true }), now: () => later }));
+    assert.deepEqual(result, { ok: false, changed: false });
+    const afterFiles = snapshotFiles(dir);
+    assert.equal(afterFiles.get('holders.json'), before.get('holders.json'));
+    for (const [path, text] of before) if (path !== 'meta.json') assert.equal(afterFiles.get(path), text, path);
+    assert.deepEqual([...afterFiles.keys()].sort(), [...before.keys()].sort());
+    const oldMeta = JSON.parse(before.get('meta.json')!);
+    const newMeta = JSON.parse(afterFiles.get('meta.json')!);
+    assert.equal(newMeta.lastAttempt, later);
+    assert.deepEqual({ ...newMeta, lastAttempt: oldMeta.lastAttempt }, oldMeta);
+  });
+
+  it('on a connect failure with no state writes only meta.lastAttempt', async () => {
+    const dir = freshDir();
+    const result = await runIndex(deps(dir, { connect: fakeConnect({ fail: true }) }));
+    assert.equal(result.ok, false);
+    assert.deepEqual([...snapshotFiles(dir).keys()], ['meta.json']);
+    assert.deepEqual(readJson(dir, 'meta.json'), { lastAttempt: NOW });
+  });
+
+  it('keeps the previous record of a wallet the explorer fails for, and lists it in staleWallets', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const before = snapshotFiles(dir);
+    const target = AGENTS[4]!.address;
+    const failing = fakeExplorer({ fail: (path) => path.includes(target) });
+    const result = await runIndex(deps(dir, { explorer: failing, now: () => NOW + HOUR }));
+    assert.equal(result.ok, true);
+    const meta = readJson(dir, 'meta.json');
+    assert.ok(meta.staleWallets.includes(target));
+    assert.deepEqual(readJson(dir, 'flags.json')[target], JSON.parse(before.get('flags.json')!)[target]);
+    assert.equal(snapshotFiles(dir).get(`wallets/${target}.json`), before.get(`wallets/${target}.json`));
+    // Its group shares its stale data, so every member keeps its previous record too.
+    const flagsBefore = JSON.parse(before.get('flags.json')!);
+    const flagsAfter = readJson(dir, 'flags.json');
+    for (const address of meta.staleWallets) assert.deepEqual(flagsAfter[address], flagsBefore[address], address);
+  });
+
+  it('aborts cleanly at the run deadline, leaving data/ untouched except meta.lastAttempt', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const before = snapshotFiles(dir);
+    const start = NOW + HOUR;
+    let calls = 0;
+    const clock = (): number => (calls++ === 0 ? start : start + 60 * 60_000);
+    const result = await runIndex(deps(dir, { now: clock, deadlineMs: 28 * 60_000 }));
+    assert.deepEqual(result, { ok: false, changed: false });
+    const afterFiles = snapshotFiles(dir);
+    assert.deepEqual([...afterFiles.keys()].sort(), [...before.keys()].sort());
+    for (const [path, text] of before) if (path !== 'meta.json') assert.equal(afterFiles.get(path), text, path);
+    const oldMeta = JSON.parse(before.get('meta.json')!);
+    const newMeta = JSON.parse(afterFiles.get('meta.json')!);
+    assert.deepEqual({ ...newMeta, lastAttempt: oldMeta.lastAttempt }, oldMeta);
+    assert.equal(newMeta.lastAttempt, start);
+  });
+});
+
+describe('runIndex: takedowns', () => {
+  it('records a slash of a group miner, and a blacklist when the slash says so', async () => {
+    const dir = freshDir();
+    const miner = AGENTS[0]!.miner;
+    const at = blockTime(BLOCK - 10);
+    const events: BlockEvents[] = [
+      {
+        block: BLOCK - 10,
+        at,
+        events: [
+          { name: 'minerSlashing.MinerSlashed', data: { miner, reason: 'InvalidProof', amount: flop('100').toString(), blacklisted: true } },
+          { name: 'minerStaking.SponsorUnbondingStarted', data: { miner, sponsor: SPONSOR, amount: '1' } },
+        ],
+      },
+    ];
+    await runIndex(deps(dir, { connect: fakeConnect({ events }) }));
+    const takedowns = readJson(dir, 'takedowns.json');
+    const slashed = takedowns.find((t: { subject: string; signal: string }) => t.subject === miner && t.signal === 'slashed');
+    assert.ok(slashed, JSON.stringify(takedowns));
+    assert.equal(slashed.actedAt, at);
+    assert.match(slashed.detail, /^Blacklisted by FLOP \(minerSlashing\.MinerBlacklisted\) and slashed 100\.0 FLOP/);
+    assert.ok(!takedowns.some((t: { signal: string }) => t.signal === 'sponsor-lost'));
+    assert.equal(readJson(dir, 'meta.json').counters.dealtWithMiners.value, 1);
+  });
+
+  it('records drained vouchers, but not for an agent that moved its vouchers itself', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const later = NOW + HOUR;
+    const holders = defaultHolders();
+    const moved = AGENTS[0]!.address;
+    const drained = AGENTS[1]!.address;
+    holders.set(moved, flop('5'));
+    holders.set(drained, flop('5'));
+    const ledger = {
+      hash: '0xledger',
+      section: 'ledger',
+      method: 'transfer',
+      sender: moved,
+      params: ['0x01', { Id: MOVED_TO }, flop('3000').toString(), '0x02'],
+      success: true,
+      timestamp: later - 10 * 60_000,
+    };
+    const explorer = fakeExplorer({ extraItems: new Map([[moved, [ledger]]]) });
+    const result = await runIndex(deps(dir, { connect: fakeConnect({ holders }), explorer, now: () => later }));
+    assert.equal(result.ok, true);
+    const takedowns = readJson(dir, 'takedowns.json');
+    assert.ok(takedowns.some((t: { subject: string; signal: string }) => t.subject === drained && t.signal === 'vouchers-drained'));
+    assert.ok(!takedowns.some((t: { subject: string }) => t.subject === moved));
+    const wallet = readJson(dir, `wallets/${moved}.json`);
+    assert.ok(wallet.notes.includes(`moved vouchers to ${MOVED_TO}`), JSON.stringify(wallet.notes));
+    assert.equal(readJson(dir, 'meta.json').counters.dealtWithAgents.value, 1);
+  });
+});

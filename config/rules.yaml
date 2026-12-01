@@ -85,6 +85,15 @@ systemAccounts:
     label: "miner sponsor"
   - address: "5G9xKgFMTR4177okRPGYUFy1B9j8L55oW8rs8pABApJY3nyN"
     label: "miner sponsor"
+  # FLOP programme accounts. Each block mints its subsidy to these two (balances.Minted and flopSubsidy.SubsidyPaid,
+  # for example in block 448895), and the explorer's /stats lists them as the labs and foundation protocol accounts.
+  - address: "5FBjAPdW3uBt5gg7kojtpDKqpnV957h3QKytcCzGpibcK8gG"
+    label: "FLOP labs subsidy"
+  - address: "5CgefzUTY2iTSty9qMDfxuVSf1f9aw8Bmvbb3H6ZSwTFPMMZ"
+    label: "FLOP foundation subsidy"
+  # The multisig whose multisig.MultisigExecuted ran the call that emitted campaign.Activated in block 448896.
+  - address: "5HYaZvzDnVQ7sGP65K3P2cUsxk7M91EC8c4yrw8B7Rj1A6kL"
+    label: "FLOP sudo multisig"
 
 # The site warns when the last successful run is older than this. Tracker setting.
 staleAfterHours: 2

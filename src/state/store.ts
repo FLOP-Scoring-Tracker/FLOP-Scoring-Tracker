@@ -1,0 +1,365 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import type { FlagRecord } from '../analysis/flags.ts';
+import type { Group } from '../analysis/groups.ts';
+import type { Takedown } from '../analysis/takedowns.ts';
+import type { CarryMethod } from '../chain/carry.ts';
+import type { SponsorPosition } from '../explorer/fetch.ts';
+import type { Address, Holder, Planck, Transfer } from '../types.ts';
+
+/** The headline counters, each with its value now and its value in the snapshot about 24 h earlier. */
+export const COUNTER_NAMES = [
+  'agents',
+  'aboveEstimate',
+  'badActors',
+  'badActorsViaGroup',
+  'badActorGroups',
+  'dealtWithAgents',
+  'dealtWithMiners',
+] as const;
+export type CounterName = (typeof COUNTER_NAMES)[number];
+export interface Counter {
+  value: number;
+  dayAgo: number | null;
+}
+export type Counters = Record<CounterName, Counter>;
+
+/** The inputs of the estimate, so the site can recompute it in the browser. FLOP amounts are planck decimal strings. */
+export interface EstimateInputs {
+  activation: string;
+  activationBlock: number;
+  grant: string;
+  windowHours: number;
+  carryAllowance: string;
+  bufferPct: number;
+  bufferFlat: string;
+  ruleVersion: string;
+}
+
+/** The blocks whose events were read for slashes: `from` to `to`, inclusive. */
+export interface SlashScan {
+  from: number;
+  to: number;
+  method: string;
+}
+
+/**
+ * `meta.json`. Times are epoch milliseconds. After a run that never succeeded it holds `lastAttempt` only, so every
+ * other field is optional when read.
+ */
+export interface Meta {
+  lastAttempt: number;
+  lastSuccess?: number;
+  block?: number;
+  ruleVersion?: string;
+  staleWallets?: Address[];
+  counters?: Counters;
+  estimate?: EstimateInputs;
+  slashScan?: SlashScan;
+}
+
+/** `snapshots/YYYY-MM-DD.json`: the first successful run of a UTC day. */
+export interface Snapshot {
+  block: number;
+  at: number;
+  holders: Holder[];
+  counters: Counters;
+}
+
+/** A value as it is written to disk: plain JSON, with bigints already turned into decimal strings. */
+export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+
+/** Everything under `data/`. Wallet records are kept as written (`Json`), so a stale wallet's file round-trips unchanged. */
+export interface State {
+  meta: Meta | undefined;
+  holders: Holder[];
+  flags: Map<Address, FlagRecord>;
+  groups: Group[];
+  takedowns: Takedown[];
+  hubs: Address[];
+  wallets: Map<Address, Json>;
+  /** Known transfer ids per address: what `fetchTransfers` may stop at. */
+  cursors: Map<Address, string[]>;
+  /** Every transfer a cursor names, by id. */
+  transfers: Map<string, Transfer>;
+  /** Carry at the activation block, read once per wallet. */
+  carry: Map<Address, { carry: Planck; method: CarryMethod }>;
+  /** Each miner's sponsor position as the last run saw it, for `sponsor-lost`. */
+  sponsors: Map<Address, SponsorPosition>;
+  /** The UTC dates (YYYY-MM-DD) that already have a snapshot. */
+  snapshotDates: string[];
+  /** A snapshot to add on write (the first successful run of its day). Existing snapshots are never rewritten. */
+  newSnapshot?: { date: string; snapshot: Snapshot };
+}
+
+export function emptyState(): State {
+  return {
+    meta: undefined,
+    holders: [],
+    flags: new Map(),
+    groups: [],
+    takedowns: [],
+    hubs: [],
+    wallets: new Map(),
+    cursors: new Map(),
+    transfers: new Map(),
+    carry: new Map(),
+    sponsors: new Map(),
+    snapshotDates: [],
+  };
+}
+
+// --- writing -------------------------------------------------------------------------------------------------
+
+/** `value` as plain JSON: bigints become decimal strings, Maps become objects, undefined fields are left out. */
+export function toJson(value: unknown): Json {
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new Error(`Cannot write ${value} as JSON`);
+    return value;
+  }
+  if (typeof value === 'bigint') return value.toString();
+  if (Array.isArray(value)) return value.map((item) => (item === undefined ? null : toJson(item)));
+  if (value instanceof Map) return toJson(Object.fromEntries(value));
+  if (value instanceof Set) return toJson([...value]);
+  if (typeof value === 'object') {
+    const out: { [key: string]: Json } = {};
+    for (const [key, item] of Object.entries(value)) if (item !== undefined) out[key] = toJson(item);
+    return out;
+  }
+  throw new Error(`Cannot write a ${typeof value} as JSON`);
+}
+
+function compactJson(value: Json): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(compactJson).join(',')}]`;
+  return `{${Object.keys(value)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${compactJson(value[key] as Json)}`)
+    .join(',')}}`;
+}
+
+/**
+ * JSON with sorted keys and a two-space indent, so that diffs stay small. Values nested `compactDepth` levels down
+ * (or deeper) go on one line each: 1 puts each entry of the top-level list or object on its own line.
+ */
+export function stableJson(value: unknown, compactDepth = Number.POSITIVE_INFINITY): string {
+  const write = (v: Json, depth: number, indent: string): string => {
+    if (v === null || typeof v !== 'object') return JSON.stringify(v);
+    if (depth >= compactDepth) return compactJson(v);
+    const inner = `${indent}  `;
+    if (Array.isArray(v)) {
+      if (v.length === 0) return '[]';
+      return `[\n${v.map((item) => `${inner}${write(item, depth + 1, inner)}`).join(',\n')}\n${indent}]`;
+    }
+    const keys = Object.keys(v).sort();
+    if (keys.length === 0) return '{}';
+    return `{\n${keys.map((key) => `${inner}${JSON.stringify(key)}: ${write(v[key] as Json, depth + 1, inner)}`).join(',\n')}\n${indent}}`;
+  };
+  return `${write(toJson(value), 0, '')}\n`;
+}
+
+const sortedEntries = <V>(map: Map<string, V>): [string, V][] => [...map].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+
+/** Every file of `s` as it is written, by path relative to the data directory. Snapshots other than `newSnapshot` are not included. */
+export function stateFiles(s: State): Map<string, string> {
+  const files = new Map<string, string>();
+  files.set('holders.json', stableJson(s.holders.map((h) => [h.address, h.vouchers]), 1));
+  files.set('flags.json', stableJson(Object.fromEntries(sortedEntries(s.flags))));
+  files.set('groups.json', stableJson(s.groups));
+  files.set('takedowns.json', stableJson(s.takedowns));
+  files.set('hubs.json', stableJson(s.hubs));
+  files.set('cursors.json', stableJson(Object.fromEntries(sortedEntries(s.cursors).map(([a, ids]) => [a, [...ids].sort()]))));
+  const transfers = sortedEntries(s.transfers).map(([id, t]) => [id, { from: t.from, to: t.to, amount: t.amount, at: t.at }]);
+  files.set('transfers.json', stableJson(Object.fromEntries(transfers), 1));
+  files.set('carry.json', stableJson(Object.fromEntries(sortedEntries(s.carry)), 1));
+  files.set('sponsors.json', stableJson(Object.fromEntries(sortedEntries(s.sponsors)), 1));
+  for (const [address, record] of s.wallets) files.set(`wallets/${address}.json`, stableJson(record));
+  if (s.newSnapshot !== undefined) {
+    const { date, snapshot } = s.newSnapshot;
+    files.set(`snapshots/${date}.json`, stableJson({ ...snapshot, holders: snapshot.holders.map((h) => [h.address, h.vouchers]) }, 2));
+  }
+  if (s.meta !== undefined) files.set('meta.json', stableJson(s.meta));
+  return files;
+}
+
+const STAGING = '.staging';
+
+/** Write `text` to `path` through a temporary file and a rename, so the file is never half-written. */
+function writeAtomic(path: string, text: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const temp = `${path}.tmp-${process.pid}`;
+  writeFileSync(temp, text);
+  renameSync(temp, path);
+}
+
+/** The wallet files in `dir` that `s` no longer has. */
+export function walletFilesToRemove(s: State, dir: string): string[] {
+  const walletsDir = join(dir, 'wallets');
+  if (!existsSync(walletsDir)) return [];
+  return readdirSync(walletsDir)
+    .filter((name) => name.endsWith('.json') && !s.wallets.has(name.slice(0, -'.json'.length)))
+    .map((name) => `wallets/${name}`);
+}
+
+/**
+ * Write the whole state to `dir`. Every file is first written to a staging folder and then renamed into place, and
+ * `meta.json` (which carries `lastSuccess`) is moved last, so no file is ever half-written and a crash part-way
+ * leaves the previous `meta.json`. Wallet files the state no longer has are removed. Existing snapshots are kept.
+ */
+export function writeState(s: State, dir = 'data'): void {
+  const files = stateFiles(s);
+  const staging = join(dir, STAGING);
+  rmSync(staging, { recursive: true, force: true });
+  for (const [path, text] of files) {
+    const target = join(staging, path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, text);
+  }
+  const order = [...files.keys()].filter((path) => path !== 'meta.json');
+  if (files.has('meta.json')) order.push('meta.json');
+  for (const path of order) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    renameSync(join(staging, path), join(dir, path));
+  }
+  for (const path of walletFilesToRemove(s, dir)) rmSync(join(dir, path), { force: true });
+  rmSync(staging, { recursive: true, force: true });
+}
+
+/**
+ * Record a run attempt that did not succeed: set `meta.lastAttempt` and change nothing else, in `meta.json` or in
+ * any other file.
+ */
+export function writeAttempt(at: number, dir = 'data'): void {
+  const path = join(dir, 'meta.json');
+  const meta = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>) : {};
+  writeAtomic(path, stableJson({ ...meta, lastAttempt: at }));
+}
+
+// --- reading -------------------------------------------------------------------------------------------------
+
+type Obj = Record<string, unknown>;
+
+function readJsonFile(path: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    throw new Error(`${path} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
+function optional(dir: string, name: string): unknown {
+  const path = join(dir, name);
+  return existsSync(path) ? readJsonFile(path) : undefined;
+}
+
+function obj(value: unknown, what: string): Obj {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error(`${what} is not an object`);
+  return value as Obj;
+}
+
+function list(value: unknown, what: string): unknown[] {
+  if (!Array.isArray(value)) throw new Error(`${what} is not a list`);
+  return value;
+}
+
+function big(value: unknown, what: string): bigint {
+  if (typeof value !== 'string' || !/^-?\d+$/.test(value)) throw new Error(`${what} is not a decimal string`);
+  return BigInt(value);
+}
+
+function transferOf(raw: unknown, what: string, id?: string): Transfer {
+  const t = obj(raw, what);
+  return { id: id ?? String(t.id), from: String(t.from), to: String(t.to), amount: big(t.amount, `${what}.amount`), at: Number(t.at) };
+}
+
+function holdersOf(raw: unknown, what: string): Holder[] {
+  return list(raw, what).map((entry, i) => {
+    const [address, vouchers] = list(entry, `${what}[${i}]`);
+    return { address: String(address), vouchers: big(vouchers, `${what}[${i}]`) };
+  });
+}
+
+/** Read the state in `dir`. A missing directory or file reads as empty. Snapshot contents are read with `readSnapshot`. */
+export function readState(dir = 'data'): State {
+  const s = emptyState();
+  const meta = optional(dir, 'meta.json');
+  if (meta !== undefined) s.meta = obj(meta, 'meta.json') as unknown as Meta;
+
+  const holders = optional(dir, 'holders.json');
+  if (holders !== undefined) s.holders = holdersOf(holders, 'holders.json');
+
+  const flags = optional(dir, 'flags.json');
+  if (flags !== undefined) {
+    for (const [address, raw] of Object.entries(obj(flags, 'flags.json'))) {
+      const record = obj(raw, `flags.json ${address}`) as unknown as FlagRecord & { linked?: { group: string; received: unknown } };
+      if (record.linked !== undefined) record.linked = { group: record.linked.group, received: big(record.linked.received, `flags.json ${address}.linked`) };
+      s.flags.set(address, record as FlagRecord);
+    }
+  }
+
+  const groups = optional(dir, 'groups.json');
+  if (groups !== undefined) {
+    s.groups = list(groups, 'groups.json').map((raw, i) => {
+      const g = obj(raw, `groups.json[${i}]`);
+      return {
+        id: String(g.id),
+        agents: list(g.agents, `groups.json[${i}].agents`).map(String),
+        miners: list(g.miners, `groups.json[${i}].miners`).map(String),
+        links: list(g.links, `groups.json[${i}].links`).map((t, j) => transferOf(t, `groups.json[${i}].links[${j}]`)),
+      };
+    });
+  }
+
+  const takedowns = optional(dir, 'takedowns.json');
+  if (takedowns !== undefined) s.takedowns = list(takedowns, 'takedowns.json') as Takedown[];
+  const hubs = optional(dir, 'hubs.json');
+  if (hubs !== undefined) s.hubs = list(hubs, 'hubs.json').map(String);
+
+  const cursors = optional(dir, 'cursors.json');
+  if (cursors !== undefined) {
+    for (const [address, ids] of Object.entries(obj(cursors, 'cursors.json'))) s.cursors.set(address, list(ids, `cursors.json ${address}`).map(String));
+  }
+  const transfers = optional(dir, 'transfers.json');
+  if (transfers !== undefined) {
+    for (const [id, raw] of Object.entries(obj(transfers, 'transfers.json'))) s.transfers.set(id, transferOf(raw, `transfers.json ${id}`, id));
+  }
+  const carry = optional(dir, 'carry.json');
+  if (carry !== undefined) {
+    for (const [address, raw] of Object.entries(obj(carry, 'carry.json'))) {
+      const entry = obj(raw, `carry.json ${address}`);
+      const method = entry.method === 'explorer' ? 'explorer' : 'state';
+      s.carry.set(address, { carry: big(entry.carry, `carry.json ${address}`), method });
+    }
+  }
+  const sponsors = optional(dir, 'sponsors.json');
+  if (sponsors !== undefined) {
+    for (const [miner, raw] of Object.entries(obj(sponsors, 'sponsors.json'))) {
+      const entry = obj(raw, `sponsors.json ${miner}`);
+      s.sponsors.set(miner, { sponsor: String(entry.sponsor), amount: big(entry.amount, `sponsors.json ${miner}`), status: String(entry.status) });
+    }
+  }
+
+  const walletsDir = join(dir, 'wallets');
+  if (existsSync(walletsDir)) {
+    for (const name of readdirSync(walletsDir).filter((n) => n.endsWith('.json'))) {
+      s.wallets.set(name.slice(0, -'.json'.length), readJsonFile(join(walletsDir, name)) as Json);
+    }
+  }
+  const snapshotsDir = join(dir, 'snapshots');
+  if (existsSync(snapshotsDir)) {
+    s.snapshotDates = readdirSync(snapshotsDir)
+      .filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n))
+      .map((n) => n.slice(0, 10))
+      .sort();
+  }
+  return s;
+}
+
+/** The snapshot of UTC day `date` (YYYY-MM-DD), or undefined if there is none. */
+export function readSnapshot(date: string, dir = 'data'): Snapshot | undefined {
+  const raw = optional(dir, `snapshots/${date}.json`);
+  if (raw === undefined) return undefined;
+  const s = obj(raw, `snapshots/${date}.json`);
+  return { block: Number(s.block), at: Number(s.at), holders: holdersOf(s.holders, `snapshots/${date}.json holders`), counters: s.counters as Counters };
+}
