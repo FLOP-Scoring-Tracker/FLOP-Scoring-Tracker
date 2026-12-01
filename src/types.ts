@@ -1,0 +1,52 @@
+export type Address = string;
+export type Planck = bigint;
+export type Colour = 'none' | 'grey' | 'amber' | 'red';
+
+export interface Rules {
+  version: string;
+  genesis: string;
+  rpc: string;
+  explorer: string;
+  voucherAsset: string;
+  activation: { at: string; block: number };
+  faucet: { grant: Planck; windowHours: number };
+  estimate: { carryAllowance: Planck; bufferPct: number; bufferFlat: Planck };
+  loops: { dust: Planck; maxIntermediates: number };
+  links: { minTransfer: Planck; hubDegree: number };
+  systemAccounts: { address: Address; label: string }[];
+  staleAfterHours: number;
+  sources: Record<string, { url: string; quote: string }>;
+}
+
+export interface Holder {
+  address: Address;
+  vouchers: Planck;
+}
+
+export interface Transfer {
+  id: string;
+  from: Address;
+  to: Address;
+  amount: Planck;
+  at: number;
+}
+
+export interface Channel {
+  id: string;
+  agent: Address;
+  miner: Address;
+  escrow: Planck;
+  minerPaid: Planck;
+  status: string;
+  openedAt: number;
+  settledAt?: number;
+}
+
+export interface AppealDecision {
+  issue: number;
+  address: Address;
+  outcome: 'upheld' | 'rejected';
+  reason: string;
+  decidedBy: string;
+  decidedAt: string;
+}

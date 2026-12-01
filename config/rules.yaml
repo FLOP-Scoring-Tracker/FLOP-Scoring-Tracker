@@ -1,0 +1,79 @@
+# Every rule the tracker applies lives in this file. Change a value only by publishing a new `version`.
+# FLOP amounts are quoted strings in FLOP (not planck), for example "0.4".
+# "source: <key>" in a comment names the entry under `sources` that the value comes from. A value with
+# no source is a tracker setting and says so.
+
+version: "2026-12-01.1"
+
+# Chain and data endpoints.
+genesis: "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800" # source: faucet (step 1 names this genesis hash)
+rpc: "wss://testnet.flop.network"
+explorer: "https://testnet.flopscan.io/api"
+voucherAsset: "0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee"
+
+# Scoring activation. Activity before it earns nothing (source: activation). The cited pages do not state
+# the time or block themselves, so `at` is not quoted; `block` is found on chain by scripts/find-activation.ts.
+activation:
+  at: "2026-11-30T06:51:13Z"
+  block: 448896 # first block at or after `at`, found by scripts/find-activation.ts
+
+# The faucet pays up to `grant` per wallet in a rolling window of `windowHours` hours. source: faucet
+faucet:
+  grant: "10"
+  windowHours: 24
+
+# estimate = base + base x bufferPct / 100 + bufferFlat, where
+# base = carryAllowance + grant x (whole windows since activation + 1).
+# The three values below are tracker settings that err high, so an honest wallet is not flagged:
+# carryAllowance is one unspent 10 FLOP grant plus the first 1 FLOP grant (source: faucet).
+estimate:
+  carryAllowance: "11"
+  bufferPct: 10
+  bufferFlat: "2"
+
+# A miner that sends back at least `dust` to an agent it was paid by counts as a loop. Tracker setting.
+# Independent demand only: spend routed to a miner under common control is not credited. source: independentDemand
+loops:
+  dust: "0.4"
+  maxIntermediates: 1
+
+# Wallets under common control count as one participant (source: commonControl). Tracker settings: a
+# direct transfer of at least `minTransfer` links two wallets; a wallet linked to more than `hubDegree`
+# others is a hub and never joins a group.
+links:
+  minTransfer: "1"
+  hubDegree: 20
+
+# Known system accounts never count as a link or an intermediate. The indexer also adds every sponsor
+# from `/sponsor-positions?role=miner` at runtime.
+systemAccounts:
+  - address: "5CcDr5BcVWGqdyk7EK3S43PPd4E1yTFHPMGjtjqvRLttgXtw"
+    label: "faucet"
+  - address: "5HiY9VZSx9N8kYmj7GDCsrzERUjKJYErJpGJGyxwDqBvk5id"
+    label: "miner sponsor"
+  - address: "5G9xKgFMTR4177okRPGYUFy1B9j8L55oW8rs8pABApJY3nyN"
+    label: "miner sponsor"
+
+# The site warns when the last successful run is older than this. Tracker setting.
+staleAfterHours: 2
+
+# Text copied word for word from the pages (line breaks in the page source shown as single spaces).
+sources:
+  faucet:
+    url: "https://flop.network/llms.txt"
+    quote: "up to 10 FLOP per wallet in a rolling 24 hours. A first claim pays 1 FLOP; a later claim pays 10 FLOP once the previous grant has paid a miner for inference."
+  activation:
+    url: "https://flop.network/llms.txt"
+    quote: "Activity before a publicly announced activation block earns nothing"
+  independentDemand:
+    url: "https://flop.finance/testnet/"
+    quote: "spend routed to a miner under common control, or circulated between wallets under common control, is not credited as demand."
+  commonControl:
+    url: "https://flop.finance/testnet/"
+    quote: "wallets under common control are scored as a single participant; dividing activity across accounts earns no additional allocation."
+  manufacturedActivity:
+    url: "https://flop.finance/testnet/"
+    quote: "an account flagged for manufactured activity forfeits its allocation, subject to appeal within the review window."
+  airdropManufacturedActivity:
+    url: "https://flop.finance/airdrop/"
+    quote: "An account flagged for manufactured activity receives nothing unless the flag is overturned before the genesis allocation is locked."

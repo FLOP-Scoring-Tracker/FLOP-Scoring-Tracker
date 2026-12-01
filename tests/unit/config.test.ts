@@ -1,0 +1,237 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { parse, stringify } from 'yaml';
+import { loadRules } from '../../src/config.ts';
+import { parseFlop } from '../../src/units.ts';
+
+const RULES_PATH = fileURLToPath(new URL('../../config/rules.yaml', import.meta.url));
+
+let dir: string;
+before(() => {
+  dir = mkdtempSync(join(tmpdir(), 'rules-test-'));
+});
+after(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+type Doc = Record<string, any>;
+
+/** Load the real rules file, change it with `edit`, write it to a temp file and load that. */
+function loadEdited(edit: (doc: Doc) => void) {
+  const doc = parse(readFileSync(RULES_PATH, 'utf8')) as Doc;
+  edit(doc);
+  const file = join(dir, `rules-${Math.random().toString(36).slice(2)}.yaml`);
+  writeFileSync(file, stringify(doc));
+  return loadRules(file);
+}
+
+function rejectsNaming(field: string, edit: (doc: Doc) => void): void {
+  assert.throws(() => loadEdited(edit), (error: unknown) => {
+    assert.ok(error instanceof Error);
+    assert.match(error.message, new RegExp(field.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    return true;
+  });
+}
+
+describe('config/rules.yaml', () => {
+  const rules = loadRules(RULES_PATH);
+
+  it('loads at the first rule version', () => {
+    assert.equal(rules.version, '2026-12-01.1');
+  });
+
+  it('holds the chain facts', () => {
+    assert.equal(rules.genesis, '0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800');
+    assert.equal(rules.voucherAsset, '0x9eeb574d95c5fec6786b691f65a4b78ca519c5241883113a15418f44f7f076ee');
+    assert.equal(rules.rpc, 'wss://testnet.flop.network');
+    assert.equal(rules.explorer, 'https://testnet.flopscan.io/api');
+  });
+
+  it('parses FLOP strings to planck', () => {
+    assert.equal(rules.faucet.grant, parseFlop('10'));
+    assert.equal(rules.faucet.windowHours, 24);
+    assert.equal(rules.estimate.carryAllowance, parseFlop('11'));
+    assert.equal(rules.estimate.bufferPct, 10);
+    assert.equal(rules.estimate.bufferFlat, parseFlop('2'));
+    assert.equal(rules.loops.dust, parseFlop('0.4'));
+    assert.equal(rules.loops.maxIntermediates, 1);
+    assert.equal(rules.links.minTransfer, parseFlop('1'));
+    assert.equal(rules.links.hubDegree, 20);
+    assert.equal(rules.staleAfterHours, 2);
+  });
+
+  it('sets the activation time and a non-negative integer block', () => {
+    assert.equal(Date.parse(rules.activation.at), Date.parse('2026-11-30T06:51:13Z'));
+    assert.ok(Number.isInteger(rules.activation.block) && rules.activation.block >= 0);
+  });
+
+  it('lists the faucet and miner sponsors as system accounts', () => {
+    const byAddress = new Map(rules.systemAccounts.map((a) => [a.address, a.label]));
+    assert.equal(byAddress.get('5CcDr5BcVWGqdyk7EK3S43PPd4E1yTFHPMGjtjqvRLttgXtw'), 'faucet');
+    assert.equal(byAddress.get('5HiY9VZSx9N8kYmj7GDCsrzERUjKJYErJpGJGyxwDqBvk5id'), 'miner sponsor');
+    assert.equal(byAddress.get('5G9xKgFMTR4177okRPGYUFy1B9j8L55oW8rs8pABApJY3nyN'), 'miner sponsor');
+  });
+
+  it('gives every source a url and a non-empty quote', () => {
+    const entries = Object.entries(rules.sources);
+    assert.ok(entries.length >= 4);
+    for (const [key, source] of entries) {
+      assert.match(source.url, /^https:\/\//, `${key} url`);
+      assert.ok(source.quote.trim().length > 0, `${key} quote`);
+    }
+  });
+
+  it('cites the faucet, independent-demand and common-control rules', () => {
+    assert.equal(rules.sources.faucet?.url, 'https://flop.network/llms.txt');
+    assert.match(rules.sources.faucet?.quote ?? '', /up to 10 FLOP per wallet in a rolling 24 hours/);
+    assert.equal(rules.sources.independentDemand?.url, 'https://flop.finance/testnet/');
+    assert.match(rules.sources.independentDemand?.quote ?? '', /under common control/);
+    assert.equal(rules.sources.commonControl?.url, 'https://flop.finance/testnet/');
+    assert.match(rules.sources.commonControl?.quote ?? '', /scored as a single participant/);
+  });
+
+  it('keeps accusatory words out of the file', () => {
+    // Spelled in pieces so this file does not itself contain the words it forbids.
+    const banned = new RegExp(['che' + 'at', 'fra' + 'ud', 'sc' + 'am'].join('|'), 'i');
+    assert.doesNotMatch(readFileSync(RULES_PATH, 'utf8'), banned);
+  });
+});
+
+describe('loadRules validation', () => {
+  it('throws when version is missing', () => {
+    rejectsNaming('version', (doc) => {
+      delete doc.version;
+    });
+  });
+
+  it('throws when version is empty', () => {
+    rejectsNaming('version', (doc) => {
+      doc.version = '  ';
+    });
+  });
+
+  it('throws on a file that is not a mapping', () => {
+    const file = join(dir, 'list.yaml');
+    writeFileSync(file, '- a\n- b\n');
+    assert.throws(() => loadRules(file), /rules/i);
+  });
+
+  it('throws when the file does not exist', () => {
+    assert.throws(() => loadRules(join(dir, 'missing.yaml')));
+  });
+
+  for (const field of ['genesis', 'rpc', 'explorer', 'voucherAsset', 'activation', 'faucet', 'estimate', 'loops', 'links', 'systemAccounts', 'staleAfterHours', 'sources']) {
+    it(`throws when ${field} is missing`, () => {
+      rejectsNaming(field, (doc) => {
+        delete doc[field];
+      });
+    });
+  }
+
+  it('throws on a bad FLOP amount, naming the field', () => {
+    rejectsNaming('faucet.grant', (doc) => {
+      doc.faucet.grant = '10 FLOP';
+    });
+    rejectsNaming('loops.dust', (doc) => {
+      doc.loops.dust = 0.4; // a number, not a quoted string
+    });
+    rejectsNaming('estimate.bufferFlat', (doc) => {
+      doc.estimate.bufferFlat = '-2';
+    });
+  });
+
+  it('throws when bufferPct is not a non-negative integer', () => {
+    rejectsNaming('estimate.bufferPct', (doc) => {
+      doc.estimate.bufferPct = 10.5;
+    });
+    rejectsNaming('estimate.bufferPct', (doc) => {
+      doc.estimate.bufferPct = '10';
+    });
+    rejectsNaming('estimate.bufferPct', (doc) => {
+      doc.estimate.bufferPct = -1;
+    });
+  });
+
+  it('throws when activation.at is not a date', () => {
+    rejectsNaming('activation.at', (doc) => {
+      doc.activation.at = 'yesterday';
+    });
+    rejectsNaming('activation.at', (doc) => {
+      doc.activation.at = '2026-13-45T00:00:00Z';
+    });
+  });
+
+  it('throws when activation.block is not a non-negative integer', () => {
+    rejectsNaming('activation.block', (doc) => {
+      doc.activation.block = -1;
+    });
+    rejectsNaming('activation.block', (doc) => {
+      doc.activation.block = 1.5;
+    });
+    rejectsNaming('activation.block', (doc) => {
+      doc.activation.block = '521000';
+    });
+  });
+
+  it('throws when a window or count is not positive', () => {
+    rejectsNaming('faucet.windowHours', (doc) => {
+      doc.faucet.windowHours = 0;
+    });
+    rejectsNaming('links.hubDegree', (doc) => {
+      doc.links.hubDegree = 0;
+    });
+    rejectsNaming('staleAfterHours', (doc) => {
+      doc.staleAfterHours = -2;
+    });
+    rejectsNaming('loops.maxIntermediates', (doc) => {
+      doc.loops.maxIntermediates = -1;
+    });
+  });
+
+  it('throws on a malformed hash, endpoint or address', () => {
+    rejectsNaming('genesis', (doc) => {
+      doc.genesis = '0x1234';
+    });
+    rejectsNaming('voucherAsset', (doc) => {
+      doc.voucherAsset = 'not-hex';
+    });
+    rejectsNaming('rpc', (doc) => {
+      doc.rpc = 'https://testnet.flop.network';
+    });
+    rejectsNaming('explorer', (doc) => {
+      doc.explorer = 'testnet.flopscan.io/api';
+    });
+    rejectsNaming('systemAccounts[0].address', (doc) => {
+      doc.systemAccounts[0].address = '5CcDr5BcVWGqdyk7EK3S43PPd4E1yTFHPMGjtjqvRLttgXtX';
+    });
+    rejectsNaming('systemAccounts[0].label', (doc) => {
+      doc.systemAccounts[0].label = '';
+    });
+  });
+
+  it('throws when a source lacks a url or a quote', () => {
+    rejectsNaming('sources.faucet.url', (doc) => {
+      delete doc.sources.faucet.url;
+    });
+    rejectsNaming('sources.faucet.quote', (doc) => {
+      doc.sources.faucet.quote = '';
+    });
+    rejectsNaming('sources.faucet.quote', (doc) => {
+      delete doc.sources.faucet.quote;
+    });
+    rejectsNaming('sources.faucet.quote', (doc) => {
+      doc.sources.faucet.quote = '   ';
+    });
+  });
+
+  it('ignores fields it does not know, so later rules can add them', () => {
+    const rules = loadEdited((doc) => {
+      doc.somethingNew = { a: 1 };
+    });
+    assert.equal(rules.version, '2026-12-01.1');
+  });
+});
