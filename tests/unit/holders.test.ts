@@ -119,6 +119,23 @@ describe('fetchHolders', () => {
     assert.deepEqual(headerHashes, [HEAD_HASH]);
   });
 
+  it('reads the block it is given instead of the finalized head', async () => {
+    const earlier = `0x${'ef'.repeat(32)}`;
+    const { api, atHashes, headerHashes } = holdersApi([manyEntries(2)], { head: 448_900, now: '1796000000000' });
+    let askedForHead = false;
+    api.rpc.chain.getFinalizedHead = async () => {
+      askedForHead = true;
+      return { toHex: () => HEAD_HASH };
+    };
+    const result = await fetchHolders(api, ASSET, earlier);
+    assert.equal(askedForHead, false);
+    assert.deepEqual(atHashes, [earlier]);
+    assert.deepEqual(headerHashes, [earlier]);
+    assert.equal(result.block, 448_900);
+    assert.equal(result.at, 1796000000000);
+    assert.equal(result.holders.length, 2);
+  });
+
   it('orders ties by address, ascending', async () => {
     const [a, b, c] = [addressOf(5), addressOf(2), addressOf(9)].sort();
     const { api } = holdersApi([[entry(c!, some(5n * ONE), 0), entry(a!, some(5n * ONE), 1), entry(b!, some(5n * ONE), 2)]]);

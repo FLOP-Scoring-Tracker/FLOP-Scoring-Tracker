@@ -57,15 +57,16 @@ function byVouchersThenAddress(a: Holder, b: Holder): number {
 }
 
 /**
- * Every holder of the voucher asset at the chain's finalized head, with that block's number and its
- * timestamp in milliseconds. Sorted by vouchers, largest first, then by address. Throws if a holder's
- * key is not an address, so a holder is never dropped without notice.
+ * Every holder of the voucher asset at the chain's finalized head (or at the block `atHash`, when given),
+ * with that block's number and its timestamp in milliseconds. Sorted by vouchers, largest first, then by
+ * address. Throws if a holder's key is not an address, so a holder is never dropped without notice.
  */
 export async function fetchHolders(
   api: HoldersApi,
   asset: string,
+  atHash?: string,
 ): Promise<{ block: number; at: number; holders: Holder[] }> {
-  const hash = (await api.rpc.chain.getFinalizedHead()).toHex();
+  const hash = atHash ?? (await api.rpc.chain.getFinalizedHead()).toHex();
   const block = (await api.rpc.chain.getHeader(hash)).number.toNumber();
   const state = await api.at(hash);
   const at = millis(await storageEntry<TimestampNow>(state.query, 'timestamp', 'now')());

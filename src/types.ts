@@ -11,6 +11,10 @@ export interface Rules {
   activation: { at: string; block: number };
   /** How the activation-block balances were last read: from the node's state, or from the explorer. */
   carryMethod?: 'state' | 'explorer';
+  /** On-chain events (`section.method`) that show FLOP acting on a wallet: slashing or a lost sponsorship. */
+  takedownEvents?: string[];
+  /** A flagged agent's vouchers falling by at least `pct` percent and at least `minFlop` count as drained. */
+  drainThreshold?: { pct: number; minFlop: Planck };
   faucet: { grant: Planck; windowHours: number };
   estimate: { carryAllowance: Planck; bufferPct: number; bufferFlat: Planck };
   loops: { dust: Planck; maxIntermediates: number };
