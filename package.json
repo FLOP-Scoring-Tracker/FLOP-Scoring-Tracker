@@ -1,0 +1,27 @@
+{
+  "name": "flop-scoring-tracker",
+  "version": "0.1.0",
+  "description": "Public tracker of FLOP testnet agent vouchers",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test 'tests/unit/**/*.test.ts'",
+    "typecheck": "tsc --noEmit",
+    "index": "node src/indexer.ts",
+    "build-site": "node src/site/build.ts"
+  },
+  "dependencies": {
+    "@polkadot/api": "17.0.2",
+    "@polkadot/util": "14.0.3",
+    "@polkadot/util-crypto": "14.0.3",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "5.9.3"
+  }
+}
