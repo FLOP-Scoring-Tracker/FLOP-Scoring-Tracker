@@ -449,6 +449,27 @@ describe('buildSite: group, takedowns, method and lookup pages', () => {
     assert.ok(html.includes('https://testnet.flopscan.io/transactions/0xg1"'));
   });
 
+  it('calls the link a heuristic on the group and method pages, not proof of common control', () => {
+    const heuristic = "This tracker treats linked wallets as one participant, following FLOP's common-control rule; the link is a heuristic, not proof of common control.";
+    for (const page of [`group/${GROUP}.html`, 'method.html']) {
+      const html = read(page);
+      assert.ok(html.includes(esc(heuristic)), page);
+      assert.ok(!html.includes('count as one participant under'), page);
+    }
+    assert.ok(!read(`group/${GROUP}.html`).includes('No member of this group is flagged.'), 'this group has flagged members');
+  });
+
+  it('says plainly when no member of a group is flagged, and colours nothing', () => {
+    const s = siteState();
+    const quiet: Group = { id: 'g-00000aaa', agents: [GREY, HONEST].sort(), miners: [], links: [t('0xquiet', GREY, HONEST, '1', ACT + 6 * HOUR)] };
+    s.groups = [...s.groups, quiet];
+    const site = build(s);
+    const html = readFileSync(join(site, 'group', `${quiet.id}.html`), 'utf8');
+    const intro = html.slice(html.indexOf('<section aria-labelledby="grp-h"'), html.indexOf('<section aria-labelledby="mem-h"'));
+    assert.ok(intro.includes('No member of this group is flagged.'));
+    assert.doesNotMatch(html, /pill (red|amber)|class="via"/);
+  });
+
   it('lists the takedowns: sponsorship ending as possibly routine, days to act only where the subject was flagged first', () => {
     const html = read('takedowns.html');
     for (const label of ['Agents on chain', 'Dealt with by FLOP']) assert.ok(html.includes(label));

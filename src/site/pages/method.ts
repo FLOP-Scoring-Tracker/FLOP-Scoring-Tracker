@@ -1,7 +1,7 @@
 import { ADDRESS_PLACEHOLDER, USER_PLACEHOLDER, appealMessage } from '../../appeals/verify.ts';
 import { flopShort } from '../../format.ts';
 import type { SiteData } from '../build.ts';
-import { APPEAL_FORM_URL, INDEPENDENT, GROUP_RULE, REPOSITORY, RULES_URL, WORDING, a, accountLink, blockUrl, esc, mono, page, pill, table, utc } from '../html.ts';
+import { APPEAL_FORM_URL, INDEPENDENT, GROUP_HEURISTIC, GROUP_RULE, REPOSITORY, RULES_URL, WORDING, a, accountLink, blockUrl, esc, mono, page, pill, table, utc } from '../html.ts';
 
 const flop = (planck: bigint): string => `${flopShort(planck)} FLOP`;
 
@@ -100,7 +100,7 @@ base     = carryAllowance + grant × (whole windows since activation + 1)</pre>
   <p>Each wallet above the estimate is checked against its funding: what it held at activation (its starting balance), the faucet grants it received, and the FLOP other wallets sent it. Only faucet FLOP explains a starting balance. A starting balance that other wallets sent before activation is not explained.</p>
   ${table(['Flag', 'When', 'Wording'], flags)}
   <h3>Groups</h3>
-  <p>Wallets are linked when FLOP moves between them outside channels and the faucet: a direct transfer of at least ${mono(flop(r.links.minTransfer))}, or one through a single go-between that holds no vouchers. Linked wallets count as one participant under FLOP's common-control rule. A group's flag is the most severe of its members' own flags.</p>
+  <p>Wallets are linked when FLOP moves between them outside channels and the faucet: a direct transfer of at least ${mono(flop(r.links.minTransfer))}, or one through a single go-between that holds no vouchers. ${esc(GROUP_HEURISTIC)} A group's flag is the most severe of its members' own flags; a group with no amber or red member has no flag, and its page says so.</p>
   <p>${esc(GROUP_RULE)}</p>
   <h3>Hubs</h3>
   <p>A hub never joins a group and never stands between a miner and an agent, so one busy account cannot join unrelated wallets. An address is a hub when it has more than ${mono(String(r.links.hubDegree))} distinct counterparties, or when it has more than ${mono(String(r.hubs.maxTransactions))} transactions: such an account is not read at all and is never linked. That only removes links and loops, so it can leave a wallet unflagged but never flags one.</p>

@@ -28,6 +28,10 @@ export const WORDING: Record<Exclude<Colour, 'none'>, string> = {
   grey: 'Above the estimate, covered by its own faucet grants and starting balance.',
 };
 
+/** What a group is: linked wallets treated as one participant. The link is worked out from transfers, so it is a heuristic. */
+export const GROUP_HEURISTIC =
+  "This tracker treats linked wallets as one participant, following FLOP's common-control rule; the link is a heuristic, not proof of common control.";
+
 export const GROUP_RULE =
   "Members below the estimate take the group's flag if they sent FLOP into the group, or received FLOP from it and spent it on inference. Members that received FLOP but have not spent it are marked linked, not flagged.";
 

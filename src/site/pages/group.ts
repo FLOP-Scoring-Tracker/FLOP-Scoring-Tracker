@@ -1,7 +1,7 @@
 import type { Group } from '../../analysis/groups.ts';
 import { flopAmount } from '../../format.ts';
 import type { SiteData } from '../build.ts';
-import { GROUP_RULE, accountLink, esc, mono, page, pill, table, utc } from '../html.ts';
+import { GROUP_HEURISTIC, GROUP_RULE, accountLink, esc, mono, page, pill, table, utc } from '../html.ts';
 import { groupLoops, loopsSection, transfersTable, who } from './wallet.ts';
 
 export function groupPage(d: SiteData, group: Group): string {
@@ -24,6 +24,11 @@ export function groupPage(d: SiteData, group: Group): string {
         since === null ? '<span class="muted">–</span>' : mono(utc(since)),
       ];
     });
+  // Flagged: amber or red, its own or through the group. A group with neither is still listed, with no flag.
+  const flagged = group.agents.some((m) => {
+    const colour = d.flags.get(m)?.colour;
+    return colour === 'amber' || colour === 'red';
+  });
   const miners = group.miners.length === 0 ? '<p class="muted">None.</p>' : `<ul class="plain">${group.miners.map((m) => `<li>${accountLink(m)}</li>`).join('')}</ul>`;
 
   const body = `<nav aria-label="Breadcrumb" class="crumbs"><a href="${root}index.html">Leaderboard</a> <span aria-hidden="true">/</span> <span>Group</span></nav>
@@ -31,7 +36,8 @@ export function groupPage(d: SiteData, group: Group): string {
 <section aria-labelledby="grp-h" class="intro">
   <p class="muted small">Group of linked wallets</p>
   <h1 id="grp-h" class="mono">${esc(group.id)}</h1>
-  <p class="lede">Wallets linked by the transfers below, which count as one participant under FLOP's common-control rule. Grouping is worked out from the transfers, so the transfers are listed.</p>
+  <p class="lede">Wallets linked by the transfers below. ${esc(GROUP_HEURISTIC)} Grouping is worked out from the transfers, so the transfers are listed.</p>
+  ${flagged ? '' : '<p class="strong">No member of this group is flagged.</p>'}
   <dl class="facts">
     <div><dt>Members</dt><dd class="mono">${group.agents.length}</dd></div>
     <div><dt>Vouchers combined</dt><dd class="mono">${esc(flopAmount(combined))}</dd></div>
