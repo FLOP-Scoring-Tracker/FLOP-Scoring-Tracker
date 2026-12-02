@@ -75,7 +75,9 @@ export function walletRecord(w: WalletInputs): Json {
     vouchers: w.vouchers,
     estimate: w.estimate,
     colour: w.flag.colour,
-    reason: w.current?.reason,
+    // This run's reason, unless the record's colour is not the computed one (a flag cleared on appeal): then the
+    // reason the record last changed colour.
+    reason: w.current === undefined || w.current.colour === w.flag.colour ? w.current?.reason : w.flag.history[w.flag.history.length - 1]?.reason,
     group: w.flag.group,
     viaGroup: w.flag.viaGroup === true,
     linked: w.flag.linked,

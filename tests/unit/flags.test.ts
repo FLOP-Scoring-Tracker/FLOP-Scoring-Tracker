@@ -4,6 +4,7 @@ import {
   advanceFlags,
   backfillSince,
   classify,
+  clearedOnAppeal,
   inheritGroupFlags,
   type FlagRecord,
 } from '../../src/analysis/flags.ts';
@@ -224,6 +225,31 @@ describe('inheritGroupFlags', () => {
   const SENT_RED = `Sent FLOP to wallets in group ${G}, which is likely acting against FLOP testnet scoring rules.`;
   const SENT_AMBER = `Sent FLOP to wallets in group ${G}, which holds more vouchers than the faucet allows.`;
   const SPENT = `Received FLOP from wallets in group ${G} and spent it on inference.`;
+
+  describe('members cleared on appeal', () => {
+    it('gives the group no flag from a cleared member, so FLOP sent to it colours no one', () => {
+      const result = inheritGroupFlags(
+        ownOf([[RED, 'red'], [FEEDER, 'none']]),
+        [group([RED, FEEDER], [tx(FEEDER, RED, '6')])],
+        fundings([[FEEDER, '0']]),
+        rules,
+        new Set([RED]),
+      );
+      assert.deepEqual(result.get(FEEDER), { colour: 'none', reason: 'own none', group: G, viaGroup: false });
+      assert.deepEqual(result.get(RED), { colour: 'red', reason: 'own red', group: G, viaGroup: false }, 'it keeps its own colour, for advanceFlags to clear');
+    });
+
+    it('takes the group colour from the members still flagged', () => {
+      const result = inheritGroupFlags(
+        ownOf([[RED, 'red'], [AMBER, 'amber'], [FEEDER, 'none']]),
+        [group([RED, AMBER, FEEDER], [tx(FEEDER, AMBER, '6')])],
+        fundings([[FEEDER, '0']]),
+        rules,
+        new Set([RED]),
+      );
+      assert.deepEqual(result.get(FEEDER), { colour: 'amber', reason: SENT_AMBER, group: G, viaGroup: true });
+    });
+  });
 
   describe('sent into the group', () => {
     it('makes a feeder below the estimate red, via group, when it sent 6 FLOP to a red member', () => {
@@ -543,7 +569,7 @@ describe('advanceFlags', () => {
   const T2 = T0 + 2 * HOUR;
   const never = (): boolean => false;
 
-  type Next = Map<Address, { colour: Colour; reason: string; group?: string; viaGroup?: boolean; linked?: { group: string; received: bigint } }>;
+  type Next = Map<Address, { colour: Colour; reason: string; group?: string; viaGroup?: boolean; linked?: { group: string; received: bigint }; unexplained?: bigint }>;
 
   function next(colour: Colour, reason = `${colour} now`, address: Address = W): Next {
     return new Map([[address, { colour, reason }]]);
@@ -558,7 +584,7 @@ describe('advanceFlags', () => {
     nextFlags: Next,
     now: number,
     appeals: AppealDecision[] = [],
-    evidence: (a: Address, t: number) => boolean = never,
+    evidence: (a: Address, t: number, atDecision: bigint | undefined) => boolean = never,
     version = V1,
   ): Map<Address, FlagRecord> {
     return advanceFlags(prev, nextFlags, now, version, appeals, evidence);
@@ -727,6 +753,47 @@ describe('advanceFlags', () => {
       const r = record(run(prev, new Map([[W, { colour: 'red' as Colour, reason: 'Sent FLOP…', group: 'g-1', viaGroup: true }]]), T1, [decision('upheld')]));
       assert.equal(r.colour, 'none');
       assert.equal(r.group, 'g-1');
+    });
+
+    it('records the unexplained FLOP when an upheld decision is first applied, and asks about evidence against it', () => {
+      const asked: [Address, number, bigint | undefined][] = [];
+      const evidence = (a: Address, t: number, at: bigint | undefined): boolean => (asked.push([a, t, at]), false);
+      const withUnexplained = (amount: string): Next => new Map([[W, { colour: 'red' as Colour, reason: RED_REASON, unexplained: flop(amount) }]]);
+      const first = run(RAISED(), withUnexplained('40'), DECIDED + HOUR, [decision('upheld')], evidence);
+      assert.deepEqual(record(first).appeal, { issue: 7, outcome: 'upheld', decidedAt: DECIDED, unexplainedAtDecision: flop('40').toString() });
+      assert.deepEqual(asked, [[W, DECIDED, flop('40')]]);
+      // Later runs keep the value recorded at the decision, whatever the wallet's unexplained FLOP is now.
+      const later = run(first, withUnexplained('90'), DECIDED + 5 * HOUR, [decision('upheld')], evidence);
+      assert.equal(record(later).appeal?.unexplainedAtDecision, flop('40').toString());
+      assert.deepEqual(asked[1], [W, DECIDED, flop('40')]);
+      // A new upheld decision records it afresh.
+      const again = run(later, withUnexplained('90'), DECIDED + 3 * DAY, [decision('upheld'), decision('upheld', '2026-12-03T09:00:00Z', 9)], evidence);
+      assert.equal(record(again).appeal?.unexplainedAtDecision, flop('90').toString());
+    });
+
+    it('gives an older upheld record without the value the current one, and keeps it from then on', () => {
+      const older = run(RAISED(), next('red', RED_REASON), DECIDED + HOUR, [decision('upheld')]);
+      assert.equal(record(older).appeal?.unexplainedAtDecision, undefined);
+      const asked: (bigint | undefined)[] = [];
+      const now = run(older, new Map([[W, { colour: 'red' as Colour, reason: RED_REASON, unexplained: flop('70') }]]), DECIDED + 2 * HOUR, [decision('upheld')], (_a, _t, at) => (asked.push(at), false));
+      assert.equal(record(now).colour, 'none');
+      assert.equal(record(now).appeal?.unexplainedAtDecision, flop('70').toString());
+      assert.deepEqual(asked, [flop('70')], 'so new inflow raises it again only once it grows');
+    });
+
+    it('records no value for a rejected appeal', () => {
+      const r = record(run(RAISED(), new Map([[W, { colour: 'red' as Colour, reason: RED_REASON, unexplained: flop('40') }]]), T1, [decision('rejected')]));
+      assert.equal(r.appeal?.unexplainedAtDecision, undefined);
+    });
+
+    it('lists the flagged wallets an upheld appeal clears this run, for the group flags', () => {
+      const other = wallet(2);
+      const grey = wallet(3);
+      const prev = run(new Map(), new Map([[W, { colour: 'red' as Colour, reason: RED_REASON }], [other, { colour: 'red' as Colour, reason: RED_REASON }]]), T0);
+      const own = new Map<Address, { colour: Colour }>([[W, { colour: 'red' }], [other, { colour: 'red' }], [grey, { colour: 'grey' }]]);
+      const appeals = [decision('upheld'), decision('upheld', undefined, 8, other), decision('upheld', undefined, 9, grey)];
+      const cleared = clearedOnAppeal(prev, own, () => flop('10'), appeals, (a) => a === other);
+      assert.deepEqual([...cleared], [W], 'not the wallet with new evidence, nor one that is not flagged');
     });
 
     it('refuses a decision whose time cannot be read', () => {

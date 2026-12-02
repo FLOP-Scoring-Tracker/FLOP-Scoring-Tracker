@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { estimateAt } from './analysis/estimate.ts';
-import { advanceFlags, backfillSince, classify, inheritGroupFlags, type FlagRecord, type NextFlag } from './analysis/flags.ts';
+import { advanceFlags, backfillSince, classify, clearedOnAppeal, inheritGroupFlags, type FlagRecord, type NewEvidence, type NextFlag } from './analysis/flags.ts';
 import { fundingFor, paidMinersFrom, type Funding } from './analysis/funding.ts';
 import { buildGroups, type Group } from './analysis/groups.ts';
 import { findLoops, type Loop } from './analysis/loops.ts';
@@ -256,7 +256,24 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
 
   const own = new Map<Address, { colour: Colour; reason: string }>();
   for (const a of analysed) own.set(a, classify(vouchers.get(a) ?? 0n, estimate, fundings.get(a) as Funding, loopsOf(a), runRules));
-  const final = inheritGroupFlags(own, groups, fundings, runRules);
+
+  // New evidence after an upheld appeal must be the wallet's own, so no one else can undo the decision: a loop
+  // transfer (of a loop at or above dust) that the wallet itself sent or received, or new inflow of at least
+  // links.minTransfer that it spent, so that its unexplained FLOP is now above what it was at the decision. A
+  // group-mate's loop, or a tip it has not spent, is not new evidence against it.
+  const unexplainedOf = (a: Address): bigint | undefined => fundings.get(a)?.unexplained;
+  const newEvidenceAfter: NewEvidence = (a, t, atDecision) => {
+    const ownLoop = loopsOf(a).some((l) => l.returned >= rules.loops.dust && l.transfers.some((x) => x.at > t && (x.from === a || x.to === a)));
+    if (ownLoop) return true;
+    if (atDecision === undefined) return false;
+    const inflow = uniqueById(fetcher.listing(a))
+      .filter((x) => x.to === a && x.from !== a && !system.has(x.from) && x.at > t)
+      .reduce((sum, x) => sum + x.amount, 0n);
+    return inflow >= rules.links.minTransfer && (unexplainedOf(a) ?? 0n) > atDecision;
+  };
+  // A member cleared on appeal passes no flag on to its group.
+  const cleared = clearedOnAppeal(prev.flags, own, unexplainedOf, deps.appeals ?? [], newEvidenceAfter);
+  const final = inheritGroupFlags(own, groups, fundings, runRules, cleared);
 
   // A stale wallet, or any member of a group with a stale member, keeps its previous record.
   const staleAll = new Set(stale);
@@ -264,11 +281,12 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     if (staleGroups.has(group.id) || group.agents.some((m) => stale.has(m))) for (const m of group.agents) staleAll.add(m);
   }
   const next = new Map<Address, NextFlag>();
-  for (const [a, flag] of final) if (!staleAll.has(a)) next.set(a, flag);
+  for (const [a, flag] of final) {
+    if (staleAll.has(a)) continue;
+    const unexplained = unexplainedOf(a);
+    next.set(a, unexplained === undefined ? flag : { ...flag, unexplained });
+  }
 
-  const newEvidenceAfter = (a: Address, t: number): boolean =>
-    loopsOf(a).some((l) => l.transfers.some((x) => x.at > t)) ||
-    fetcher.listing(a).some((x) => x.to === a && x.from !== a && !system.has(x.from) && x.at > t);
   const advanced = advanceFlags(prev.flags, next, now, rules.version, deps.appeals ?? [], newEvidenceAfter);
   if (firstRun) {
     for (const [a, record] of advanced) {
@@ -353,7 +371,8 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     const record = flags.get(a);
     const walletNotes = notes.get(a) ?? [];
     if (record === undefined) continue;
-    if (record.colour === 'none' && record.linked === undefined && walletNotes.length === 0) continue;
+    // A wallet with an appeal keeps its page's evidence, so the decision can be checked against it.
+    if (record.colour === 'none' && record.linked === undefined && record.appeal === undefined && walletNotes.length === 0) continue;
     const group = groupOf.get(a);
     wallets.set(
       a,

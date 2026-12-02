@@ -509,6 +509,7 @@ describe('buildSite: group, takedowns, method and lookup pages', () => {
     assert.ok(html.includes(`href="${REPOSITORY}/issues/new?template=appeal.yml"`));
     assert.ok(html.includes(esc(appealMessage('<your wallet address>', '<your GitHub username>', rules.genesis))));
     assert.ok(html.includes('Only faucet FLOP explains a starting balance.'));
+    assert.ok(html.includes("Only new evidence of the wallet's own after the decision can raise the flag again"), 'what can undo an upheld appeal');
     assert.ok(html.includes(HUB) && html.includes(BIG));
     assert.ok(html.includes(esc(RED_REASON)) && html.includes(esc(AMBER_REASON)) && html.includes(esc(GREY_REASON)));
   });

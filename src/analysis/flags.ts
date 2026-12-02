@@ -145,6 +145,10 @@ function flowsOf(group: Group, flagged: ReadonlySet<Address>, system: ReadonlySe
  * sent X by then, and X's payments to a member count as received only up to what flagged members had sent X by then. A member that received that much but has nothing unexplained gets `linked` and no colour: anyone can
  * send FLOP to any address, so being tipped is not a flag. It is checked again on every run.
  *
+ * A member in `cleared` (cleared on appeal, with no new evidence since: see `clearedOnAppeal`) counts as not
+ * flagged here: its own colour gives the group none, and FLOP sent to it or received from it carries no flag. It
+ * keeps its own colour in the result, for `advanceFlags` to clear.
+ *
  * Every address in `own` is returned, plus every group member that `own` lacks (taken as none). Every address in
  * a group gets `group`. Pure: it changes none of its arguments.
  */
@@ -153,6 +157,7 @@ export function inheritGroupFlags(
   groups: Group[],
   fundings: Map<Address, Funding>,
   rules: Rules,
+  cleared: ReadonlySet<Address> = new Set(),
 ): Map<Address, GroupFlag> {
   const { minTransfer } = rules.links;
   const system = new Set(rules.systemAccounts.map((account) => account.address));
@@ -162,8 +167,8 @@ export function inheritGroupFlags(
 
   for (const group of groups) {
     const members = group.agents.filter((a) => !decided.has(a)); // a member of an earlier group stays there
-    const flagged = new Set(members.filter((a) => isFlag(owned(a).colour)));
-    const groupColour: Colour | undefined = members.some((a) => owned(a).colour === 'red') ? 'red' : flagged.size > 0 ? 'amber' : undefined;
+    const flagged = new Set(members.filter((a) => isFlag(owned(a).colour) && !cleared.has(a)));
+    const groupColour: Colour | undefined = [...flagged].some((a) => owned(a).colour === 'red') ? 'red' : flagged.size > 0 ? 'amber' : undefined;
     const { sent, received } = flowsOf({ ...group, agents: members }, flagged, system);
 
     for (const address of members) {
@@ -221,6 +226,12 @@ export interface FlagAppeal {
   outcome: 'upheld' | 'rejected';
   /** Epoch milliseconds. */
   decidedAt: number;
+  /**
+   * For an upheld appeal: the wallet's unexplained FLOP (planck, decimal string) on the run that first applied the
+   * decision. New inflow raises the flag again only once the unexplained FLOP is above this. A record written before
+   * this field existed gets it on its next run, from that run's value.
+   */
+  unexplainedAtDecision?: string;
 }
 
 /** What the tracker has recorded about one wallet's flag. */
@@ -244,7 +255,15 @@ export interface NextFlag {
   group?: string;
   viaGroup?: boolean;
   linked?: Linked;
+  /** The wallet's unexplained FLOP this run, recorded with an upheld appeal when it is first applied. */
+  unexplained?: Planck;
 }
+
+/**
+ * Whether there is new evidence against `address` since an upheld appeal decided at `decidedAt`. Judged by the
+ * caller, from the wallet's own transfers only; `unexplainedAtDecision` is undefined until it has been recorded.
+ */
+export type NewEvidence = (address: Address, decidedAt: number, unexplainedAtDecision: Planck | undefined) => boolean;
 
 /** The latest decision for each address: the latest `decidedAt`, then the higher issue number. */
 function latestDecisions(appeals: AppealDecision[]): Map<Address, FlagAppeal> {
@@ -262,6 +281,53 @@ function latestDecisions(appeals: AppealDecision[]): Map<Address, FlagAppeal> {
   return latest;
 }
 
+const sameDecision = (x: FlagAppeal, y: FlagAppeal): boolean => x.issue === y.issue && x.outcome === y.outcome && x.decidedAt === y.decidedAt;
+
+/**
+ * The appeal in force for a wallet: the latest decision, else the one on its record. An upheld appeal keeps the
+ * `unexplainedAtDecision` its record has for the same decision, and takes `unexplained` when it has none yet.
+ */
+function appealInForce(decision: FlagAppeal | undefined, before: FlagAppeal | undefined, unexplained: Planck | undefined): FlagAppeal | undefined {
+  const source = decision ?? before;
+  if (source === undefined) return undefined;
+  const appeal: FlagAppeal = { ...source };
+  delete appeal.unexplainedAtDecision;
+  if (appeal.outcome !== 'upheld') return appeal;
+  const kept = before !== undefined && sameDecision(before, appeal) ? before.unexplainedAtDecision : undefined;
+  if (kept !== undefined) appeal.unexplainedAtDecision = kept;
+  else if (unexplained !== undefined) appeal.unexplainedAtDecision = unexplained.toString();
+  return appeal;
+}
+
+/** Whether `appeal` clears a flag now: it is upheld and there is no new evidence since it was decided. */
+function clears(address: Address, appeal: FlagAppeal | undefined, newEvidenceAfter: NewEvidence): boolean {
+  if (appeal?.outcome !== 'upheld') return false;
+  const baseline = appeal.unexplainedAtDecision === undefined ? undefined : BigInt(appeal.unexplainedAtDecision);
+  return !newEvidenceAfter(address, appeal.decidedAt, baseline);
+}
+
+/**
+ * The wallets in `own` whose own colour is amber or red and that an upheld appeal clears this run (see
+ * `advanceFlags`), for `inheritGroupFlags`: such a wallet must not pass a flag on to its group. `unexplained` is each
+ * wallet's unexplained FLOP this run. Pure.
+ */
+export function clearedOnAppeal(
+  prev: Map<Address, FlagRecord>,
+  own: Map<Address, { colour: Colour }>,
+  unexplained: (address: Address) => Planck | undefined,
+  appeals: AppealDecision[],
+  newEvidenceAfter: NewEvidence,
+): Set<Address> {
+  const decisions = latestDecisions(appeals);
+  const cleared = new Set<Address>();
+  for (const [address, { colour }] of own) {
+    if (!isFlag(colour)) continue;
+    const appeal = appealInForce(decisions.get(address), prev.get(address)?.appeal, unexplained(address));
+    if (clears(address, appeal, newEvidenceAfter)) cleared.add(address);
+  }
+  return cleared;
+}
+
 function copyRecord(record: FlagRecord): FlagRecord {
   const copy: FlagRecord = { ...record, history: record.history.map((entry) => ({ ...entry })) };
   if (record.linked !== undefined) copy.linked = { ...record.linked };
@@ -276,9 +342,10 @@ function copyRecord(record: FlagRecord): FlagRecord {
  *   from none or grey to amber or red, kept while it stays amber or red, and cleared when it drops back. A flag
  *   inherited from a group says "via group <id>" in the history.
  * - An upheld appeal (the latest decision for the wallet) sets the colour to none with the reason "cleared on
- *   appeal", unless `newEvidenceAfter(address, decidedAt)` says there is new evidence since the decision (a new
- *   loop transfer or new unexplained inflow, judged by the caller); then the wallet takes its computed colour
- *   again and the history says so. A rejected appeal is recorded and changes nothing.
+ *   appeal", unless `newEvidenceAfter(address, decidedAt, unexplainedAtDecision)` says there is new evidence of the
+ *   wallet's own since the decision (judged by the caller); then the wallet takes its computed colour again and the
+ *   history says so. The run that first applies an upheld decision records the wallet's `unexplained` FLOP in
+ *   `appeal.unexplainedAtDecision`. A rejected appeal is recorded and changes nothing.
  * - When the rule version is not the one of a wallet's latest history entry, its flag is re-classified under the
  *   new rules, and the history entry names both versions: "rules <old> → <new>: <reason>". A wallet that stays
  *   the same colour still gets that entry, so the version is recorded once.
@@ -292,7 +359,7 @@ export function advanceFlags(
   now: number,
   ruleVersion: string,
   appeals: AppealDecision[],
-  newEvidenceAfter: (a: Address, t: number) => boolean,
+  newEvidenceAfter: NewEvidence,
 ): Map<Address, FlagRecord> {
   const decisions = latestDecisions(appeals);
   const result = new Map<Address, FlagRecord>();
@@ -302,14 +369,14 @@ export function advanceFlags(
     const before = result.get(address);
     const from: Colour = before?.colour ?? 'none';
     const history = before === undefined ? [] : before.history;
-    const appeal = decisions.get(address) ?? before?.appeal;
+    const appeal = appealInForce(decisions.get(address), before?.appeal, entry.unexplained);
 
     let colour = entry.colour;
     let reason = entry.reason;
     let viaGroup = entry.viaGroup;
     let cleared = false;
     if (appeal?.outcome === 'upheld' && isFlag(colour)) {
-      if (!newEvidenceAfter(address, appeal.decidedAt)) {
+      if (clears(address, appeal, newEvidenceAfter)) {
         cleared = true;
         colour = 'none';
         reason = CLEARED_ON_APPEAL;

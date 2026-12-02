@@ -13,7 +13,7 @@ import { runIndex, type IndexerDeps } from '../../src/indexer.ts';
 import { movedVouchersTo } from '../../src/indexer/wallets.ts';
 import { buildSite } from '../../src/site/build.ts';
 import { readState, writeAttempt } from '../../src/state/store.ts';
-import type { Address, Channel, Rules, Transfer } from '../../src/types.ts';
+import type { Address, AppealDecision, Channel, Rules, Transfer } from '../../src/types.ts';
 import { parseFlop } from '../../src/units.ts';
 import { AGENTS, CARRY_AT_ACTIVATION, FAUCET, HONEST, SPONSOR, fixtureWorld, rules as loadTestRules } from '../helpers/world.ts';
 
@@ -945,5 +945,89 @@ describe('runIndex: takedowns', () => {
     const wallet = readJson(dir, `wallets/${moved}.json`);
     assert.ok(wallet.notes.includes(`moved vouchers to ${MOVED_TO}`), JSON.stringify(wallet.notes));
     assert.equal(readJson(dir, 'meta.json').counters.dealtWithAgents.value, 1);
+  });
+});
+
+describe('runIndex: appeals', () => {
+  const TOP = AGENTS[0]!;
+  const MATE = AGENTS[1]!;
+  const STRANGER = encodeAddress(new Uint8Array(32).fill(16), 42);
+  /** After the last recorded fixture transfer (15:45 on 1 Dec). */
+  const DECIDED = NOW + 4 * HOUR;
+  const upheld = (address: Address, issue = 7): AppealDecision => ({
+    issue,
+    address,
+    outcome: 'upheld',
+    reason: 'The extra FLOP came from a wallet the owner also runs, before scoring started.',
+    decidedBy: 'maintainer',
+    decidedAt: new Date(DECIDED).toISOString(),
+  });
+  const AFTER = DECIDED + 90 * 60_000;
+
+  /** A first run, then a run after the decision that clears `cleared`; returns the data folder. */
+  async function clearedRun(cleared: Address[]): Promise<string> {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    await runIndex(deps(dir, { now: () => DECIDED + HOUR, appeals: cleared.map((a, i) => upheld(a, 7 + i)) }));
+    for (const a of cleared) assert.equal(readJson(dir, 'flags.json')[a].colour, 'none', `${a} is cleared on appeal`);
+    return dir;
+  }
+
+  it('keeps a wallet cleared when a stranger tips it 1 planck after the decision', async () => {
+    const dir = await clearedRun([TOP.address]);
+    const tip: Transfer = { id: '0xtip', from: STRANGER, to: TOP.address, amount: 1n, at: AFTER };
+    await runIndex(deps(dir, { explorer: fakeExplorer({ extraTransfers: [tip] }), now: () => DECIDED + 2 * HOUR, appeals: [upheld(TOP.address)] }));
+    const record = readJson(dir, 'flags.json')[TOP.address];
+    assert.equal(record.colour, 'none');
+    assert.ok(readJson(dir, 'cursors.json')[TOP.address].ids.includes('0xtip'), 'the tip was read');
+    // Its page keeps its evidence, and gives the reason for its colour now, not the flag it was cleared of.
+    const wallet = readJson(dir, `wallets/${TOP.address}.json`);
+    assert.equal(wallet.colour, 'none');
+    assert.equal(wallet.reason, 'cleared on appeal');
+  });
+
+  it('keeps a wallet cleared when a group-mate closes a loop of its own after the decision', async () => {
+    const dir = await clearedRun([TOP.address]);
+    const mateLoop: Transfer = { id: '0xmateloop', from: MATE.miner, to: MATE.address, amount: flop('5'), at: AFTER };
+    await runIndex(deps(dir, { explorer: fakeExplorer({ extraTransfers: [mateLoop] }), now: () => DECIDED + 2 * HOUR, appeals: [upheld(TOP.address)] }));
+    const flags = readJson(dir, 'flags.json');
+    assert.equal(flags[TOP.address].colour, 'none');
+    assert.equal(flags[MATE.address].colour, 'red', 'the group-mate stays flagged');
+    const group = readJson(dir, `groups/${flags[TOP.address].group}.json`);
+    assert.ok(group.loops.some((l: { transfers: Transfer[] }) => l.transfers.some((t) => t.id === '0xmateloop')), 'the new transfer is in the group loops');
+  });
+
+  it("raises the flag again on the wallet's own new loop transfer after the decision", async () => {
+    const dir = await clearedRun([TOP.address]);
+    const ownLoop: Transfer = { id: '0xownloop', from: TOP.miner, to: TOP.address, amount: flop('5'), at: AFTER };
+    await runIndex(deps(dir, { explorer: fakeExplorer({ extraTransfers: [ownLoop] }), now: () => DECIDED + 2 * HOUR, appeals: [upheld(TOP.address)] }));
+    const record = readJson(dir, 'flags.json')[TOP.address];
+    assert.equal(record.colour, 'red');
+    assert.match(record.history.at(-1).reason, /^Raised again on new evidence after appeal #7: /);
+  });
+
+  it('records the unexplained FLOP at the decision, and raises again only on new inflow that it was spent', async () => {
+    const dir = await clearedRun([TOP.address]);
+    const baseline = readJson(dir, 'flags.json')[TOP.address].appeal.unexplainedAtDecision;
+    assert.equal(baseline, readJson(dir, `wallets/${TOP.address}.json`).funding.unexplained);
+    const inflow: Transfer = { id: '0xinflow', from: STRANGER, to: TOP.address, amount: flop('100'), at: AFTER };
+    const explorer = fakeExplorer({ extraTransfers: [inflow] });
+    // Received but not spent: the vouchers, and so the unexplained FLOP, did not grow.
+    await runIndex(deps(dir, { explorer, now: () => DECIDED + 2 * HOUR, appeals: [upheld(TOP.address)] }));
+    assert.equal(readJson(dir, 'flags.json')[TOP.address].colour, 'none');
+    // Spent on inference: the vouchers grew by 100 FLOP.
+    const holders = defaultHolders();
+    holders.set(TOP.address, flop(TOP.vouchers) + flop('100'));
+    await runIndex(deps(dir, { connect: fakeConnect({ holders }), explorer, now: () => DECIDED + 3 * HOUR, appeals: [upheld(TOP.address)] }));
+    const record = readJson(dir, 'flags.json')[TOP.address];
+    assert.equal(record.colour, 'red');
+    assert.equal(record.appeal.unexplainedAtDecision, baseline, 'the baseline stays the one recorded at the decision');
+  });
+
+  it('does not colour a feeder via the group for FLOP sent to members cleared on appeal', async () => {
+    const dir = await clearedRun(AGENTS.map((a) => a.address));
+    const flags = readJson(dir, 'flags.json');
+    for (const feeder of FEEDERS) assert.ok(flags[feeder] === undefined || flags[feeder].colour === 'none', `${feeder}: ${JSON.stringify(flags[feeder])}`);
+    assert.equal(readJson(dir, 'meta.json').counters.badActorsViaGroup.value, 0);
   });
 });
