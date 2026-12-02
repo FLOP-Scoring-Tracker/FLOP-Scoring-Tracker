@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import { buildGroups, findHubs } from '../../src/analysis/groups.ts';
-import { findLoops, relayed } from '../../src/analysis/loops.ts';
+import { findLoops, relayed, returnedAfter } from '../../src/analysis/loops.ts';
 import type { Address, Channel, Rules, Transfer } from '../../src/types.ts';
 import { parseFlop } from '../../src/units.ts';
 import { AGENTS, FAUCET, HONEST, SPONSOR, fixtureWorld, rules as loadTestRules } from '../helpers/world.ts';
@@ -431,5 +431,32 @@ describe('findLoops', () => {
       const { channels, transfers } = fixtureWorld();
       assert.deepEqual(findLoops([HONEST], channels, transfers, rules), []);
     });
+  });
+});
+
+describe('returnedAfter', () => {
+  let rules: Rules;
+  before(() => {
+    rules = loadTestRules();
+  });
+  const T = Date.parse('2026-12-02T00:00:00Z');
+  let n = 0;
+  const tx = (from: Address, to: Address, flop: string, at: number): Transfer => ({ id: `r${++n}`, from, to, amount: parseFlop(flop), at });
+
+  it('adds what the miner sent the member after the time, directly, and leaves out what came before', () => {
+    const transfers = [tx(MINER, A1, '5', T - HOUR), tx(MINER, A1, '0.25', T + HOUR), tx(MINER, A1, '0.25', T + 2 * HOUR), tx(MINER2, A1, '9', T + HOUR)];
+    assert.equal(returnedAfter(A1, MINER, transfers, rules, T, { hubs: new Set() }), parseFlop('0.5'));
+  });
+
+  it("counts a go-between's returns after the time only up to what the miner had sent it, less what it passed on before", () => {
+    const transfers = [
+      tx(MINER, X, '1', T - 2 * HOUR),
+      tx(X, A1, '0.8', T - HOUR), // uses 0.8 of the miner's 1 before the time
+      tx(X, A1, '0.5', T + HOUR), // only 0.2 of it is the miner's
+      tx(MINER, X, '0.3', T + 2 * HOUR),
+      tx(X, A1, '0.3', T + 3 * HOUR),
+    ];
+    assert.equal(returnedAfter(A1, MINER, transfers, rules, T, { hubs: new Set() }), parseFlop('0.5'));
+    assert.equal(returnedAfter(A1, MINER, transfers, rules, T, { hubs: new Set([X]) }), 0n, 'a hub is never a go-between');
   });
 });

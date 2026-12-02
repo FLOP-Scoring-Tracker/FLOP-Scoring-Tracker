@@ -15,7 +15,7 @@ import { estimateAt } from './analysis/estimate.ts';
 import { advanceFlags, backfillSince, classify, clearedOnAppeal, inheritGroupFlags, type FlagRecord, type NewEvidence, type NextFlag } from './analysis/flags.ts';
 import { fundingFor, paidMinersFrom, type Funding } from './analysis/funding.ts';
 import { buildGroups, type Group } from './analysis/groups.ts';
-import { findLoops, type Loop } from './analysis/loops.ts';
+import { findLoops, returnedAfter, type Loop } from './analysis/loops.ts';
 import { detectTakedowns, loadManualTakedowns, type Takedown } from './analysis/takedowns.ts';
 import { loadAppealDecisions } from './appeals/decisions.ts';
 import { carryAtActivation } from './chain/carry.ts';
@@ -316,14 +316,23 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const own = new Map<Address, { colour: Colour; reason: string }>();
   for (const a of analysed) own.set(a, classify(vouchers.get(a) ?? 0n, estimate, fundings.get(a) as Funding, loopsOf(a), runRules));
 
-  // New evidence after an upheld appeal must be the wallet's own, so no one else can undo the decision: a loop
-  // transfer (of a loop at or above dust) that the wallet itself sent or received, or new inflow of at least
-  // links.minTransfer that it spent, so that its unexplained FLOP is now above what it was at the decision. A
-  // group-mate's loop, or a tip it has not spent, is not new evidence against it.
+  // New evidence after an upheld appeal must be the wallet's own, so no one else can undo the decision:
+  //  (1) a new loop: a channel the wallet settled with a miner after the decision (at least 1 planck escrowed: its own
+  //      act), and at least loops.dust that this miner sent back to the wallet after the decision, directly or
+  //      through one go-between as findLoops counts it; or
+  //  (2) new inflow of at least links.minTransfer that it spent, so that its unexplained FLOP is now above what it was
+  //      at the decision.
+  // A transfer from any miner with no new payment of the wallet's, a group-mate's loop, or a tip it has not spent,
+  // is not new evidence against it.
   const unexplainedOf = (a: Address): bigint | undefined => fundings.get(a)?.unexplained;
   const newEvidenceAfter: NewEvidence = (a, t, atDecision) => {
-    const ownLoop = loopsOf(a).some((l) => l.returned >= rules.loops.dust && l.transfers.some((x) => x.at > t && (x.from === a || x.to === a)));
-    if (ownLoop) return true;
+    const newlyPaid = new Set(
+      fetcher
+        .channelList(a)
+        .filter((c) => c.agent === a && c.status === 'settled' && c.escrow >= 1n && c.settledAt !== undefined && c.settledAt > t && !system.has(c.miner))
+        .map((c) => c.miner),
+    );
+    for (const miner of newlyPaid) if (returnedAfter(a, miner, allTransfers, runRules, t, { hubs: hubSet }) >= rules.loops.dust) return true;
     if (atDecision === undefined) return false;
     const inflow = uniqueById(fetcher.listing(a))
       .filter((x) => x.to === a && x.from !== a && !system.has(x.from) && x.at > t)
@@ -398,10 +407,10 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   // meta.pendingDrainChecks and checked again on the next run; it is never lost or guessed, and one address the
   // explorer fails for does not fail the run.
   const pendingDrainChecks: PendingDrainCheck[] = [];
-  const checkMoved = async (address: Address, from: number): Promise<{ to: Address | undefined } | undefined> => {
+  const checkMoved = async (address: Address, from: number, until: number): Promise<{ to: Address | undefined } | undefined> => {
     const checking = deps.now();
     try {
-      return await movedVouchersTo(explorer, address, from);
+      return await movedVouchersTo(explorer, address, from, until);
     } finally {
       const ms = Math.max(0, deps.now() - checking);
       run.spent.explorerOther += ms;
@@ -414,7 +423,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     if (known.has(`vouchers-drained\u0000${item.address}`)) continue;
     let moved: { to: Address | undefined } | undefined;
     try {
-      moved = await checkMoved(item.address, item.checkFrom);
+      moved = await checkMoved(item.address, item.checkFrom, item.firstSeen);
     } catch (error) {
       log(`takedowns: still cannot check whether ${item.address} moved its vouchers itself, so it waits for the next run: ${reason(error)}`);
       pendingDrainChecks.push(item);
@@ -431,7 +440,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
         const checkFrom = prev.meta?.lastSuccess ?? now - FIRST_SCAN_MS;
         let moved: { to: Address | undefined } | undefined;
         try {
-          moved = await checkMoved(takedown.subject, checkFrom);
+          moved = await checkMoved(takedown.subject, checkFrom, now);
         } catch (error) {
           log(`takedowns: cannot check whether ${takedown.subject} moved its vouchers itself, so it waits for the next run: ${reason(error)}`);
           const previousVouchers = (prev.holders.find((h) => h.address === takedown.subject)?.vouchers ?? 0n).toString();

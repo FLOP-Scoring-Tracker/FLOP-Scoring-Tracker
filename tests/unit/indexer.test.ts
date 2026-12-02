@@ -155,6 +155,8 @@ function transactionItem(hash: string, transfers: Transfer[]): unknown {
 interface FakeExplorer {
   fail?: (path: string) => boolean;
   extraTransfers?: Transfer[];
+  /** Channels listed besides the recorded ones. */
+  extraChannels?: Channel[];
   /** What `/accounts/<address>` reports as `txCount`, where it is not the number of listed transactions. */
   txCounts?: Map<Address, number>;
   /** An account whose transaction list never ends: every page is 100 new remarks. */
@@ -166,7 +168,7 @@ interface FakeExplorer {
 /** An explorer over the recorded fixtures (plus the synthetic transfers), paged as the live one pages. */
 function fakeExplorer(opts: FakeExplorer = {}): ExplorerClient {
   const transfers = [...world.transfers, ...SYSTEM_TRANSFERS, ...(opts.extraTransfers ?? [])];
-  const channels = [...world.channels, MISMATCHED_CHANNEL];
+  const channels = [...world.channels, MISMATCHED_CHANNEL, ...(opts.extraChannels ?? [])];
   const sponsored = AGENTS.map((a) => a.miner);
   const positions = [
     ...sponsored.map((miner, i) => ({ id: `p${i}`, operator: miner, sponsor: SPONSOR, amount: flop('35000').toString(), status: 'active' })),
@@ -738,6 +740,22 @@ describe('runIndex: drain checks', () => {
     assert.deepEqual(readJson(dir, `wallets/${drained}.json`).notes, [`moved vouchers to ${MOVED_TO}`]);
   });
 
+  it('does not count a move the agent made after the run that saw the fall', async () => {
+    const drained = AGENTS[1]!.address;
+    const { dir, since } = await pendingDrain(drained);
+    const holders = defaultHolders();
+    holders.set(drained, flop('5'));
+    // Sent on a later run, after the fall was first seen at NOW + 1 h: it cannot have been the fall.
+    const later = ledger(drained, NOW + HOUR + 30 * 60_000, ['0x01', { Id: MOVED_TO }, flop('1').toString(), '0x02']);
+    const explorer = fakeExplorer({ extraItems: new Map([[drained, [later]]]) });
+    await runIndex(deps(dir, { connect: fakeConnect({ holders }), explorer, now: () => NOW + 2 * HOUR }));
+    const takedown = readJson(dir, 'takedowns.json').find((t: { subject: string; signal: string }) => t.subject === drained && t.signal === 'vouchers-drained');
+    assert.ok(takedown, 'the drain is recorded');
+    assert.equal(takedown.actedAt, NOW + HOUR);
+    assert.equal(takedown.flaggedSince, since);
+    assert.ok(!(readJson(dir, `wallets/${drained}.json`).notes ?? []).some((n: string) => n.startsWith('moved vouchers')));
+  });
+
   it('keeps it pending while the explorer still cannot answer', async () => {
     const drained = AGENTS[1]!.address;
     const { dir } = await pendingDrain(drained);
@@ -1118,13 +1136,50 @@ describe('runIndex: appeals', () => {
     assert.ok(group.loops.some((l: { transfers: Transfer[] }) => l.transfers.some((t) => t.id === '0xmateloop')), 'the new transfer is in the group loops');
   });
 
-  it("raises the flag again on the wallet's own new loop transfer after the decision", async () => {
+  /** A run after the decision with the extra transfers and channels; returns TOP's flag record. */
+  async function laterRun(dir: string, extraTransfers: Transfer[], extraChannels: Channel[] = []): Promise<{ colour: string; history: { reason: string }[] }> {
+    await runIndex(deps(dir, { explorer: fakeExplorer({ extraTransfers, extraChannels }), now: () => DECIDED + 2 * HOUR, appeals: [upheld(TOP.address)] }));
+    return readJson(dir, 'flags.json')[TOP.address];
+  }
+  /** A channel from TOP to its own miner, settled after the decision: its own new act. */
+  const newChannel: Channel = {
+    id: '0xnewchannel',
+    agent: TOP.address,
+    miner: TOP.miner,
+    escrow: flop('2'),
+    minerPaid: flop('2'),
+    status: 'settled',
+    openedAt: DECIDED + 10 * 60_000,
+    settledAt: DECIDED + 20 * 60_000,
+  };
+
+  it("keeps a wallet cleared when a group-mate's miner sends it 1 planck after the decision", async () => {
     const dir = await clearedRun([TOP.address]);
-    const ownLoop: Transfer = { id: '0xownloop', from: TOP.miner, to: TOP.address, amount: flop('5'), at: AFTER };
-    await runIndex(deps(dir, { explorer: fakeExplorer({ extraTransfers: [ownLoop] }), now: () => DECIDED + 2 * HOUR, appeals: [upheld(TOP.address)] }));
-    const record = readJson(dir, 'flags.json')[TOP.address];
+    const record = await laterRun(dir, [{ id: '0xmatetip', from: MATE.miner, to: TOP.address, amount: 1n, at: AFTER }]);
+    assert.equal(record.colour, 'none');
+  });
+
+  it('keeps a wallet cleared when its own miner sends it FLOP after the decision but it opened no new channel', async () => {
+    const dir = await clearedRun([TOP.address]);
+    const tip = await laterRun(dir, [{ id: '0xowntip', from: TOP.miner, to: TOP.address, amount: 1n, at: AFTER }]);
+    assert.equal(tip.colour, 'none');
+    const more = await laterRun(dir, [{ id: '0xownmore', from: TOP.miner, to: TOP.address, amount: flop('5'), at: AFTER + 60_000 }]);
+    assert.equal(more.colour, 'none', 'a return with no new payment through a channel is not its own act');
+  });
+
+  it('raises the flag again on a channel it settled with the miner after the decision and at least dust returned after it', async () => {
+    const dir = await clearedRun([TOP.address]);
+    const back: Transfer = { id: '0xreturn', from: TOP.miner, to: TOP.address, amount: rules.loops.dust, at: AFTER };
+    const record = await laterRun(dir, [back], [newChannel]);
     assert.equal(record.colour, 'red');
-    assert.match(record.history.at(-1).reason, /^Raised again on new evidence after appeal #7: /);
+    assert.match(record.history.at(-1)!.reason, /^Raised again on new evidence after appeal #7: /);
+  });
+
+  it('keeps it cleared on a new channel when less than dust came back after the decision', async () => {
+    const dir = await clearedRun([TOP.address]);
+    const back: Transfer = { id: '0xsmallreturn', from: TOP.miner, to: TOP.address, amount: flop('0.3'), at: AFTER };
+    const record = await laterRun(dir, [back], [newChannel]);
+    assert.equal(record.colour, 'none');
   });
 
   it('records the unexplained FLOP at the decision, and raises again only on new inflow that it was spent', async () => {

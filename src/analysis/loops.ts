@@ -217,3 +217,37 @@ export function findLoops(
   loops.sort((a, b) => (a.returned !== b.returned ? (a.returned > b.returned ? -1 : 1) : compare(a.miner, b.miner)));
   return loops;
 }
+
+/**
+ * What `miner` sent back to `member` after `since` (ms), counted as `findLoops` counts a loop's returns: directly, plus
+ * through one intermediate X (not a system account, a hub, the member or the miner), each of X's transfers to the
+ * member counted only up to what the miner had sent X by then (see `relayed`). Only the returns that reach the member
+ * after `since` are added; what X passed on earlier still uses up what the miner had sent it. Used to judge whether a
+ * wallet cleared on appeal closed a loop of its own after the decision. Pure.
+ */
+export function returnedAfter(member: Address, miner: Address, transfers: Transfer[], rules: Rules, since: number, opts: LoopOptions = {}): Planck {
+  const system = new Set([...rules.systemAccounts.map((account) => account.address), ...(opts.system ?? [])]);
+  const viaAllowed = rules.loops.maxIntermediates >= 1;
+  const hubs = viaAllowed ? (opts.hubs ?? new Set(findHubs(transfers, rules, system))) : new Set<Address>();
+  const candidate = (a: Address): boolean => a !== member && a !== miner && !system.has(a) && !hubs.has(a);
+  const seen = new Set<string>();
+  let returned = 0n;
+  const legIn = new Map<Address, Transfer[]>();
+  const legOut = new Map<Address, Transfer[]>();
+  for (const t of transfers) {
+    if (seen.has(t.id)) continue;
+    seen.add(t.id);
+    if (t.amount < 1n || t.from === t.to) continue;
+    if (t.from === miner && t.to === member) {
+      if (t.at > since) returned += t.amount;
+      continue;
+    }
+    if (!viaAllowed) continue;
+    if (t.from === miner && candidate(t.to)) push(legIn, t.to, t);
+    if (t.to === member && candidate(t.from)) push(legOut, t.from, t);
+  }
+  for (const [x, ins] of legIn) {
+    for (const { transfer, amount } of relayed(ins, legOut.get(x) ?? [])) if (transfer.at > since) returned += amount;
+  }
+  return returned;
+}

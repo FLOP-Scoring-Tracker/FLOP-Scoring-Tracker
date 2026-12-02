@@ -298,16 +298,22 @@ function ledgerCalls(calls: unknown, depth = 0): unknown[] {
 }
 
 /**
- * Whether `agent` sent vouchers itself since `since` (ms): its newest successful `ledger.transfer`, on its own or
- * inside a `utility` batch. Returns `{ to }` with the recipient, or `{ to: undefined }` when the recipient cannot be
- * read (still a move), or undefined if it sent none. Rejects if the explorer fails, so a drain is never judged on
- * part of the list.
+ * Whether `agent` sent vouchers itself from `since` up to `until` (ms, default no end): its newest successful
+ * `ledger.transfer` in that window, on its own or inside a `utility` batch. Returns `{ to }` with the recipient, or
+ * `{ to: undefined }` when the recipient cannot be read (still a move), or undefined if it sent none. A drain checked
+ * on a later run passes the time of the run that saw the fall as `until`, so a move made after it does not count.
+ * Rejects if the explorer fails, so a drain is never judged on part of the list.
  */
-export async function movedVouchersTo(explorer: ExplorerClient, agent: Address, since: number): Promise<{ to: Address | undefined } | undefined> {
+export async function movedVouchersTo(
+  explorer: ExplorerClient,
+  agent: Address,
+  since: number,
+  until = Number.POSITIVE_INFINITY,
+): Promise<{ to: Address | undefined } | undefined> {
   const time = (item: unknown): number => (isObject(item) ? Number(item.timestamp) : Number.NaN);
   const items = await explorer.paged<unknown>(`/accounts/${agent}/transactions`, (item) => time(item) < since);
   for (const item of items) {
-    if (!isObject(item) || item.success !== true || normaliseAddress(item.sender) !== agent) continue;
+    if (!isObject(item) || item.success !== true || normaliseAddress(item.sender) !== agent || time(item) > until) continue;
     let transfers: unknown[] = [];
     if (item.section === 'ledger' && item.method === 'transfer') transfers = [item.params];
     else if (item.section === 'utility' && typeof item.method === 'string' && BATCHES.has(item.method)) {
