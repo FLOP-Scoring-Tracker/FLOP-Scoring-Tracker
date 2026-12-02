@@ -452,6 +452,15 @@ describe('buildSite: group, takedowns, method and lookup pages', () => {
     assert.ok(rowOf(addr(40), 'FLOP announced').includes('href="https://example.org/announcement"'));
   });
 
+  it('shows no days to act for a sponsorship ending, as that is not FLOP acting', () => {
+    const rows = read('takedowns.html').split('<tr').filter((row) => row.includes('<td'));
+    const row = rows.find((r) => r.includes(MINER2) && r.includes('sponsorship ended')) ?? '';
+    assert.ok(row !== '', 'the sponsorship row is listed');
+    const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
+    assert.equal(cells[cells.length - 1], '–');
+    assert.ok(cells[2]?.includes(new Date(NOW - 3 * DAY).toISOString().replace('.000Z', 'Z')), 'flagged since is still shown');
+  });
+
   it('documents the method: every rules value and source quote, activation block, flags, hubs, system accounts, appeal anchor', () => {
     const html = read('method.html');
     assert.ok(html.includes(INDEPENDENT));

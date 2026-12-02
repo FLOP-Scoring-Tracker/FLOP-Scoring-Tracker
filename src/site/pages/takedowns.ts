@@ -28,7 +28,8 @@ export function takedownsPage(d: SiteData): string {
     .sort((x, y) => y.actedAt - x.actedAt || (x.subject < y.subject ? -1 : 1))
     .map((t) => {
       const flagged = wasFlagged(d, t);
-      const days = flagged && t.actedAt >= t.flaggedSince ? ((t.actedAt - t.flaggedSince) / DAY_MS).toFixed(1) : '–';
+      // A sponsorship ending may be routine, so it is not FLOP acting and has no days to act.
+      const days = flagged && t.signal !== 'sponsor-lost' && t.actedAt >= t.flaggedSince ? ((t.actedAt - t.flaggedSince) / DAY_MS).toFixed(1) : '–';
       const subject = d.groupOf.has(t.subject) ? a(groupHref(root, t.subject), t.subject, 'mono') : who(d, root, t.subject);
       const detail = t.source === undefined ? esc(t.detail) : `${esc(t.detail)} (${a(t.source, 'announcement')})`;
       return [subject, esc(t.kind), flagged ? mono(utc(t.flaggedSince)) : '<span class="muted">–</span>', mono(utc(t.actedAt)), esc(SIGNAL[t.signal] ?? t.signal), detail, days];
@@ -43,7 +44,7 @@ ${counterCards(d, root)}
 <section aria-labelledby="list-h" class="section">
   <h2 id="list-h">Every takedown</h2>
   ${table(['Subject', 'Kind', 'Flagged since', 'Acted at', 'Signal', 'Detail', 'Days to act'], rows, { numeric: [6] })}
-  <p class="small muted">Days to act counts from when the tracker first flagged the subject. It is left blank when the tracker had not flagged the subject, or flagged it only after FLOP acted.</p>
+  <p class="small muted">Days to act counts from when the tracker first flagged the subject. It is left blank when the tracker had not flagged the subject, or flagged it only after FLOP acted, and for a sponsorship ending, which is not FLOP acting.</p>
 </section>`;
   return page({ title: 'Takedowns', root, name: 'takedowns', lastSuccess: d.meta?.lastSuccess, staleAfterHours: d.rules.staleAfterHours, body });
 }
