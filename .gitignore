@@ -8,3 +8,8 @@ docs/plans/
 docs/specs/
 docs/superpowers/
 .superpowers/
+
+# Left in data/ only when a run is killed mid-write: the indexer's staging folder and its temporary files. The update
+# workflow commits data/ and must never pick these up.
+data/.staging/
+data/**/*.tmp-*

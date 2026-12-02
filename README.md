@@ -39,9 +39,11 @@ The workflow never loops. Its commits are made with the workflow's own token, an
 run for a push made with that token. It uses no personal access token or secret, and it commits only files under
 `data/`. No text from an issue or a file is ever placed in one of its shell commands.
 
-**Scheduled workflows and inactivity.** PLACEHOLDER, to be completed after checking GitHub's current documentation:
-whether GitHub disables scheduled workflows in a public repository after 60 days without repository activity, and
-whether the bot's data commits count as activity.
+**Scheduled workflows and inactivity.** GitHub turns off scheduled workflows in a public repository after 60 days
+with no repository activity. Its documentation does not say whether the bot's data commits count as activity, so the
+maintainer runs the update workflow by hand at least once a month (Actions → Update → Run workflow, or
+`gh workflow run update.yml`). If GitHub has turned it off, turn it back on with Actions → Update → Enable workflow,
+or `gh workflow enable update.yml`.
 
 ## How appeals work
 

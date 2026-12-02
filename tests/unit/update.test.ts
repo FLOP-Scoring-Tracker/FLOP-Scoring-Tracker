@@ -231,6 +231,9 @@ describe('wording', () => {
     const section = readme.slice(readme.indexOf('## How the site updates'), readme.indexOf('## How appeals work'));
     assert.ok(section.length > 0 && readme.indexOf('## How the site updates') < readme.indexOf('## How appeals work'));
     for (const part of ['update.yml', '30 minutes', 'github-actions[bot]', 'data/', 'GitHub Pages', 'out-of-date banner', '60 days']) assert.ok(section.includes(part), part);
+    assert.ok(!section.includes('PLACEHOLDER'), 'the 60-day sentence is written');
+    for (const part of ['gh workflow run update.yml', 'gh workflow enable update.yml', 'Actions → Update → Run workflow', 'Actions → Update → Enable workflow']) assert.ok(section.includes(part), part);
+    assert.equal(workflow.name, 'Update', 'the README names the workflow as it appears under Actions');
     assert.ok(readme.replace(/\s+/g, ' ').includes(INDEPENDENT), 'the independence line is in the README as on the site');
     assert.ok(readme.includes('names accounts by address only'));
   });
@@ -372,6 +375,27 @@ describe('scripts/commit-data.sh', () => {
     assert.notEqual(none.status, 0, 'a path is required');
     assert.equal(headOf(origin, '%H'), before);
     assert.equal(headOf(work, '%H', 'HEAD'), before);
+  });
+
+  it('never commits the indexer\'s staging folder or a half-written temporary file, which .gitignore keeps out of data/', () => {
+    const { origin, work } = repos();
+    copyFileSync(join(ROOT, '.gitignore'), join(work, '.gitignore'));
+    write(work, 'data/a.json', '{"a":10}\n');
+    // What writeState and writeAtomic leave behind when a step is killed part-way.
+    write(work, 'data/.staging/holders.json', '[]\n');
+    write(work, 'data/.staging/wallets/x.json', '{}\n');
+    write(work, 'data/meta.json.tmp-1234', '{}\n');
+    write(work, 'data/wallets/x.json.tmp-99', '{}\n');
+    write(work, 'data/appeals-posted.json.tmp-7', '[]\n');
+    assert.equal(git(work, ['status', '--porcelain', '--', 'data/']).trim(), 'M data/a.json', 'git does not see the leftovers');
+    const result = runScript(work, ['data: block 8', 'data/']);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(filesOf(origin), ['data/a.json']);
+    // Real data files with similar names are still committed.
+    write(work, 'data/snapshots/2026-12-02.json', '{}\n');
+    write(work, 'data/tmp-notes.json', '{}\n');
+    assert.equal(runScript(work, ['data: block 9', 'data/']).status, 0);
+    assert.deepEqual(filesOf(origin).sort(), ['data/snapshots/2026-12-02.json', 'data/tmp-notes.json']);
   });
 
   it('refuses an empty message', () => {
