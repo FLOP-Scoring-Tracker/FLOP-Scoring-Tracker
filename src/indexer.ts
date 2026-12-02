@@ -281,7 +281,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const readingCandidates = deps.now();
   try {
     log(`explorer: reading ${candidates.length} candidates (estimate ${estimate} planck)`);
-    stale = await fetchCandidates(fetcher, candidates, system, log);
+    stale = await fetchCandidates(fetcher, candidates, system, log, rules.hubs.maxCounterparties);
 
     // Groups, then the transfers and channels of members that are not candidates, for their funding and loops.
     // An account too large to read counts as a hub: its transfers are left out of the links. A member found to be too

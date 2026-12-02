@@ -861,9 +861,26 @@ describe('runIndex: bounded reads', () => {
     const GIANT = encodeAddress(new Uint8Array(32).fill(21), 42);
     const extraTransfers: Transfer[] = [{ id: '0xgiant1', from: W1, to: GIANT, amount: flop('9'), at: ACT + 7 * HOUR }];
     const requests: string[] = [];
-    const roomy: Rules = { ...rules, hubs: { maxTransactions: 1_000_000 } };
+    const roomy: Rules = { ...rules, hubs: { maxTransactions: 1_000_000, maxCounterparties: 500 } };
     await runIndex(deps(dir, { rules: roomy, explorer: fakeExplorer({ requests, extraTransfers, txCounts: new Map([[GIANT, 647_640]]) }) }));
     assert.ok(requests.some((r) => r.startsWith(`/accounts/${GIANT}/transactions`)), 'read under a higher limit');
+  });
+
+  it('reads a candidate with more than rules.hubs.maxCounterparties counterparties, but not its counterparties', async () => {
+    const dir = freshDir();
+    const OTHER = encodeAddress(new Uint8Array(32).fill(22), 42);
+    const OTHER2 = encodeAddress(new Uint8Array(32).fill(23), 42);
+    const extraTransfers: Transfer[] = [
+      { id: '0xwide1', from: OTHER, to: W1, amount: flop('1'), at: ACT + 7 * HOUR },
+      { id: '0xwide2', from: OTHER2, to: W1, amount: flop('1'), at: ACT + 8 * HOUR },
+    ];
+    const requests: string[] = [];
+    const logs: string[] = [];
+    const narrow: Rules = { ...rules, hubs: { maxTransactions: 2000, maxCounterparties: 1 } };
+    await runIndex(deps(dir, { rules: narrow, log: (m: string) => logs.push(m), explorer: fakeExplorer({ requests, extraTransfers }) }));
+    assert.ok(requests.some((r) => r.startsWith(`/accounts/${W1}/transactions`)), 'the candidate itself is read');
+    assert.ok(!requests.some((r) => r.startsWith(`/accounts/${OTHER}/`) || r.startsWith(`/accounts/${OTHER2}/`)), 'its counterparties are not');
+    assert.ok(logs.some((m) => m.includes(W1) && m.includes('more than 1, so they are not read')));
   });
 });
 

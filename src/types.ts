@@ -20,7 +20,8 @@ export interface Rules {
   loops: { dust: Planck; maxIntermediates: number };
   links: { minTransfer: Planck; hubDegree: number };
   /** A counterparty with more transactions than `maxTransactions` is not read and counts as a hub. */
-  hubs: { maxTransactions: number };
+  /** A candidate with more distinct counterparties than `maxCounterparties` has its counterparties left unread. */
+  hubs: { maxTransactions: number; maxCounterparties: number };
   systemAccounts: { address: Address; label: string }[];
   staleAfterHours: number;
   sources: Record<string, { url: string; quote: string }>;

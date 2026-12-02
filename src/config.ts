@@ -194,7 +194,7 @@ function validate(raw: unknown): Rules {
     },
     loops: { dust: flop(loops, 'dust', 'loops'), maxIntermediates: integer(loops, 'maxIntermediates', 'loops', 0) },
     links: { minTransfer: flop(links, 'minTransfer', 'links'), hubDegree: integer(links, 'hubDegree', 'links', 1) },
-    hubs: { maxTransactions: integer(hubs, 'maxTransactions', 'hubs', 1) },
+    hubs: { maxTransactions: integer(hubs, 'maxTransactions', 'hubs', 1), maxCounterparties: integer(hubs, 'maxCounterparties', 'hubs', 1) },
     systemAccounts,
     staleAfterHours: positiveNumber(raw, 'staleAfterHours', ''),
     sources,

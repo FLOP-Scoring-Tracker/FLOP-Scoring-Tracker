@@ -271,6 +271,7 @@ export async function fetchCandidates(
   candidates: Address[],
   system: ReadonlySet<Address>,
   log: Log,
+  maxCounterparties = Number.POSITIVE_INFINITY,
 ): Promise<Set<Address>> {
   const stale = new Set<Address>();
   // Every candidate first, so the refresh budget goes to counterparties that are not candidates themselves.
@@ -283,7 +284,14 @@ export async function fetchCandidates(
   let done = 0;
   for (const candidate of candidates) {
     const mine = fetcher.listing(candidate);
-    for (const other of counterparties(candidate, mine, system)) {
+    const others = counterparties(candidate, mine, system);
+    if (others.length > maxCounterparties) {
+      // Too many to read in a run; such a wallet is a hub by degree anyway. Its own transfers stay read in full.
+      log(`explorer: ${candidate} has ${others.length} counterparties, more than ${maxCounterparties}, so they are not read`);
+      done += 1;
+      continue;
+    }
+    for (const other of others) {
       // A copy that lacks any transfer the candidate has with it (a new one, or a copy that was never complete) is
       // read again; otherwise it is reused.
       const known = fetcher.knownIds(other);

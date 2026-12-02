@@ -62,7 +62,7 @@ describe('config/rules.yaml', () => {
     assert.equal(rules.loops.maxIntermediates, 1);
     assert.equal(rules.links.minTransfer, parseFlop('0.4'));
     assert.equal(rules.links.hubDegree, 20);
-    assert.deepEqual(rules.hubs, { maxTransactions: 2000 });
+    assert.deepEqual(rules.hubs, { maxTransactions: 2000, maxCounterparties: 500 });
     assert.equal(rules.staleAfterHours, 2);
   });
 

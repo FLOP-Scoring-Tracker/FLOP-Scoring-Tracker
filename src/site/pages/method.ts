@@ -33,6 +33,7 @@ function settingRows(d: SiteData): { name: string; value: string; source?: strin
     { name: 'links.minTransfer', value: flop(r.links.minTransfer), note: 'A direct transfer of at least this much links two wallets.', applies: 'commonControl' },
     { name: 'links.hubDegree', value: String(r.links.hubDegree), note: 'A wallet linked to more counterparties than this is a hub.', applies: 'commonControl' },
     { name: 'hubs.maxTransactions', value: String(r.hubs.maxTransactions), note: 'A counterparty with more transactions than this is not read, and counts as a hub.' },
+    { name: 'hubs.maxCounterparties', value: String(r.hubs.maxCounterparties), note: 'A candidate with more distinct counterparties than this has its own transfers read, but not its counterparties.' },
     { name: 'staleAfterHours', value: String(r.staleAfterHours), note: 'The site warns when the last successful update is older than this.' },
   ];
 }
@@ -103,7 +104,7 @@ base     = carryAllowance + grant × (whole windows since activation + 1)</pre>
   <p>Wallets are linked when FLOP moves between them outside channels and the faucet: a direct transfer of at least ${mono(flop(r.links.minTransfer))}, or one through a single go-between that holds no vouchers. ${esc(GROUP_HEURISTIC)} A group's flag is the most severe of its members' own flags; a group with no amber or red member has no flag, and its page says so.</p>
   <p>${esc(GROUP_RULE)}</p>
   <h3>Hubs</h3>
-  <p>A hub never joins a group and never stands between a miner and an agent, so one busy account cannot join unrelated wallets. An address is a hub when it has more than ${mono(String(r.links.hubDegree))} distinct counterparties, or when it has more than ${mono(String(r.hubs.maxTransactions))} transactions: such an account is not read at all and is never linked. That only removes links and loops, so it can leave a wallet unflagged but never flags one.</p>
+  <p>A hub never joins a group and never stands between a miner and an agent, so one busy account cannot join unrelated wallets. An address is a hub when it has more than ${mono(String(r.links.hubDegree))} distinct counterparties, or when it has more than ${mono(String(r.hubs.maxTransactions))} transactions: such an account is not read at all and is never linked. A wallet with more than ${mono(String(r.hubs.maxCounterparties))} distinct counterparties has its own transfers read, but not those of its counterparties. That only removes links and loops, so it can leave a wallet unflagged but never flags one.</p>
   ${table(['Hub', 'Why'], hubs)}
   <h3>Loops</h3>
   <p>A loop is FLOP that a wallet or its group paid a miner through settled channels and that the miner sent back, directly or through up to ${mono(String(r.loops.maxIntermediates))} go-between. The share returned can be above 100%. Returns before activation count too. Each loop is shown on its own: FLOP returned through a shared go-between is credited to each miner, so loops are not added together.</p>

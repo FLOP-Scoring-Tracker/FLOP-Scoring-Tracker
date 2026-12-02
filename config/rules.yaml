@@ -79,8 +79,14 @@ links:
 # be read within a run (one had 647,640, past the explorer client's 1,000-page cap after about 30 minutes). It is
 # treated as a hub instead, so it never links wallets or stands between a miner and an agent. That only removes links
 # and loops, so it can leave a wallet unflagged but never flags one. Tracker setting.
+#
+# A candidate with more than `maxCounterparties` distinct counterparties has its own transfers read in full, but not its
+# counterparties': one wallet had about 7,400 senders, too many to read in a run. Such a wallet is a hub by `hubDegree`
+# anyway, so this only removes loops through those counterparties; it can leave a wallet unflagged but never flags one.
+# Tracker setting.
 hubs:
   maxTransactions: 2000 # tracker setting
+  maxCounterparties: 500 # tracker setting
 
 # Known system accounts never count as a link or an intermediate. Tracker settings, all in the
 # canonical prefix-42 form. The indexer also adds every sponsor from `/sponsor-positions?role=miner`
