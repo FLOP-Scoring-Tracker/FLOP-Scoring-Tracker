@@ -596,7 +596,7 @@ describe('the verify workflow', () => {
     assert.deepEqual(uses.sort(), ['actions/checkout@v5', 'actions/setup-node@v5']);
     assert.equal(steps.find((s) => s.uses === 'actions/setup-node@v5')?.with?.['node-version'], 24);
     assert.equal(steps.find((s) => s.uses === 'actions/checkout@v5')?.with?.['persist-credentials'], false);
-    assert.ok(steps.some((s) => s.run === 'npm ci'));
+    assert.ok(steps.some((s) => s.run === 'npm ci --ignore-scripts'), 'installs without install scripts, as update.yml does');
     assert.ok(steps.some((s) => s.run?.includes('node src/appeals/verify-issue.ts')));
   });
 

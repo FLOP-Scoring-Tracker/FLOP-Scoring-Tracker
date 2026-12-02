@@ -232,6 +232,8 @@ describe('wording', () => {
     assert.ok(section.length > 0 && readme.indexOf('## How the site updates') < readme.indexOf('## How appeals work'));
     for (const part of ['update.yml', '30 minutes', 'github-actions[bot]', 'data/', 'GitHub Pages', 'out-of-date banner', '60 days']) assert.ok(section.includes(part), part);
     assert.ok(!section.includes('PLACEHOLDER'), 'the 60-day sentence is written');
+    assert.ok(section.replace(/\s+/g, ' ').includes('To be certain, a maintainer also pushes a small commit to main at least once a month'), 'the monthly commit');
+    assert.match(section, /^Last checked: \d{4}-\d{2}-\d{2}$/m, 'the last-checked date the monthly commit updates');
     for (const part of ['gh workflow run update.yml', 'gh workflow enable update.yml', 'Actions → Update → Run workflow', 'Actions → Update → Enable workflow']) assert.ok(section.includes(part), part);
     assert.equal(workflow.name, 'Update', 'the README names the workflow as it appears under Actions');
     assert.ok(readme.replace(/\s+/g, ' ').includes(INDEPENDENT), 'the independence line is in the README as on the site');

@@ -43,7 +43,10 @@ run for a push made with that token. It uses no personal access token or secret,
 with no repository activity. Its documentation does not say whether the bot's data commits count as activity, so the
 maintainer runs the update workflow by hand at least once a month (Actions → Update → Run workflow, or
 `gh workflow run update.yml`). If GitHub has turned it off, turn it back on with Actions → Update → Enable workflow,
-or `gh workflow enable update.yml`.
+or `gh workflow enable update.yml`. To be certain, a maintainer also pushes a small commit to main at least once a
+month (for example updating this README's 'last checked' date below).
+
+Last checked: 2026-12-02
 
 ## How appeals work
 
