@@ -48,6 +48,8 @@ const BIG = addr(36);
 const ODD = '5Odd<b>"&\'x';
 const GROUP = 'g-0a1b2c3d';
 const SCRIPT = '<script>alert(1)</script>';
+/** The reason of a recorded appeal decision, with HTML in it to check that it is escaped. */
+const APPEAL_REASON = 'The FLOP from <b>5Abc</b> & others is not explained.';
 
 const AMBER_REASON = "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.";
 const RED_REASON = 'Likely acting against FLOP testnet scoring rules';
@@ -160,7 +162,7 @@ function siteState(extra: { takedownDetail?: string; lastSuccess?: number } = {}
     }),
     record(RED_MEMBER, 'red', { group: GROUP, viaGroup: false, since: NOW - 3 * DAY }),
     record(VIA, 'red', { group: GROUP, viaGroup: true, since: NOW - 10 * HOUR }),
-    record(AMBER, 'amber', { appeal: { issue: 7, outcome: 'rejected', decidedAt: NOW - 5 * HOUR } }),
+    record(AMBER, 'amber', { appeal: { issue: 7, outcome: 'rejected', reason: APPEAL_REASON, decidedAt: NOW - 5 * HOUR } }),
     record(GREY, 'grey'),
     record(LINKED, 'none', { group: GROUP, viaGroup: false, linked: { group: GROUP, received: flop('2') } }),
     record(DRAINED, 'none', {
@@ -414,9 +416,40 @@ describe('buildSite: wallet pages', () => {
   it('shows the flagged-since time, the appeal status and how to appeal', () => {
     const amber = read(`wallet/${AMBER}.html`);
     assert.ok(amber.includes(new Date(NOW - 30 * HOUR).toISOString().replace('.000Z', 'Z')));
-    assert.ok(amber.includes('Appeal #7 rejected'));
+    assert.ok(amber.includes('Appeal #7</a> rejected: the flag stands'));
     assert.ok(amber.includes('../method.html#appeal'));
     assert.ok(read(`wallet/${GREY}.html`).includes('No appeal'));
+  });
+
+  it('shows the appeal decision: outcome, reason, when it was decided, and the issue, with the reason escaped', () => {
+    const amber = read(`wallet/${AMBER}.html`);
+    const section = amber.slice(amber.indexOf('<section aria-labelledby="app-h"'));
+    assert.ok(section.includes(`href="${REPOSITORY}/issues/7"`));
+    assert.ok(section.includes('rejected'));
+    assert.ok(section.includes(esc(APPEAL_REASON)), 'the reason, escaped');
+    assert.ok(!amber.includes('<b>5Abc</b>'), 'never as HTML');
+    assert.ok(section.includes(new Date(NOW - 5 * HOUR).toISOString().replace('.000Z', 'Z')));
+  });
+
+  it('shows an upheld appeal as cleared on appeal, with its reason, and a record written before reasons were kept', () => {
+    const s = siteState();
+    const cleared = addr(41);
+    const older = addr(42);
+    s.holders.push({ address: cleared, vouchers: flop('80') }, { address: older, vouchers: flop('70') });
+    const history = [
+      { at: NOW - 30 * HOUR, from: 'none' as const, to: 'red' as const, ruleVersion: VERSION, reason: RED_REASON },
+      { at: NOW - HOUR, from: 'red' as const, to: 'none' as const, ruleVersion: VERSION, reason: 'cleared on appeal' },
+    ];
+    s.flags.set(cleared, record(cleared, 'none', { history, appeal: { issue: 12, outcome: 'upheld', reason: 'The miner is run independently.', decidedAt: NOW - 2 * HOUR } }));
+    s.flags.set(older, record(older, 'none', { history, appeal: { issue: 13, outcome: 'upheld', decidedAt: NOW - 2 * HOUR } }));
+    const site = build(s);
+    const html = readFileSync(join(site, 'wallet', `${cleared}.html`), 'utf8');
+    assert.ok(html.includes('cleared on appeal'));
+    assert.ok(html.includes('The miner is run independently.'));
+    assert.ok(html.includes(`href="${REPOSITORY}/issues/12"`));
+    const old = readFileSync(join(site, 'wallet', `${older}.html`), 'utf8');
+    assert.ok(old.includes(`href="${REPOSITORY}/issues/13"`) && old.includes('upheld'));
+    assert.ok(!old.includes('undefined'));
   });
 
   it('links the wallet\'s appeal section to the issue form and shows the exact message to sign for that wallet', () => {

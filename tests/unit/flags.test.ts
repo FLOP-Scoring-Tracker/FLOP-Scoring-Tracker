@@ -688,7 +688,7 @@ describe('advanceFlags', () => {
       );
       assert.equal(r.colour, 'none');
       assert.equal(r.since, null);
-      assert.deepEqual(r.appeal, { issue: 7, outcome: 'upheld', decidedAt: DECIDED });
+      assert.deepEqual(r.appeal, { issue: 7, outcome: 'upheld', reason: 'reviewed', decidedAt: DECIDED });
       assert.deepEqual(r.history[1], { at: DECIDED + HOUR, from: 'red', to: 'none', ruleVersion: V1, reason: 'cleared on appeal' });
       assert.deepEqual(asked, [[W, DECIDED]], 'asks for new evidence after the decision time, in milliseconds');
     });
@@ -723,14 +723,14 @@ describe('advanceFlags', () => {
       const r = record(run(new Map(), next('none'), T0, [decision('upheld')], () => (asked++, true)));
       assert.equal(r.colour, 'none');
       assert.equal(asked, 0);
-      assert.deepEqual(r.appeal, { issue: 7, outcome: 'upheld', decidedAt: DECIDED });
+      assert.deepEqual(r.appeal, { issue: 7, outcome: 'upheld', reason: 'reviewed', decidedAt: DECIDED });
     });
 
     it('records a rejected appeal and leaves the colour as computed', () => {
       const r = record(run(RAISED(), next('red', RED_REASON), T1, [decision('rejected')]));
       assert.equal(r.colour, 'red');
       assert.equal(r.since, T0);
-      assert.deepEqual(r.appeal, { issue: 7, outcome: 'rejected', decidedAt: DECIDED });
+      assert.deepEqual(r.appeal, { issue: 7, outcome: 'rejected', reason: 'reviewed', decidedAt: DECIDED });
       assert.equal(r.history.length, 1);
     });
 
@@ -760,7 +760,7 @@ describe('advanceFlags', () => {
       const evidence = (a: Address, t: number, at: bigint | undefined): boolean => (asked.push([a, t, at]), false);
       const withUnexplained = (amount: string): Next => new Map([[W, { colour: 'red' as Colour, reason: RED_REASON, unexplained: flop(amount) }]]);
       const first = run(RAISED(), withUnexplained('40'), DECIDED + HOUR, [decision('upheld')], evidence);
-      assert.deepEqual(record(first).appeal, { issue: 7, outcome: 'upheld', decidedAt: DECIDED, unexplainedAtDecision: flop('40').toString() });
+      assert.deepEqual(record(first).appeal, { issue: 7, outcome: 'upheld', reason: 'reviewed', decidedAt: DECIDED, unexplainedAtDecision: flop('40').toString() });
       assert.deepEqual(asked, [[W, DECIDED, flop('40')]]);
       // Later runs keep the value recorded at the decision, whatever the wallet's unexplained FLOP is now.
       const later = run(first, withUnexplained('90'), DECIDED + 5 * HOUR, [decision('upheld')], evidence);

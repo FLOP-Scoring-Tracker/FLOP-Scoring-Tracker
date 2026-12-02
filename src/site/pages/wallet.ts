@@ -203,7 +203,14 @@ function historyTable(history: FlagHistoryEntry[]): string {
 function appealStatus(record: FlagRecord | undefined): string {
   const appeal = record?.appeal;
   if (appeal === undefined) return 'No appeal';
-  return `<a href="${esc(`${REPOSITORY}/issues/${encodeURIComponent(String(appeal.issue))}`)}">Appeal #${esc(String(appeal.issue))} ${esc(String(appeal.outcome))}</a> on ${mono(utc(appeal.decidedAt))}`;
+  const outcome = appeal.outcome === 'upheld' ? 'upheld: cleared on appeal' : appeal.outcome === 'rejected' ? 'rejected: the flag stands' : String(appeal.outcome);
+  return `<a href="${esc(`${REPOSITORY}/issues/${encodeURIComponent(String(appeal.issue))}`)}">Appeal #${esc(String(appeal.issue))}</a> ${esc(outcome)}, decided ${mono(utc(appeal.decidedAt))}`;
+}
+
+/** The reason of the latest appeal decision, when the record has one. */
+function appealReason(record: FlagRecord | undefined): string {
+  const reason = record?.appeal?.reason;
+  return typeof reason === 'string' && reason !== '' ? `<p><span class="muted">Reason:</span> ${esc(reason)}</p>` : '';
 }
 
 function fundingSection(d: SiteData, root: string, w: Obj, address: Address): string {
@@ -338,6 +345,7 @@ ${groupId === undefined ? '' : groupSection(d, root, group, groupId, address)}
   <h2 id="app-h">Appeal</h2>
   <div class="card">
     <p><span class="muted">Status:</span> ${appealStatus(record)}</p>
+    ${appealReason(record)}
     <p>If this flag is wrong, you can appeal: open the <a href="${esc(APPEAL_FORM_URL)}">appeal form</a> and prove you hold this wallet by signing this message with its key, with your GitHub username in place of the placeholder. <a href="${root}method.html#appeal">How to appeal</a></p>
     <pre class="formula">${esc(appealMessage(address, USER_PLACEHOLDER, d.rules.genesis))}</pre>
   </div>

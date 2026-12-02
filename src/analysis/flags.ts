@@ -226,6 +226,8 @@ export interface FlagAppeal {
   outcome: 'upheld' | 'rejected';
   /** Epoch milliseconds. */
   decidedAt: number;
+  /** Why it was decided so, from decisions/appeals.yaml. Records written before the reason was kept have none. */
+  reason?: string;
   /**
    * For an upheld appeal: the wallet's unexplained FLOP (planck, decimal string) on the run that first applied the
    * decision. New inflow raises the flag again only once the unexplained FLOP is above this. A record written before
@@ -275,7 +277,7 @@ function latestDecisions(appeals: AppealDecision[]): Map<Address, FlagAppeal> {
     }
     const known = latest.get(decision.address);
     if (known === undefined || decidedAt > known.decidedAt || (decidedAt === known.decidedAt && decision.issue > known.issue)) {
-      latest.set(decision.address, { issue: decision.issue, outcome: decision.outcome, decidedAt });
+      latest.set(decision.address, { issue: decision.issue, outcome: decision.outcome, reason: decision.reason, decidedAt });
     }
   }
   return latest;
