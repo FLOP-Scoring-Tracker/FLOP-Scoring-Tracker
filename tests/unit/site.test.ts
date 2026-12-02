@@ -516,6 +516,14 @@ describe('buildSite: group, takedowns, method and lookup pages', () => {
     assert.ok(rowOf(addr(40), 'FLOP announced').includes('href="https://example.org/announcement"'));
   });
 
+  it('says which blocks the slash scan could not read, when there are any', () => {
+    assert.ok(!read('takedowns.html').includes('could not read blocks'), 'no gaps, no note');
+    const s = siteState();
+    s.meta = { ...s.meta!, slashScan: { from: 500, to: 900, method: 'rpc-block-scan', gaps: [{ from: 610, to: 612, reason: 'Unable to decode' }, { from: 700, to: 700, reason: 'Unable to decode' }] } };
+    const html = readFileSync(join(build(s), 'takedowns.html'), 'utf8');
+    assert.ok(html.includes('The slash scan could not read blocks 610–612 and 700'), 'the gaps are listed');
+  });
+
   it('shows no days to act for a sponsorship ending, as that is not FLOP acting', () => {
     const rows = read('takedowns.html').split('<tr').filter((row) => row.includes('<td'));
     const row = rows.find((r) => r.includes(MINER2) && r.includes('sponsorship ended')) ?? '';

@@ -26,9 +26,9 @@ import { ExplorerClient } from './explorer/client.ts';
 import { fetchSponsors, type SponsorPosition } from './explorer/fetch.ts';
 import { fromPolkadot, type IndexerApi } from './indexer/chain.ts';
 import { counterValues, groupLoopsRecord, utcDate, walletRecord, withDayAgo } from './indexer/records.ts';
-import { firstBlockAtOrAfter, scanSlashes, slashEventsFrom } from './indexer/slashes.ts';
+import { SCAN_METHOD, firstBlockAtOrAfter, scanSlashes, slashEventsFrom, withGaps } from './indexer/slashes.ts';
 import { DeadlineError, WalletFetcher, type RefreshPolicy, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
-import { filesToRemove, readState, stableJson, stateFiles, writeAttempt, writeState, type Hub, type Json, type PendingDrainCheck, type State } from './state/store.ts';
+import { filesToRemove, readState, stableJson, stateFiles, writeAttempt, writeState, type Hub, type Json, type PendingDrainCheck, type SlashScan, type State } from './state/store.ts';
 import type { Address, AppealDecision, Colour, Rules, Transfer } from './types.ts';
 
 export interface IndexerDeps {
@@ -173,7 +173,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const scanFrom =
     prev.meta?.slashScan !== undefined ? prev.meta.slashScan.to + 1 : await firstBlockAtOrAfter(api, now - FIRST_SCAN_MS, 0, head.block);
   let stopScan = false;
-  const scan = scanSlashes(api, scanFrom, head.block, names, () => stopScan || deps.now() > run.deadline - SCAN_RESERVE_MS, log);
+  const scan = scanSlashes(api, scanFrom, head.block, names, () => stopScan || deps.now() > run.deadline - SCAN_RESERVE_MS, log, prev.meta?.slashScan ?? {});
 
   // 4. Per candidate: transfers, channels, and the transfers of its counterparties.
   const fetcher = new WalletFetcher(explorer, prev, log, checkDeadline, now, deps.refresh, rules.hubs.maxTransactions);
@@ -213,9 +213,23 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     throw error;
   }
   // The scan carries on until it is done or its own budget ends (SCAN_RESERVE_MS before the deadline).
-  const { scanned, blocks } = await scan;
+  const { scanned, blocks, gaps, failing } = await scan;
   const { slashes, sponsorship } = slashEventsFrom(blocks, log);
   checkDeadline();
+  // The window read this run (else the last one, or an empty one at scanFrom when a failure must be counted), the
+  // gaps on record, and the failing chunk when the scan stopped at one.
+  const lastScan = prev.meta?.slashScan;
+  const window = scanned ?? (lastScan !== undefined ? { from: lastScan.from, to: lastScan.to, method: lastScan.method } : failing !== undefined ? { from: scanFrom, to: scanFrom - 1, method: SCAN_METHOD } : undefined);
+  const recorded = withGaps(lastScan, gaps);
+  const slashScan: SlashScan | undefined =
+    window === undefined
+      ? undefined
+      : {
+          ...window,
+          ...(recorded.gaps.length === 0 ? {} : { gaps: recorded.gaps }),
+          ...(recorded.gapsDropped === 0 ? {} : { gapsDropped: recorded.gapsDropped }),
+          ...(failing === undefined ? {} : { failing }),
+        };
 
   // 6. Carry, for wallets that have none on record.
   const groupOf = new Map<Address, Group>();
@@ -466,7 +480,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
         bufferFlat: rules.estimate.bufferFlat.toString(),
         ruleVersion: rules.version,
       },
-      ...(scanned === undefined ? (prev.meta?.slashScan === undefined ? {} : { slashScan: prev.meta.slashScan }) : { slashScan: scanned }),
+      ...(slashScan === undefined ? {} : { slashScan }),
       ...(pendingDrainChecks.length === 0 ? {} : { pendingDrainChecks }),
     },
     holders,

@@ -81,6 +81,8 @@ interface FakeChain {
   fail?: boolean;
   /** The finalized head (default BLOCK). */
   head?: number;
+  /** Blocks whose events cannot be decoded: a `blockEvents` call that includes one fails. */
+  badBlocks?: number[];
 }
 
 /** A stub chain: holders as given, the recorded carry for the five agents (0 for the rest), no validators. */
@@ -117,7 +119,11 @@ function fakeConnect(chain: FakeChain = {}): IndexerDeps['connect'] {
       }),
       validators: async () => [],
       blockTime: async (n: number) => blockTime(n),
-      blockEvents: async (blocks: number[]) => (chain.events ?? []).filter((b) => blocks.includes(b.block)),
+      blockEvents: async (blocks: number[]) => {
+        const bad = blocks.find((b) => chain.badBlocks?.includes(b));
+        if (bad !== undefined) throw new Error(`Unable to decode Vec<EventRecord> at block ${bad}`);
+        return (chain.events ?? []).filter((b) => blocks.includes(b.block));
+      },
       disconnect: async () => {},
     } as unknown as IndexerApi;
     return api;
@@ -979,6 +985,29 @@ describe('runIndex: takedowns', () => {
     };
     await runIndex(deps(dir, { connect: slow }));
     assert.equal(readJson(dir, 'meta.json').slashScan.to, BLOCK);
+  });
+
+  it('moves past a block it cannot decode after failing on it three runs in a row, and records the gap', async () => {
+    const dir = freshDir();
+    const bad = BLOCK - 50;
+    const connect = fakeConnect({ badBlocks: [bad] });
+    await runIndex(deps(dir, { connect }));
+    const first = readJson(dir, 'meta.json').slashScan;
+    assert.ok(first.to < bad, 'the scan stops before the block');
+    assert.equal(first.failing.runs, 1);
+    await runIndex(deps(dir, { connect, now: () => NOW + HOUR }));
+    const second = readJson(dir, 'meta.json').slashScan;
+    assert.equal(second.to, first.to, 'still stuck');
+    assert.equal(second.failing.block, first.to + 1);
+    assert.equal(second.failing.runs, 2);
+    await runIndex(deps(dir, { connect, now: () => NOW + 2 * HOUR }));
+    const third = readJson(dir, 'meta.json').slashScan;
+    assert.equal(third.to, BLOCK, 'past the block, to the head');
+    assert.equal(third.failing, undefined);
+    assert.deepEqual(third.gaps.map((g: { from: number; to: number }) => [g.from, g.to]), [[bad, bad]]);
+    // The gap stays on record on later runs.
+    await runIndex(deps(dir, { connect: fakeConnect({ head: BLOCK + 10 }), now: () => NOW + 3 * HOUR }));
+    assert.deepEqual(readJson(dir, 'meta.json').slashScan.gaps.map((g: { from: number }) => g.from), [bad]);
   });
 
   it('records drained vouchers, but not for an agent that moved its vouchers itself', async () => {

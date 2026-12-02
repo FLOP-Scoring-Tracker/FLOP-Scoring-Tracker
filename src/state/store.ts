@@ -37,11 +37,28 @@ export interface EstimateInputs {
   ruleVersion: string;
 }
 
-/** The blocks whose events were read for slashes: `from` to `to`, inclusive. */
+/** Blocks the slash scan could not read and moved past: `from` to `to`, inclusive. */
+export interface SlashScanGap {
+  from: number;
+  to: number;
+  reason: string;
+}
+
+/**
+ * The blocks whose events were read for slashes: `from` to `to`, inclusive (`to` is `from - 1` when none could be read
+ * yet). A chunk of blocks that fails stops the scan there; after it has failed on 3 runs in a row, the scan reads it
+ * block by block and moves past the blocks it still cannot read, recording them in `gaps`.
+ */
 export interface SlashScan {
   from: number;
   to: number;
   method: string;
+  /** Blocks the scan moved past unread, oldest first; at most 50, the newest. */
+  gaps?: SlashScanGap[];
+  /** How many older gaps were left out of `gaps` to keep it short. */
+  gapsDropped?: number;
+  /** The block the scan has stopped at on `runs` runs in a row, and why. Left out when the last run did not stop on a failure. */
+  failing?: { block: number; runs: number; reason: string };
 }
 
 /**
