@@ -36,6 +36,11 @@ export function flopAmount(planck: bigint, dp = 3): string {
   return groupThousands(formatFlop(planck, dp));
 }
 
+/** An amount exactly, with no trailing zeros and with thousands separators: "47.1", "11", "0.4". For rule values. */
+export function flopShort(planck: bigint): string {
+  return groupThousands(formatFlop(planck, DECIMALS).replace(/\.?0+$/, ''));
+}
+
 /**
  * An amount as FLOP for a sentence: one decimal with thousands separators ("3,121.1"), "0" for none. It truncates,
  * so it never overstates, and an amount too small to show in tenths gets three decimals ("0.040"), or "<0.001",

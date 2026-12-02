@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -11,6 +11,7 @@ import { ExplorerClient } from '../../src/explorer/client.ts';
 import type { BlockEvents, IndexerApi } from '../../src/indexer/chain.ts';
 import { runIndex, type IndexerDeps } from '../../src/indexer.ts';
 import { movedVouchersTo } from '../../src/indexer/wallets.ts';
+import { buildSite } from '../../src/site/build.ts';
 import { readState, writeAttempt } from '../../src/state/store.ts';
 import type { Address, Channel, Rules, Transfer } from '../../src/types.ts';
 import { parseFlop } from '../../src/units.ts';
@@ -446,6 +447,19 @@ describe('runIndex: a full first run over the recorded fixtures', () => {
     let from = BLOCK;
     while (blockTime(from - 1) >= NOW - 2 * HOUR) from -= 1;
     assert.deepEqual(meta.slashScan, { from, method: 'rpc-block-scan', to: BLOCK });
+  });
+
+  it("builds the site from this run's data: a page for every coloured wallet and every group", () => {
+    const site = freshDir();
+    buildSite(dir, site, rules);
+    const flags = readJson(dir, 'flags.json') as Record<string, { colour: string }>;
+    for (const [address, record] of Object.entries(flags)) {
+      if (record.colour !== 'none') assert.ok(existsSync(join(site, 'wallet', `${address}.html`)), address);
+    }
+    for (const group of readJson(dir, 'groups.json') as { id: string }[]) assert.ok(existsSync(join(site, 'group', `${group.id}.html`)), group.id);
+    // A member's page shows its group's loops, read from groups/<id>.json.
+    const page = readFileSync(join(site, 'wallet', `${AGENTS[4]!.address}.html`), 'utf8');
+    for (const agent of AGENTS) assert.ok(page.includes(agent.miner), agent.miner);
   });
 
   it('reads state back with bigints restored', () => {

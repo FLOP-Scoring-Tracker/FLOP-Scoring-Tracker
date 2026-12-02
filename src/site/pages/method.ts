@@ -1,0 +1,149 @@
+import { flopShort } from '../../format.ts';
+import type { SiteData } from '../build.ts';
+import { INDEPENDENT, GROUP_RULE, REPOSITORY, RULES_URL, WORDING, a, accountLink, blockUrl, esc, mono, page, pill, table, utc } from '../html.ts';
+
+const flop = (planck: bigint): string => `${flopShort(planck)} FLOP`;
+
+/** Each rules.yaml value, with the source it comes from (a key of `rules.sources`), or none for a tracker setting. */
+function settingRows(d: SiteData): { name: string; value: string; source?: string; applies?: string; note?: string }[] {
+  const r = d.rules;
+  return [
+    { name: 'version', value: r.version, note: 'Changed whenever a value below changes.' },
+    { name: 'genesis', value: r.genesis, source: 'genesis' },
+    { name: 'rpc', value: r.rpc, source: 'rpc' },
+    { name: 'explorer', value: r.explorer, note: "The base of the explorer's JSON API." },
+    { name: 'voucherAsset', value: r.voucherAsset, source: 'voucherAsset' },
+    { name: 'activation.at', value: r.activation.at, source: 'activation' },
+    { name: 'activation.block', value: String(r.activation.block), source: 'activation' },
+    { name: 'carryMethod', value: r.carryMethod ?? 'state', note: "How starting balances are read: from the node's state at the activation block, or from the explorer." },
+    { name: 'takedownEvents', value: (r.takedownEvents ?? []).join(', '), note: 'Chain events about a miner linked to a flagged wallet.' },
+    {
+      name: 'drainThreshold',
+      value: r.drainThreshold === undefined ? 'not set' : `${r.drainThreshold.pct}% and ${flop(r.drainThreshold.minFlop)}`,
+      note: "A flagged agent's vouchers falling by at least this much count as drained.",
+    },
+    { name: 'faucet.grant', value: flop(r.faucet.grant), source: 'faucet' },
+    { name: 'faucet.windowHours', value: String(r.faucet.windowHours), source: 'faucet' },
+    { name: 'estimate.carryAllowance', value: flop(r.estimate.carryAllowance), note: 'One unspent 10 FLOP grant plus the first 1 FLOP grant.', applies: 'faucet' },
+    { name: 'estimate.bufferPct', value: `${r.estimate.bufferPct}%`, note: 'Errs high, so an honest wallet is not flagged.' },
+    { name: 'estimate.bufferFlat', value: flop(r.estimate.bufferFlat), note: 'Errs high, so an honest wallet is not flagged.' },
+    { name: 'loops.dust', value: flop(r.loops.dust), note: 'A miner sending back at least this much to an agent that paid it is a loop.', applies: 'independentDemand' },
+    { name: 'loops.maxIntermediates', value: String(r.loops.maxIntermediates), note: 'Go-betweens a loop may pass through.', applies: 'independentDemand' },
+    { name: 'links.minTransfer', value: flop(r.links.minTransfer), note: 'A direct transfer of at least this much links two wallets.', applies: 'commonControl' },
+    { name: 'links.hubDegree', value: String(r.links.hubDegree), note: 'A wallet linked to more counterparties than this is a hub.', applies: 'commonControl' },
+    { name: 'hubs.maxTransactions', value: String(r.hubs.maxTransactions), note: 'A counterparty with more transactions than this is not read, and counts as a hub.' },
+    { name: 'staleAfterHours', value: String(r.staleAfterHours), note: 'The site warns when the last successful update is older than this.' },
+  ];
+}
+
+function quote(d: SiteData, key: string): string {
+  const source = d.rules.sources[key];
+  if (source === undefined) return '';
+  return `<blockquote class="quote">“${esc(source.quote)}”</blockquote><p class="small"><a href="${esc(source.url)}">${esc(source.url)}</a></p>`;
+}
+
+/** The rule versions seen in the data, each with the first time it appears. */
+function versions(d: SiteData): [string, number | undefined][] {
+  const first = new Map<string, number>();
+  for (const record of d.flags.values()) {
+    for (const h of record.history) {
+      const known = first.get(h.ruleVersion);
+      if (known === undefined || h.at < known) first.set(h.ruleVersion, h.at);
+    }
+  }
+  const all = new Set([...first.keys(), d.rules.version, ...(d.meta?.ruleVersion === undefined ? [] : [d.meta.ruleVersion])]);
+  return [...all].sort().map((v) => [v, first.get(v)]);
+}
+
+export function methodPage(d: SiteData): string {
+  const r = d.rules;
+  const settings = settingRows(d).map((s) => [
+    mono(s.name),
+    `<span class="mono">${esc(s.value)}</span>`,
+    s.source !== undefined
+      ? quote(d, s.source)
+      : `<p>Tracker setting${s.note === undefined ? '' : `: ${esc(s.note)}`}</p>${s.applies === undefined ? '' : `<p class="small muted">Applies:</p>${quote(d, s.applies)}`}`,
+  ]);
+  const sources = Object.entries(r.sources).map(([key, s]) => [mono(key), `“${esc(s.quote)}”`, `<a href="${esc(s.url)}">${esc(s.url)}</a>`]);
+  const system = r.systemAccounts.map((s) => [esc(s.label), accountLink(s.address)]);
+  const hubs = d.hubs.map((h) => [accountLink(h.address), h.reason === 'degree' ? `more than ${r.links.hubDegree} counterparties` : `more than ${r.hubs.maxTransactions} transactions, so not read`]);
+  const history = versions(d).map(([v, at]) => [mono(v), v === r.version ? 'In force' : 'Earlier', at === undefined ? '<span class="muted">–</span>' : mono(utc(at))]);
+  const flags = [
+    [pill('none'), 'Vouchers at or under the estimate.', '–'],
+    [pill('grey'), 'Above the estimate, and its faucet grants and starting balance explain every voucher.', esc(WORDING.grey)],
+    [
+      pill('amber'),
+      'Above the estimate, with FLOP that its own faucet grants do not explain, and no loop.',
+      `${esc(WORDING.amber)}<br><span class="small muted">When some of that FLOP came from a miner or a validator: “rule unclear: miner- or validator-funded inference”, as FLOP's rules do not say whether spending it on inference is allowed.</span>`,
+    ],
+    [pill('red'), `Above the estimate, with unexplained FLOP, and a loop: a miner it (or its group) paid sent back at least ${esc(flop(r.loops.dust))}.`, `<a href="${RULES_URL}">${esc(WORDING.red)}</a>`],
+  ];
+  const activation = `the on-chain <span class="mono">campaign.Activated</span> event in block <a href="${blockUrl(r.activation.block)}" class="mono">${r.activation.block}</a> (${mono(r.activation.at)})`;
+
+  const body = `<section aria-labelledby="m-h" class="intro">
+  <h1 id="m-h">Method</h1>
+  <p class="independent">${esc(INDEPENDENT)}</p>
+  <p class="lede">How the tracker works out the estimate, the flags and the groups, every setting it uses with its source, and how to appeal. Every address is treated by the same rules and named by address only.</p>
+</section>
+
+<section aria-labelledby="f-h" class="section">
+  <h2 id="f-h">The estimate</h2>
+  <p>The faucet limits how much FLOP an agent wallet can receive, so there is an upper bound on the vouchers an honest wallet can hold. Scoring started with ${activation}. The estimate at a moment is</p>
+  <pre class="formula">estimate = base + base × bufferPct / 100 + bufferFlat
+base     = carryAllowance + grant × (whole windows since activation + 1)</pre>
+  <p>with carryAllowance ${mono(flop(r.estimate.carryAllowance))}, grant ${mono(flop(r.faucet.grant))} per ${mono(String(r.faucet.windowHours))} h window, bufferPct ${mono(String(r.estimate.bufferPct))} and bufferFlat ${mono(flop(r.estimate.bufferFlat))}. All amounts are counted exactly, in planck. The buffer errs high, so an honest wallet is not flagged. The homepage recomputes the estimate in your browser every second.</p>
+</section>
+
+<section aria-labelledby="fl-h" class="section">
+  <h2 id="fl-h">Flags</h2>
+  <p>Each wallet above the estimate is checked against its funding: what it held at activation (its starting balance), the faucet grants it received, and the FLOP other wallets sent it. Only faucet FLOP explains a starting balance. A starting balance that other wallets sent before activation is not explained.</p>
+  ${table(['Flag', 'When', 'Wording'], flags)}
+  <h3>Groups</h3>
+  <p>Wallets are linked when FLOP moves between them outside channels and the faucet: a direct transfer of at least ${mono(flop(r.links.minTransfer))}, or one through a single go-between that holds no vouchers. Linked wallets count as one participant under FLOP's common-control rule. A group's flag is the most severe of its members' own flags.</p>
+  <p>${esc(GROUP_RULE)}</p>
+  <h3>Hubs</h3>
+  <p>A hub never joins a group and never stands between a miner and an agent, so one busy account cannot join unrelated wallets. An address is a hub when it has more than ${mono(String(r.links.hubDegree))} distinct counterparties, or when it has more than ${mono(String(r.hubs.maxTransactions))} transactions: such an account is not read at all and is never linked. That only removes links and loops, so it can leave a wallet unflagged but never flags one.</p>
+  ${table(['Hub', 'Why'], hubs)}
+  <h3>Loops</h3>
+  <p>A loop is FLOP that a wallet or its group paid a miner through settled channels and that the miner sent back, directly or through up to ${mono(String(r.loops.maxIntermediates))} go-between. The share returned can be above 100%. Returns before activation count too. Each loop is shown on its own: FLOP returned through a shared go-between is credited to each miner, so loops are not added together.</p>
+  <h3>Flag history and rule changes</h3>
+  <p>Each flag keeps when it was first raised, every change of colour, and the rule version in force. When the rules change, every wallet is checked again, and a wallet that keeps its colour gets a re-check entry naming both versions. For wallets already above the estimate on the first run, “flagged since” was worked out from chain history.</p>
+</section>
+
+<section aria-labelledby="s-h" class="section">
+  <h2 id="s-h">Every setting</h2>
+  <p>From <a href="${REPOSITORY}/blob/main/config/rules.yaml"><span class="mono">config/rules.yaml</span></a>, version ${mono(r.version)}. A value with a source is quoted word for word from it; a tracker setting is this tracker's own choice.</p>
+  ${table(['Setting', 'Value', 'Source'], settings, { cls: 'settings' })}
+  <h3>System accounts</h3>
+  <p>Known FLOP accounts never count as a link, a go-between or a funding source. Every miner sponsor the explorer lists is added at each update.</p>
+  ${table(['Label', 'Address'], system)}
+</section>
+
+<section aria-labelledby="v-h" class="section">
+  <h2 id="v-h">Rule version history</h2>
+  <p>The rule versions in the data, with the first time each appears in a flag's history. Each version's settings are in the <a href="${REPOSITORY}/commits/main/config/rules.yaml">history of config/rules.yaml</a>.</p>
+  ${table(['Version', 'Status', 'First used (UTC)'], history)}
+</section>
+
+<section aria-labelledby="src-h" class="section">
+  <h2 id="src-h">Data sources</h2>
+  <ul>
+    <li>The FLOP testnet chain, at ${mono(r.rpc)}: voucher balances, starting balances at block ${a(blockUrl(r.activation.block), String(r.activation.block), 'mono')}, validators and the events in <span class="mono">takedownEvents</span>.</li>
+    <li>The testnet explorer's API, at ${mono(r.explorer)}: transfers, compute channels and miner sponsors. It is a faster index of the chain's history, and may be wrong or down; a wallet it fails for keeps its previous record.</li>
+    <li>Takedowns that FLOP announced off chain, recorded by hand with a link to the announcement.</li>
+  </ul>
+  ${table(['Source', 'Quote', 'Link'], sources)}
+  <p>All the data the site shows is committed to the <a href="${REPOSITORY}">repository</a>, and the code that produces it is open source.</p>
+</section>
+
+<section aria-labelledby="appeal" class="section" id="appeal">
+  <h2>How to appeal</h2>
+  <ol>
+    <li>Open a public issue on the <a href="${REPOSITORY}/issues">repository</a>, naming the wallet's address.</li>
+    <li>Prove that you hold the wallet with a message signed by its key. The exact text to sign will be given here.</li>
+    <li>Say why the flag is wrong: for example where the unexplained FLOP came from, or that a linked miner is run independently.</li>
+    <li>The decision is recorded in the repository and shown on the wallet's page. An upheld appeal clears the flag, shown as “cleared on appeal”; new evidence after it can raise the flag again.</li>
+  </ol>
+</section>`;
+  return page({ title: 'Method', root: '', name: 'method', lastSuccess: d.meta?.lastSuccess, staleAfterHours: r.staleAfterHours, body });
+}
