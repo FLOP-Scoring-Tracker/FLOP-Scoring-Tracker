@@ -1,4 +1,4 @@
-import type { ExplorerClient } from '../explorer/client.ts';
+import { isOutage, type ExplorerClient } from '../explorer/client.ts';
 import { fetchChannels, fetchTransfers } from '../explorer/fetch.ts';
 import type { Address, Channel, Planck, Rules, Transfer } from '../types.ts';
 import { normaliseAddress } from '../units.ts';
@@ -70,8 +70,10 @@ interface Read<T> extends Listing<T> {
  * older than `refresh.maxAgeMs`, for up to `refresh.perRun` addresses a run. A counterparty read for the first time
  * is first sized, and is not read if it is too large (see `oversized`).
  *
- * A failed read is one wallet's failure, until `explorerDownAfter` reads (transfers or channels) fail in a row: then the
- * explorer is taken to be down and `ExplorerDownError` is thrown. A read the explorer answers starts the count again.
+ * A failed read is one wallet's failure, until `explorerDownAfter` reads (transfers or channels) fail in a row with a
+ * sign of an outage (see `isOutage`: no answer, a 5xx or a 429): then the explorer is taken to be down and
+ * `ExplorerDownError` is thrown. A read the explorer answers starts the count again. A failure of one address's own,
+ * such as a 404, neither counts nor starts the count again, and nor does a copy reused without asking.
  */
 export class WalletFetcher {
   readonly #explorer: ExplorerClient;
@@ -111,8 +113,9 @@ export class WalletFetcher {
     this.#refresh = refresh;
   }
 
-  /** Count a failed read; throw `ExplorerDownError` once `explorerDownAfter` have failed in a row. */
-  #failed(): void {
+  /** Count a read that failed with a sign of an outage; throw `ExplorerDownError` once `explorerDownAfter` have in a row. */
+  #failed(error: unknown): void {
+    if (!isOutage(error)) return;
     this.#failuresInARow += 1;
     if (this.#failuresInARow < this.#explorerDownAfter) return;
     const message = `explorer: ${this.#failuresInARow} reads in a row failed, so the run stops here; completed reads are kept for the next run`;
@@ -171,7 +174,7 @@ export class WalletFetcher {
     } catch (error) {
       if (error instanceof DeadlineError) throw error;
       this.#log(`explorer: transfers of ${address} failed, keeping what was known: ${reason(error)}`);
-      this.#failed();
+      this.#failed(error);
       listing = { ok: false, items: cached ?? [], fetched: true };
     }
     this.#transfers.set(address, listing);
@@ -209,7 +212,7 @@ export class WalletFetcher {
     } catch (error) {
       if (error instanceof DeadlineError) throw error;
       this.#log(`explorer: channels of ${address} failed: ${reason(error)}`);
-      this.#failed();
+      this.#failed(error);
       listing = { ok: false, items: [] };
     }
     this.#channels.set(address, listing);

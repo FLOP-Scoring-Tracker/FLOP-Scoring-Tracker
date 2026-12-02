@@ -153,7 +153,8 @@ function transactionItem(hash: string, transfers: Transfer[]): unknown {
 }
 
 interface FakeExplorer {
-  fail?: (path: string) => boolean;
+  /** Requests that fail: `true` answers HTTP 500, a number answers that status, and 'network' fails with no answer. */
+  fail?: (path: string) => boolean | number | 'network';
   extraTransfers?: Transfer[];
   /** Channels listed besides the recorded ones. */
   extraChannels?: Channel[];
@@ -183,7 +184,9 @@ function fakeExplorer(opts: FakeExplorer = {}): ExplorerClient {
     const url = new URL(String(input));
     const path = url.pathname.replace(/^\/api/, '');
     opts.requests?.push(`${path}${url.search}`);
-    if (opts.fail?.(`${path}${url.search}`) === true) return new Response('{"error":"boom"}', { status: 500 });
+    const failure = opts.fail?.(`${path}${url.search}`) ?? false;
+    if (failure === 'network') throw new TypeError('fetch failed');
+    if (failure !== false) return new Response('{"error":"boom"}', { status: failure === true ? 500 : failure });
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
     const account = /^\/accounts\/([^/]+)\/transactions$/.exec(path)?.[1];
@@ -1322,6 +1325,19 @@ describe('runIndex: keeping explorer reads across runs that do not finish', () =
     assert.deepEqual(merged.transfers, first.transfers);
   });
 
+  it('reports a change when the only difference is the removal of progress.json', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const before = snapshotFiles(dir);
+    writeFileSync(join(dir, 'progress.json'), '{"cursors":{},"transfers":{}}\n');
+    const result = await runIndex(deps(dir));
+    assert.deepEqual(result, { ok: true, changed: true });
+    assert.ok(!existsSync(join(dir, 'progress.json')));
+    const after = snapshotFiles(dir);
+    assert.deepEqual([...after.keys()].sort(), [...before.keys()].sort());
+    for (const [path, text] of before) if (path !== 'meta.json') assert.equal(after.get(path), text, path);
+  });
+
   it('ignores a progress.json it cannot read, with a log line, and removes it on success', async () => {
     const dir = freshDir();
     writeFileSync(join(dir, 'progress.json'), '{not json');
@@ -1390,6 +1406,49 @@ describe('WalletFetcher: the explorer-down breaker', () => {
     assert.equal((await fetcher.transfers(D)).ok, false);
     assert.equal((await fetcher.channels(D)).ok, false);
     await assert.rejects(fetcher.transfers(E), ExplorerDownError);
+  });
+
+  /** An explorer where each address in `statuses` fails with that answer. */
+  const failing = (statuses: Map<Address, number | 'network'>): ExplorerClient =>
+    fakeExplorer({ fail: (path) => [...statuses].find(([a]) => path.includes(a))?.[1] ?? false });
+
+  it('counts network errors, 5xx and 429 as signs of an outage', async () => {
+    const fetcher = new WalletFetcher(failing(new Map<Address, number | 'network'>([[A, 'network'], [B, 429], [D, 503]])), empty, quiet, () => {}, NOW);
+    assert.equal((await fetcher.transfers(A)).ok, false);
+    assert.equal((await fetcher.transfers(B)).ok, false);
+    await assert.rejects(fetcher.transfers(D), ExplorerDownError);
+  });
+
+  it("does not count a failure that is one address's own, such as a 404, nor start the count again on it", async () => {
+    const fetcher = new WalletFetcher(failing(new Map<Address, number | 'network'>([[A, 404], [B, 404], [D, 500], [E, 500]])), empty, quiet, () => {}, NOW);
+    for (const a of [A, B]) {
+      assert.equal((await fetcher.transfers(a)).ok, false);
+      assert.equal((await fetcher.channels(a)).ok, false);
+    }
+    assert.equal((await fetcher.transfers(D)).ok, false);
+    assert.equal((await fetcher.channels(D)).ok, false);
+    assert.equal((await fetcher.transfers(B, 'renew')).ok, false, 'a 404 in between');
+    await assert.rejects(fetcher.transfers(E), ExplorerDownError);
+  });
+
+  it('leaves the count as it is for a copy reused from the previous run', async () => {
+    const previous = { cursors: new Map([[C, { ids: [], fetchedAt: NOW }]]), transfers: new Map() };
+    const fetcher = new WalletFetcher(explorer(), previous, quiet, () => {}, NOW);
+    assert.equal((await fetcher.transfers(A)).ok, false);
+    assert.equal((await fetcher.channels(A)).ok, false);
+    assert.equal((await fetcher.transfers(C, 'reuse')).ok, true);
+    await assert.rejects(fetcher.transfers(B), ExplorerDownError);
+  });
+
+  it('starts the count again on the size answer that makes an address a hub', async () => {
+    const fetcher = new WalletFetcher(explorer(), empty, quiet, () => {}, NOW, DEFAULT_REFRESH, 1);
+    assert.equal((await fetcher.transfers(A)).ok, false);
+    assert.equal((await fetcher.channels(A)).ok, false);
+    assert.equal((await fetcher.transfers(W1, 'reuse')).ok, true);
+    assert.ok(fetcher.oversized().has(W1));
+    assert.equal((await fetcher.transfers(B)).ok, false);
+    assert.equal((await fetcher.channels(B)).ok, false);
+    await assert.rejects(fetcher.transfers(D), ExplorerDownError);
   });
 
   it('takes the number of failures as an option', async () => {

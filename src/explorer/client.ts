@@ -26,6 +26,17 @@ export class ExplorerError extends Error {
   }
 }
 
+/**
+ * Whether `error` is a sign the explorer itself is unwell, not a fault of one request: a request that got no answer
+ * (a network error or a timeout), or one answered with a 5xx or 429, after its retries. A 4xx, or a page the client
+ * could not use (wrong shape, the same page again, too many pages), is not.
+ */
+export function isOutage(error: unknown): boolean {
+  if (!(error instanceof ExplorerError) || !(error.cause instanceof AttemptFailure)) return false;
+  const status = error.cause.status;
+  return status === undefined || status >= 500 || status === 429;
+}
+
 export interface ExplorerClientOptions {
   /** The fetch to use (default: the global one). Tests pass a fake. */
   fetchFn?: typeof fetch;
