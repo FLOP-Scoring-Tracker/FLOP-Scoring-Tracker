@@ -13,7 +13,8 @@ import type { Takedown } from '../../src/analysis/takedowns.ts';
 import * as format from '../../src/format.ts';
 import { groupLoopsRecord, walletRecord } from '../../src/indexer/records.ts';
 import { buildSite } from '../../src/site/build.ts';
-import { NO_UPDATE_YET, esc } from '../../src/site/html.ts';
+import { appealMessage } from '../../src/appeals/verify.ts';
+import { NO_UPDATE_YET, REPOSITORY, esc } from '../../src/site/html.ts';
 import { emptyState, writeState, type Counters, type State } from '../../src/state/store.ts';
 import type { Address, Channel, Colour, Rules, Transfer } from '../../src/types.ts';
 import { parseFlop } from '../../src/units.ts';
@@ -408,8 +409,24 @@ describe('buildSite: wallet pages', () => {
     assert.ok(read(`wallet/${GREY}.html`).includes('No appeal'));
   });
 
+  it('links the wallet\'s appeal section to the issue form and shows the exact message to sign for that wallet', () => {
+    for (const address of [AMBER, RED_OWN, GREY]) {
+      const html = read(`wallet/${address}.html`);
+      assert.ok(html.includes(`href="${REPOSITORY}/issues/new?template=appeal.yml"`), address);
+      assert.ok(html.includes(esc(appealMessage(address, '<your GitHub username>', rules.genesis))), address);
+    }
+  });
+
   it('shows a "moved vouchers to" note', () => {
     assert.ok(read(`wallet/${DRAINED}.html`).includes(`moved vouchers to ${MOVED_TO}`));
+  });
+});
+
+describe('the repository link', () => {
+  it('points at the renamed repository, and the footer links to it', () => {
+    assert.equal(REPOSITORY, 'https://github.com/FLOP-Scoring-Tracker/flop-scoring-tracker.github.io');
+    assert.ok(read('index.html').includes(`href="${REPOSITORY}"`));
+    for (const page of pages()) assert.ok(!read(page).includes('FLOP-Scoring-Tracker/FLOP-Scoring-Tracker'), page);
   });
 });
 
@@ -449,6 +466,8 @@ describe('buildSite: group, takedowns, method and lookup pages', () => {
       assert.ok(html.includes(text), text);
     }
     assert.ok(html.includes('id="appeal"'));
+    assert.ok(html.includes(`href="${REPOSITORY}/issues/new?template=appeal.yml"`));
+    assert.ok(html.includes(esc(appealMessage('<your wallet address>', '<your GitHub username>', rules.genesis))));
     assert.ok(html.includes('Only faucet FLOP explains a starting balance.'));
     assert.ok(html.includes(HUB) && html.includes(BIG));
     assert.ok(html.includes(esc(RED_REASON)) && html.includes(esc(AMBER_REASON)) && html.includes(esc(GREY_REASON)));

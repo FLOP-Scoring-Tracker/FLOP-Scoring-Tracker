@@ -1,6 +1,7 @@
+import { ADDRESS_PLACEHOLDER, USER_PLACEHOLDER, appealMessage } from '../../appeals/verify.ts';
 import { flopShort } from '../../format.ts';
 import type { SiteData } from '../build.ts';
-import { INDEPENDENT, GROUP_RULE, REPOSITORY, RULES_URL, WORDING, a, accountLink, blockUrl, esc, mono, page, pill, table, utc } from '../html.ts';
+import { APPEAL_FORM_URL, INDEPENDENT, GROUP_RULE, REPOSITORY, RULES_URL, WORDING, a, accountLink, blockUrl, esc, mono, page, pill, table, utc } from '../html.ts';
 
 const flop = (planck: bigint): string => `${flopShort(planck)} FLOP`;
 
@@ -139,10 +140,12 @@ base     = carryAllowance + grant × (whole windows since activation + 1)</pre>
 <section aria-labelledby="appeal" class="section" id="appeal">
   <h2>How to appeal</h2>
   <ol>
-    <li>Open a public issue on the <a href="${REPOSITORY}/issues">repository</a>, naming the wallet's address.</li>
-    <li>Prove that you hold the wallet with a message signed by its key. The exact text to sign will be given here.</li>
-    <li>Say why the flag is wrong: for example where the unexplained FLOP came from, or that a linked miner is run independently.</li>
-    <li>The decision is recorded in the repository and shown on the wallet's page. An upheld appeal clears the flag, shown as “cleared on appeal”; new evidence after it can raise the flag again.</li>
+    <li>Open the <a href="${esc(APPEAL_FORM_URL)}">appeal form</a> on the <a href="${REPOSITORY}/issues">repository</a>. It is a public issue, so name the wallet by its address only.</li>
+    <li>Prove that you hold the wallet by signing this exact message with its key, with your wallet address and your GitHub username (the account that opens the issue) in place of the two placeholders, and nothing else changed. Paste the signature into the form. Never paste a seed phrase or a private key: the signature is all that is needed.
+      <pre class="formula">${esc(appealMessage(ADDRESS_PLACEHOLDER, USER_PLACEHOLDER, r.genesis))}</pre></li>
+    <li>Say why the flag is wrong: for example where the unexplained FLOP came from, proof that a linked miner is independently run, or why a transfer from a miner was not a return of payment.</li>
+    <li>A bot checks the signature and labels the issue <span class="mono">verified</span> or <span class="mono">unverified</span>, in one comment that it updates when you edit the issue. It does not decide the appeal.</li>
+    <li>A reviewer decides, and the decision is recorded in <a href="${REPOSITORY}/blob/main/decisions/appeals.yaml"><span class="mono">decisions/appeals.yaml</span></a> and shown on the wallet's page. An upheld appeal clears the flag, shown as “cleared on appeal”; new evidence after it can raise the flag again. A rejected appeal is recorded and changes nothing.</li>
   </ol>
 </section>`;
   return page({ title: 'Method', root: '', name: 'method', lastSuccess: d.meta?.lastSuccess, staleAfterHours: r.staleAfterHours, body });

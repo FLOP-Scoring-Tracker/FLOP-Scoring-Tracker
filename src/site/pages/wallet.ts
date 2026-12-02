@@ -1,10 +1,12 @@
 import type { FlagHistoryEntry, FlagRecord } from '../../analysis/flags.ts';
 import type { Group } from '../../analysis/groups.ts';
+import { USER_PLACEHOLDER, appealMessage } from '../../appeals/verify.ts';
 import { flopAmount, flopText } from '../../format.ts';
 import type { Json } from '../../state/store.ts';
 import type { Address, Colour } from '../../types.ts';
 import type { SiteData } from '../build.ts';
 import {
+  APPEAL_FORM_URL,
   GROUP_RULE,
   REPOSITORY,
   RULES_URL,
@@ -336,7 +338,8 @@ ${groupId === undefined ? '' : groupSection(d, root, group, groupId, address)}
   <h2 id="app-h">Appeal</h2>
   <div class="card">
     <p><span class="muted">Status:</span> ${appealStatus(record)}</p>
-    <p>If this flag is wrong, you can appeal. <a href="${root}method.html#appeal">How to appeal</a></p>
+    <p>If this flag is wrong, you can appeal: open the <a href="${esc(APPEAL_FORM_URL)}">appeal form</a> and prove you hold this wallet by signing this message with its key, with your GitHub username in place of the placeholder. <a href="${root}method.html#appeal">How to appeal</a></p>
+    <pre class="formula">${esc(appealMessage(address, USER_PLACEHOLDER, d.rules.genesis))}</pre>
   </div>
 </section>`;
   return page({ title: `Wallet ${address}`, root, name: 'wallet', lastSuccess: d.meta?.lastSuccess, staleAfterHours: d.rules.staleAfterHours, body });

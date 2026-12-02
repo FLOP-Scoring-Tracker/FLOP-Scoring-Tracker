@@ -12,7 +12,9 @@ export function esc(s: string): string {
 /** The explorer's web pages (its JSON API is `rules.explorer`). */
 export const EXPLORER = 'https://testnet.flopscan.io';
 export const RULES_URL = 'https://flop.finance/testnet/';
-export const REPOSITORY = 'https://github.com/FLOP-Scoring-Tracker/FLOP-Scoring-Tracker';
+export const REPOSITORY = 'https://github.com/FLOP-Scoring-Tracker/flop-scoring-tracker.github.io';
+/** The appeal issue form (`.github/ISSUE_TEMPLATE/appeal.yml`). */
+export const APPEAL_FORM_URL = `${REPOSITORY}/issues/new?template=appeal.yml`;
 
 /** The stale banner when no run has succeeded yet: the same text as `staleMessage` in site-assets/app.js. */
 export const NO_UPDATE_YET = 'Data may be out of date: there has been no successful update yet.';
