@@ -59,12 +59,16 @@ export interface Meta {
   slashScan?: SlashScan;
 }
 
-/** `snapshots/YYYY-MM-DD.json`: the first successful run of a UTC day. */
+/**
+ * `snapshots/YYYY-MM-DD.json`: the counters of the first successful run of a UTC day. Only the counters are kept, as
+ * nothing reads more and `holders.json` already has the holders; snapshots written before that also hold `holders`.
+ */
 export interface Snapshot {
   block: number;
   at: number;
-  holders: Holder[];
   counters: Counters;
+  /** Only in snapshots written before they kept the counters alone. */
+  holders?: Holder[];
 }
 
 /** A hub: an address that never joins a group. `degree`: more than `links.hubDegree` counterparties; `too-large`:
@@ -192,7 +196,7 @@ export function stateFiles(s: State): Map<string, string> {
   for (const [id, record] of s.groupLoops) files.set(`groups/${id}.json`, stableJson(record));
   if (s.newSnapshot !== undefined) {
     const { date, snapshot } = s.newSnapshot;
-    files.set(`snapshots/${date}.json`, stableJson({ ...snapshot, holders: snapshot.holders.map((h) => [h.address, h.vouchers]) }, 2));
+    files.set(`snapshots/${date}.json`, stableJson({ block: snapshot.block, at: snapshot.at, counters: snapshot.counters }, 2));
   }
   if (s.meta !== undefined) files.set('meta.json', stableJson(s.meta));
   return files;
@@ -402,10 +406,12 @@ export function readState(dir = 'data'): State {
   return s;
 }
 
-/** The snapshot of UTC day `date` (YYYY-MM-DD), or undefined if there is none. */
+/** The snapshot of UTC day `date` (YYYY-MM-DD), or undefined if there is none. An older snapshot's holders are read too. */
 export function readSnapshot(date: string, dir = 'data'): Snapshot | undefined {
   const raw = optional(dir, `snapshots/${date}.json`);
   if (raw === undefined) return undefined;
   const s = obj(raw, `snapshots/${date}.json`);
-  return { block: Number(s.block), at: Number(s.at), holders: holdersOf(s.holders, `snapshots/${date}.json holders`), counters: s.counters as Counters };
+  const snapshot: Snapshot = { block: Number(s.block), at: Number(s.at), counters: s.counters as Counters };
+  if (s.holders !== undefined) snapshot.holders = holdersOf(s.holders, `snapshots/${date}.json holders`);
+  return snapshot;
 }

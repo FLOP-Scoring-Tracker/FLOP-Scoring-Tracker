@@ -387,11 +387,11 @@ describe('runIndex: a full first run over the recorded fixtures', () => {
     assert.match(meta, /^\{\n {2}"aboveEstimate"|^\{\n {2}"block"/);
   });
 
-  it('writes the first snapshot of the UTC day with the holders and counters', () => {
+  it('writes the first snapshot of the UTC day with the counters, and not the holder list', () => {
     const snapshot = readJson(dir, 'snapshots/2026-12-01.json');
     assert.equal(snapshot.block, BLOCK);
     assert.equal(snapshot.at, NOW);
-    assert.equal(snapshot.holders.length, defaultHolders().size - 1);
+    assert.equal(snapshot.holders, undefined, 'holders.json has the holders; a snapshot repeating them grows the repository daily');
     assert.equal(snapshot.counters.badActors.value, AGENTS.length + FEEDERS.length);
   });
 

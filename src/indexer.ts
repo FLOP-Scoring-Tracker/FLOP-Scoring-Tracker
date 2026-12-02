@@ -432,7 +432,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     carry,
     sponsors,
     snapshotDates: prev.snapshotDates,
-    ...(prev.snapshotDates.includes(date) ? {} : { newSnapshot: { date, snapshot: { block: head.block, at: now, holders, counters } } }),
+    ...(prev.snapshotDates.includes(date) ? {} : { newSnapshot: { date, snapshot: { block: head.block, at: now, counters } } }),
   };
 }
 
