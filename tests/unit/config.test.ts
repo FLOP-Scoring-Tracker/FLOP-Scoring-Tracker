@@ -122,6 +122,11 @@ describe('config/rules.yaml', () => {
     assert.equal(rules.systemAccounts.filter((a) => a.label === 'faucet').length, 1, 'exactly one faucet, which fundingFor finds by label');
   });
 
+  it('lists the FLOP synthetic-task operator as a system account', () => {
+    const byAddress = new Map(rules.systemAccounts.map((a) => [a.address, a.label]));
+    assert.equal(byAddress.get('5E1zCVL5CXLoqM2R8ara1ZG96yeMbchNHTeRnKdTgtgVShD3'), 'FLOP synthetic-task operator');
+  });
+
   it('gives every source a url and a non-empty quote', () => {
     const entries = Object.entries(rules.sources);
     assert.ok(entries.length >= 4);

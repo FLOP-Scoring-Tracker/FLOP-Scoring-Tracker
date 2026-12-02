@@ -101,6 +101,11 @@ systemAccounts:
   # The multisig whose multisig.MultisigExecuted ran the call that emitted campaign.Activated in block 448896.
   - address: "5HYaZvzDnVQ7sGP65K3P2cUsxk7M91EC8c4yrw8B7Rj1A6kL"
     label: "FLOP sudo multisig"
+  # The account that signs syntheticTasks.issueCalibrationJob (batched, paying miners) and
+  # syntheticTasks.submitGhostResult: about 648k transactions since 26 Nov 2026, visible on
+  # https://testnet.flopscan.io/accounts/5E1zCVL5CXLoqM2R8ara1ZG96yeMbchNHTeRnKdTgtgVShD3. Tracker setting.
+  - address: "5E1zCVL5CXLoqM2R8ara1ZG96yeMbchNHTeRnKdTgtgVShD3"
+    label: "FLOP synthetic-task operator"
 
 # The site warns when the last successful run is older than this. Tracker setting.
 staleAfterHours: 2
