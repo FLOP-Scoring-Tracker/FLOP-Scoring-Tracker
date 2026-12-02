@@ -45,7 +45,10 @@ export interface WalletInputs {
   current: GroupFlag | undefined;
   funding: Funding | undefined;
   carryMethod: CarryMethod | undefined;
+  /** The loops of the wallet, or of its group when `loopsGroup` is set. */
   loops: Loop[];
+  /** The wallet's group, when `loops` are the group's: they are then stored once, in `groups/<id>.json`. */
+  loopsGroup?: string;
   channels: Channel[];
   /** The wallet's own transfers: the inbound ones from its funding sources are evidence. */
   transfers: Transfer[];
@@ -58,10 +61,13 @@ export interface WalletInputs {
 /**
  * `wallets/<address>.json`: what the site shows on a wallet's page. Evidence is every transfer of its loops, the
  * group links that touch it, and every transfer into it from a funding source (a non-system sender), oldest first.
+ *
+ * A group member's loops are its group's: the record names the group in `loopsGroup` (see `groupLoopsRecord`) and
+ * leaves out `loops`, and its evidence leaves out the loop transfers.
  */
 export function walletRecord(w: WalletInputs): Json {
   const evidence = new Map<string, Transfer>();
-  for (const loop of w.loops) for (const t of loop.transfers) evidence.set(t.id, t);
+  if (w.loopsGroup === undefined) for (const loop of w.loops) for (const t of loop.transfers) evidence.set(t.id, t);
   for (const t of w.links) evidence.set(t.id, t);
   for (const t of w.transfers) if (t.to === w.address && t.from !== w.address && !w.system.has(t.from)) evidence.set(t.id, t);
   return toJson({
@@ -75,11 +81,17 @@ export function walletRecord(w: WalletInputs): Json {
     linked: w.flag.linked,
     flag: w.flag,
     funding: w.funding === undefined ? undefined : { ...w.funding, carryMethod: w.carryMethod },
-    loops: w.loops,
+    loops: w.loopsGroup === undefined ? w.loops : undefined,
+    loopsGroup: w.loopsGroup,
     channelsByMiner: channelsByMiner(w.channels),
     evidence: [...evidence.values()].sort(byTimeThenId),
     notes: w.notes,
   });
+}
+
+/** `groups/<id>.json`: a group's loops, stored once for all its members. */
+export function groupLoopsRecord(id: string, loops: Loop[]): Json {
+  return toJson({ id, loops });
 }
 
 const DEALT_AGENT = new Set(['vouchers-drained', 'flop-announced']);

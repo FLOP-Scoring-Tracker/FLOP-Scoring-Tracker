@@ -282,7 +282,9 @@ describe('runIndex: a full first run over the recorded fixtures', () => {
       assert.notEqual(flags[agent.address]?.viaGroup, true);
       const wallet = readJson(dir, `wallets/${agent.address}.json`);
       assert.equal(wallet.flag.colour, 'red');
-      assert.ok(wallet.loops.some((l: { miner: string }) => l.miner === agent.miner), 'its paired miner is in the loops');
+      // A group member's loops are its group's, stored once in groups/<id>.json.
+      const loops = readJson(dir, `groups/${wallet.loopsGroup}.json`).loops;
+      assert.ok(loops.some((l: { miner: string }) => l.miner === agent.miner), 'its paired miner is in the loops');
     });
   }
 
@@ -305,6 +307,26 @@ describe('runIndex: a full first run over the recorded fixtures', () => {
       assert.equal(flags[feeder]?.colour, 'red', feeder);
       assert.equal(flags[feeder]?.viaGroup, true, feeder);
     }
+  });
+
+  it("stores each group's loops once, in groups/<id>.json, and not in its members' wallet files", () => {
+    const groups = readJson(dir, 'groups.json') as { id: string; agents: string[] }[];
+    assert.ok(groups.length > 0);
+    for (const group of groups) {
+      const file = readJson(dir, `groups/${group.id}.json`);
+      assert.equal(file.id, group.id);
+      assert.ok(Array.isArray(file.loops) && file.loops.length > 0, group.id);
+      for (const member of group.agents) {
+        if (!snapshotFiles(dir).has(`wallets/${member}.json`)) continue;
+        const wallet = readJson(dir, `wallets/${member}.json`);
+        assert.equal(wallet.loops, undefined, member);
+        assert.equal(wallet.loopsGroup, group.id, member);
+        // Evidence keeps the wallet's own funding transfers and links, not the other members' loop transfers.
+        for (const t of wallet.evidence as Transfer[]) assert.ok(t.from === member || t.to === member, `${member} ${t.id}`);
+      }
+    }
+    // A wallet outside any group keeps its own loops (here none) in its wallet file.
+    assert.deepEqual(readJson(dir, `wallets/${W1}.json`).loops, []);
   });
 
   it('writes the counters with no day-ago values on the first run', () => {
@@ -431,6 +453,7 @@ describe('runIndex: a full first run over the recorded fixtures', () => {
     assert.equal(state.holders.find((h) => h.address === AGENTS[0]!.address)?.vouchers, flop(AGENTS[0]!.vouchers));
     assert.equal(state.flags.get(AGENTS[0]!.address)?.colour, 'red');
     assert.equal(typeof state.groups[0]?.links[0]?.amount, 'bigint');
+    assert.deepEqual([...state.groupLoops.keys()].sort(), state.groups.map((g) => g.id).sort());
     for (const hub of state.hubs) assert.ok(['degree', 'too-large'].includes(hub.reason));
   });
 });
@@ -500,6 +523,10 @@ describe('runIndex: later runs', () => {
     assert.ok(meta.staleWallets.includes(target));
     assert.deepEqual(readJson(dir, 'flags.json')[target], JSON.parse(before.get('flags.json')!)[target]);
     assert.equal(snapshotFiles(dir).get(`wallets/${target}.json`), before.get(`wallets/${target}.json`));
+    // Its group's loops are kept as they were too, as its wallet file refers to them.
+    const groupId = readJson(dir, `wallets/${target}.json`).loopsGroup;
+    assert.equal(typeof groupId, 'string');
+    assert.equal(snapshotFiles(dir).get(`groups/${groupId}.json`), before.get(`groups/${groupId}.json`));
     // Its group shares its stale data, so every member keeps its previous record too.
     const flagsBefore = JSON.parse(before.get('flags.json')!);
     const flagsAfter = readJson(dir, 'flags.json');

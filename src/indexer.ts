@@ -24,10 +24,10 @@ import { loadRules } from './config.ts';
 import { ExplorerClient } from './explorer/client.ts';
 import { fetchSponsors, type SponsorPosition } from './explorer/fetch.ts';
 import { fromPolkadot, type IndexerApi } from './indexer/chain.ts';
-import { counterValues, utcDate, walletRecord, withDayAgo } from './indexer/records.ts';
+import { counterValues, groupLoopsRecord, utcDate, walletRecord, withDayAgo } from './indexer/records.ts';
 import { firstBlockAtOrAfter, scanSlashes, slashEventsFrom } from './indexer/slashes.ts';
 import { DeadlineError, WalletFetcher, type RefreshPolicy, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
-import { readState, stableJson, stateFiles, walletFilesToRemove, writeAttempt, writeState, type Hub, type Json, type State } from './state/store.ts';
+import { filesToRemove, readState, stableJson, stateFiles, writeAttempt, writeState, type Hub, type Json, type State } from './state/store.ts';
 import type { Address, AppealDecision, Colour, Rules, Transfer } from './types.ts';
 
 export interface IndexerDeps {
@@ -87,7 +87,7 @@ function differs(next: State, dir: string): boolean {
     const old = readFileSync(full, 'utf8');
     if (path === 'meta.json' ? withoutTimes(old) !== withoutTimes(text) : old !== text) return true;
   }
-  return walletFilesToRemove(next, dir).length > 0;
+  return filesToRemove(next, dir).length > 0;
 }
 
 /**
@@ -236,11 +236,11 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     fundings.set(a, fundingFor(a, amount, carried, uniqueById(fetcher.listing(a)), paidMinersFrom(own), validators, runRules, sponsoredMiners));
   }
   const hubSet = new Set(hubs.map((h) => h.address));
-  const groupLoops = new Map<string, Loop[]>();
+  const groupLoopsById = new Map<string, Loop[]>();
   for (const group of groups) {
     const channels = group.agents.flatMap((m) => fetcher.channelList(m));
     const loops = findLoops(group.agents, channels, allTransfers, runRules, { hubs: hubSet });
-    groupLoops.set(group.id, loops);
+    groupLoopsById.set(group.id, loops);
     group.miners = sorted(new Set([...group.miners, ...loops.map((l) => l.miner)]));
   }
   const ownLoops = new Map<Address, Loop[]>();
@@ -249,7 +249,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   }
   const loopsOf = (a: Address): Loop[] => {
     const group = groupOf.get(a);
-    return group === undefined ? (ownLoops.get(a) ?? []) : (groupLoops.get(group.id) ?? []);
+    return group === undefined ? (ownLoops.get(a) ?? []) : (groupLoopsById.get(group.id) ?? []);
   };
 
   const own = new Map<Address, { colour: Colour; reason: string }>();
@@ -364,6 +364,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
         funding: fundings.get(a),
         carryMethod: carry.get(a)?.method,
         loops: loopsOf(a),
+        ...(group === undefined ? {} : { loopsGroup: group.id }),
         channels: fetcher.channelList(a),
         transfers: fetcher.listing(a),
         links: group === undefined ? [] : group.links.filter((t) => t.from === a || t.to === a),
@@ -371,6 +372,21 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
         notes: walletNotes,
       }),
     );
+  }
+
+  // Each group's loops, stored once. A stale group keeps its previous file, as its members keep their previous wallet
+  // files; so does a group that is gone but still named by a wallet file kept from an earlier run.
+  const groupLoops = new Map<string, Json>();
+  for (const group of groups) {
+    const previous = prev.groupLoops.get(group.id);
+    const stale = group.agents.some((m) => staleAll.has(m));
+    groupLoops.set(group.id, stale && previous !== undefined ? previous : groupLoopsRecord(group.id, groupLoopsById.get(group.id) ?? []));
+  }
+  for (const record of wallets.values()) {
+    const id = (record as { loopsGroup?: unknown } | null)?.loopsGroup;
+    if (typeof id !== 'string' || groupLoops.has(id)) continue;
+    const previous = prev.groupLoops.get(id);
+    if (previous !== undefined) groupLoops.set(id, previous);
   }
 
   const values = counterValues(holders.length, flags.values(), takedowns);
@@ -408,6 +424,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     takedowns,
     hubs,
     wallets,
+    groupLoops,
     cursors,
     transfers,
     carry,

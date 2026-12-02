@@ -86,6 +86,11 @@ export interface State {
   takedowns: Takedown[];
   hubs: Hub[];
   wallets: Map<Address, Json>;
+  /**
+   * `groups/<id>.json`: each group's loops (`{ id, loops }`), stored once. The wallet files of its members name the
+   * group in `loopsGroup` instead of repeating them. Kept as written, like the wallet records.
+   */
+  groupLoops: Map<string, Json>;
   /** Known transfer ids per address (what `fetchTransfers` may stop at), and when each address was last read in full. */
   cursors: Map<Address, Cursor>;
   /** Every transfer a cursor names, by id. */
@@ -109,6 +114,7 @@ export function emptyState(): State {
     takedowns: [],
     hubs: [],
     wallets: new Map(),
+    groupLoops: new Map(),
     cursors: new Map(),
     transfers: new Map(),
     carry: new Map(),
@@ -183,6 +189,7 @@ export function stateFiles(s: State): Map<string, string> {
   files.set('carry.json', stableJson(Object.fromEntries(sortedEntries(s.carry)), 1));
   files.set('sponsors.json', stableJson(Object.fromEntries(sortedEntries(s.sponsors)), 1));
   for (const [address, record] of s.wallets) files.set(`wallets/${address}.json`, stableJson(record));
+  for (const [id, record] of s.groupLoops) files.set(`groups/${id}.json`, stableJson(record));
   if (s.newSnapshot !== undefined) {
     const { date, snapshot } = s.newSnapshot;
     files.set(`snapshots/${date}.json`, stableJson({ ...snapshot, holders: snapshot.holders.map((h) => [h.address, h.vouchers]) }, 2));
@@ -201,19 +208,23 @@ function writeAtomic(path: string, text: string): void {
   renameSync(temp, path);
 }
 
-/** The wallet files in `dir` that `s` no longer has. */
-export function walletFilesToRemove(s: State, dir: string): string[] {
-  const walletsDir = join(dir, 'wallets');
-  if (!existsSync(walletsDir)) return [];
-  return readdirSync(walletsDir)
-    .filter((name) => name.endsWith('.json') && !s.wallets.has(name.slice(0, -'.json'.length)))
-    .map((name) => `wallets/${name}`);
+/** The wallet files and group loop files in `dir` that `s` no longer has. */
+export function filesToRemove(s: State, dir: string): string[] {
+  const unused = (folder: string, keep: Map<string, Json>): string[] => {
+    const full = join(dir, folder);
+    if (!existsSync(full)) return [];
+    return readdirSync(full)
+      .filter((name) => name.endsWith('.json') && !keep.has(name.slice(0, -'.json'.length)))
+      .sort()
+      .map((name) => `${folder}/${name}`);
+  };
+  return [...unused('wallets', s.wallets), ...unused('groups', s.groupLoops)];
 }
 
 /**
  * Write the whole state to `dir`. Every file is first written to a staging folder and then renamed into place, and
  * `meta.json` (which carries `lastSuccess`) is moved last, so no file is ever half-written and a crash part-way
- * leaves the previous `meta.json`. Wallet files the state no longer has are removed. Existing snapshots are kept.
+ * leaves the previous `meta.json`. Wallet and group loop files the state no longer has are removed. Existing snapshots are kept.
  */
 export function writeState(s: State, dir = 'data'): void {
   const files = stateFiles(s);
@@ -230,7 +241,7 @@ export function writeState(s: State, dir = 'data'): void {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     renameSync(join(staging, path), join(dir, path));
   }
-  for (const path of walletFilesToRemove(s, dir)) rmSync(join(dir, path), { force: true });
+  for (const path of filesToRemove(s, dir)) rmSync(join(dir, path), { force: true });
   rmSync(staging, { recursive: true, force: true });
 }
 
@@ -373,6 +384,12 @@ export function readState(dir = 'data'): State {
   if (existsSync(walletsDir)) {
     for (const name of readdirSync(walletsDir).filter((n) => n.endsWith('.json'))) {
       s.wallets.set(name.slice(0, -'.json'.length), readJsonFile(join(walletsDir, name)) as Json);
+    }
+  }
+  const groupsDir = join(dir, 'groups');
+  if (existsSync(groupsDir)) {
+    for (const name of readdirSync(groupsDir).filter((n) => n.endsWith('.json'))) {
+      s.groupLoops.set(name.slice(0, -'.json'.length), readJsonFile(join(groupsDir, name)) as Json);
     }
   }
   const snapshotsDir = join(dir, 'snapshots');
