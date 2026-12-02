@@ -6,7 +6,7 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { FlagRecord } from '../analysis/flags.ts';
@@ -86,13 +86,40 @@ function siteData(dataDir: string, rules: Rules): SiteData {
   };
 }
 
+/** The repository's root folder: the one that holds site-assets/. */
+const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
+
+/** Whether `inner` is `outer` or inside it, after both are resolved. */
+function within(inner: string, outer: string): boolean {
+  const path = relative(resolve(outer), resolve(inner));
+  return path === '' || (!path.startsWith('..') && !isAbsolute(path));
+}
+
+/**
+ * Throw unless `outDir` is safe to replace: `buildSite` removes it whole. It must not be the working folder `cwd`, the
+ * repository `repoRoot`, or any folder that holds either of them, and it must not be `dataDir`, inside it, or hold it.
+ */
+export function assertSafeOutDir(outDir: string, dataDir: string, cwd = process.cwd(), repoRoot = REPO_ROOT): void {
+  const out = resolve(cwd, outDir);
+  const data = resolve(cwd, dataDir);
+  const why =
+    within(cwd, out) ? 'is the working folder or holds it'
+    : within(repoRoot, out) ? 'is the repository or holds it'
+    : within(out, data) ? 'is the data folder or inside it'
+    : within(data, out) ? 'holds the data folder'
+    : undefined;
+  if (why !== undefined) throw new Error(`The output folder ${out} ${why}, and the build replaces it whole, so nothing was built. Pass another --out.`);
+}
+
 /**
  * Build the site from `dataDir` into `outDir`, replacing whatever `outDir` held. Every file is made in memory first and
  * checked: if any would show a banned word (outside addresses and hashes), it throws and leaves `outDir` as it was, so
  * the last good site stays up. A takedown's detail is the only text that does not come from this code, the rules or
- * the analysis, and an owner can fix it in decisions/takedowns.yaml.
+ * the analysis, and an owner can fix it in decisions/takedowns.yaml. An `outDir` that `assertSafeOutDir` refuses
+ * throws before anything is read or written.
  */
 export function buildSite(dataDir = 'data', outDir = '_site', rules: Rules): void {
+  assertSafeOutDir(outDir, dataDir);
   const data = siteData(dataDir, rules);
   const text = new Map<string, string>();
   const binary = new Map<string, string>();

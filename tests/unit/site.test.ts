@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { encodeAddress } from '@polkadot/util-crypto';
 import { estimateAt } from '../../src/analysis/estimate.ts';
 import type { FlagRecord } from '../../src/analysis/flags.ts';
@@ -12,7 +13,7 @@ import type { Loop } from '../../src/analysis/loops.ts';
 import type { Takedown } from '../../src/analysis/takedowns.ts';
 import * as format from '../../src/format.ts';
 import { groupLoopsRecord, walletRecord } from '../../src/indexer/records.ts';
-import { buildSite } from '../../src/site/build.ts';
+import { assertSafeOutDir, buildSite } from '../../src/site/build.ts';
 import { appealMessage } from '../../src/appeals/verify.ts';
 import { NO_UPDATE_YET, REPOSITORY, esc } from '../../src/site/html.ts';
 import { emptyState, writeState, type Counters, type State } from '../../src/state/store.ts';
@@ -608,6 +609,31 @@ describe('buildSite: every page and file', () => {
 
   it('carries no inline colours in the pages', () => {
     for (const page of pages()) assert.doesNotMatch(read(page), /style="|#[0-9A-Fa-f]{6}\b/, page);
+  });
+
+  it('refuses an output folder that is the working folder, the repository, one of their ancestors, or overlaps the data', () => {
+    // The guard on its own, so the real working tree is never at stake in a test.
+    const repo = fileURLToPath(new URL('../../', import.meta.url));
+    const cwd = '/work/tree';
+    const data = '/work/tree/data';
+    for (const outDir of ['.', cwd, `${cwd}/`, '/work', '/', repo, dirname(repo), data, `${data}/x`, `${data}/../data`]) {
+      assert.throws(() => assertSafeOutDir(outDir, data, cwd, repo), /output folder/, outDir);
+    }
+    for (const outDir of ['_site', '/work/tree/_site', '/elsewhere/site', '/work/tree/data-site']) {
+      assert.doesNotThrow(() => assertSafeOutDir(outDir, data, cwd, repo), outDir);
+    }
+  });
+
+  it('checks the output folder before it writes or removes anything', () => {
+    // Everything here is inside one temporary folder: the data, and each output folder tried.
+    const root = freshDir('site-guard-');
+    const data = join(root, 'data');
+    writeState(siteState(), data);
+    const before = filesIn(root);
+    for (const outDir of [data, join(data, 'site'), root]) {
+      assert.throws(() => buildSite(data, outDir, rules), /output folder/, outDir);
+    }
+    assert.deepEqual(filesIn(root), before, 'nothing was written or removed');
   });
 
   it('replaces the whole output folder on each build', () => {
