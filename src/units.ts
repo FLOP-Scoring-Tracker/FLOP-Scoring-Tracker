@@ -1,6 +1,8 @@
 import { decodeAddress, encodeAddress } from '@polkadot/util-crypto';
 import type { Address } from './types.ts';
 
+export { flopText, formatFlop } from './format.ts';
+
 /** Planck per FLOP: FLOP amounts on chain have 18 decimals. */
 const DECIMALS = 18;
 const PLANCK_PER_FLOP = 10n ** BigInt(DECIMALS);
@@ -29,38 +31,6 @@ export function parseFlop(text: string): bigint {
   const whole = match[1] ?? '0';
   const fraction = (match[2] ?? '').padEnd(DECIMALS, '0');
   return BigInt(whole) * PLANCK_PER_FLOP + BigInt(fraction);
-}
-
-/**
- * Format planck as FLOP with exactly `dp` decimals. Truncates toward zero, so an
- * amount is never overstated. No thousands separators; negatives get a leading "-".
- */
-export function formatFlop(planck: bigint, dp = 3): string {
-  if (!Number.isInteger(dp) || dp < 0 || dp > DECIMALS) {
-    throw new RangeError(`dp must be an integer from 0 to ${DECIMALS}, got ${dp}`);
-  }
-  const negative = planck < 0n;
-  const magnitude = negative ? -planck : planck;
-  const units = magnitude / 10n ** BigInt(DECIMALS - dp);
-  const unitsPerFlop = 10n ** BigInt(dp);
-  const whole = units / unitsPerFlop;
-  const fraction = dp === 0 ? '' : `.${(units % unitsPerFlop).toString().padStart(dp, '0')}`;
-  const sign = negative && units > 0n ? '-' : '';
-  return `${sign}${whole}${fraction}`;
-}
-
-/**
- * An amount as FLOP for a sentence: one decimal with thousands separators ("3,121.1"), "0" for none. It truncates,
- * so it never overstates, and an amount too small to show in tenths gets three decimals ("0.040"), or "<0.001",
- * so that it is never shown as zero.
- */
-export function flopText(planck: bigint): string {
-  if (planck === 0n) return '0';
-  let text = formatFlop(planck, 1);
-  if (text === '0.0' || text === '-0.0') text = formatFlop(planck, 3);
-  if (text === '0.000' || text === '-0.000') return planck < 0n ? '>-0.001' : '<0.001';
-  const [whole = '0', fraction = ''] = text.split('.');
-  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction}`;
 }
 
 /**

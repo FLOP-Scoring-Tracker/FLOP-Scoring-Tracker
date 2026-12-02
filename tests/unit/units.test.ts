@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import * as format from '../../src/format.ts';
 import { flopText, formatFlop, parseAmount, parseFlop } from '../../src/units.ts';
 
 const ONE = 10n ** 18n;
@@ -101,6 +103,32 @@ describe('flopText', () => {
 
   it('keeps the sign of a negative amount', () => {
     assert.equal(flopText(-parseFlop('1234.5')), '-1,234.5');
+  });
+});
+
+describe('src/format.ts', () => {
+  it('is where the formatters live: units.ts re-exports the same functions', () => {
+    assert.equal(formatFlop, format.formatFlop);
+    assert.equal(flopText, format.flopText);
+  });
+
+  it('is a leaf module, so browser code can use it without the address codec', () => {
+    const source = readFileSync(new URL('../../src/format.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /^\s*import\s/m);
+  });
+
+  it('flopAmount adds thousands separators to formatFlop, and nothing else', () => {
+    assert.equal(format.flopAmount(3_121_128_000_000_000_000_000n), '3,121.128');
+    assert.equal(format.flopAmount(1_234_567n * ONE, 0), '1,234,567');
+    assert.equal(format.flopAmount(999n * ONE), '999.000');
+    assert.equal(format.flopAmount(-1_999_999_999_999_999_999n), '-1.999');
+    assert.equal(format.flopAmount(-1n), '0.000');
+  });
+
+  it('groupThousands groups the whole part only', () => {
+    assert.equal(format.groupThousands('1234567.1234'), '1,234,567.1234');
+    assert.equal(format.groupThousands('-1234'), '-1,234');
+    assert.equal(format.groupThousands('123'), '123');
   });
 });
 
