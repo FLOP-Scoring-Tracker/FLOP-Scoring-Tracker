@@ -6,6 +6,13 @@
  *
  * A run that fails anywhere, or passes its deadline, writes only `meta.lastAttempt`. Partial data never raises or
  * clears a flag: a wallet the explorer fails for keeps its previous record and is listed in `meta.staleWallets`.
+ *
+ * The one exception: a run that fails after it began reading the explorer for its candidates (step 4) also keeps the
+ * explorer reads it completed, merged into `data/progress.json` (see `Progress` in src/state/store.ts). The next run
+ * lays them over the previous cursors and transfers before it reads, so it carries on from them instead of reading
+ * everything again; a successful run removes the file, as its own cursors.json and transfers.json then hold them.
+ * progress.json changes no flag, wallet, group or counter. When the explorer fails 3 reads in a row, the run stops
+ * there as failed (`ExplorerDownError`), keeping its reads in the same way.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,7 +35,7 @@ import { fromPolkadot, type IndexerApi } from './indexer/chain.ts';
 import { counterValues, groupLoopsRecord, utcDate, walletRecord, withDayAgo } from './indexer/records.ts';
 import { SCAN_METHOD, firstBlockAtOrAfter, scanSlashes, slashEventsFrom, withGaps } from './indexer/slashes.ts';
 import { DeadlineError, WalletFetcher, type RefreshPolicy, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
-import { filesToRemove, readState, stableJson, stateFiles, writeAttempt, writeMeta, writeState, type Hub, type Json, type PendingDrainCheck, type SlashScan, type State, type Timings } from './state/store.ts';
+import { applyProgress, filesToRemove, mergeProgress, readProgress, readState, stableJson, stateFiles, writeAttempt, writeMeta, writeProgress, writeState, type Hub, type Progress, type Json, type PendingDrainCheck, type SlashScan, type State, type Timings } from './state/store.ts';
 import type { Address, AppealDecision, Colour, Rules, Transfer } from './types.ts';
 
 export interface IndexerDeps {
@@ -76,6 +83,44 @@ interface Run {
   analysisExplorerMs: number;
   /** Time `phase` from `since` to now, adding to what it has. */
   mark: (phase: keyof Run['spent'], since: number) => void;
+  /** Set once step 4 starts reading the explorer: a run that fails from then on keeps its completed reads. */
+  fetcher?: WalletFetcher;
+}
+
+/** The complete reads of this run (see `WalletFetcher.cursors`), with every transfer they name. */
+function readsOf(fetcher: WalletFetcher): Progress {
+  const cursors = fetcher.cursors();
+  const byId = new Map(fetcher.allTransfers().map((t) => [t.id, t]));
+  const transfers = new Map<string, Transfer>();
+  for (const cursor of cursors.values()) {
+    for (const id of cursor.ids) {
+      const t = byId.get(id);
+      if (t !== undefined) transfers.set(id, t);
+    }
+  }
+  return { cursors, transfers };
+}
+
+/**
+ * Merge the run's completed reads into `progress.json` (a file that cannot be read is replaced). Returns how many
+ * addresses it now holds, or undefined when there is nothing to keep. Never throws: the run has failed already.
+ */
+function keepProgress(fetcher: WalletFetcher, dir: string, log: (message: string) => void): number | undefined {
+  try {
+    let existing: Progress | undefined;
+    try {
+      existing = readProgress(dir);
+    } catch (error) {
+      log(`indexer: progress.json cannot be read, so it is replaced: ${reason(error)}`);
+    }
+    const merged = mergeProgress(existing, readsOf(fetcher));
+    if (merged.cursors.size === 0) return undefined;
+    writeProgress(merged, dir);
+    return merged.cursors.size;
+  } catch (error) {
+    log(`indexer: could not keep the completed explorer reads in progress.json: ${reason(error)}`);
+    return undefined;
+  }
 }
 
 const seconds = (ms: number): number => Math.round(Math.max(0, ms) / 100) / 10;
@@ -126,7 +171,9 @@ export async function runIndex(deps: IndexerDeps): Promise<{ ok: boolean; change
     },
   };
   const fail = (step: string, error: unknown): { ok: false; changed: false } => {
-    log(`indexer: ${step} failed, so only meta.lastAttempt is written: ${reason(error)}`);
+    const kept = run.fetcher === undefined ? undefined : keepProgress(run.fetcher, deps.dir, log);
+    const written = kept === undefined ? 'only meta.lastAttempt is written' : `only meta.lastAttempt and the completed explorer reads (progress.json, ${kept} addresses) are written`;
+    log(`indexer: ${step} failed, so ${written}: ${reason(error)}`);
     writeAttempt(now, deps.dir);
     return { ok: false, changed: false };
   };
@@ -136,6 +183,16 @@ export async function runIndex(deps: IndexerDeps): Promise<{ ok: boolean; change
     prev = readState(deps.dir);
   } catch (error) {
     return fail('reading the previous state', error);
+  }
+  // Explorer reads kept by runs that did not finish, laid over the previous ones before anything is read.
+  try {
+    const progress = readProgress(deps.dir);
+    if (progress !== undefined) {
+      applyProgress(prev, progress);
+      log(`indexer: carrying on from progress.json: ${progress.cursors.size} addresses read by runs that did not finish`);
+    }
+  } catch (error) {
+    log(`indexer: progress.json cannot be read, so it is ignored: ${reason(error)}`);
   }
   let api: IndexerApi;
   const connecting = deps.now();
@@ -216,6 +273,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
 
   // 4. Per candidate: transfers, channels, and the transfers of its counterparties.
   const fetcher = new WalletFetcher(explorer, prev, log, checkDeadline, now, deps.refresh, rules.hubs.maxTransactions);
+  run.fetcher = fetcher;
   let stale: Set<Address>;
   const staleGroups = new Set<string>();
   let groups: Group[];

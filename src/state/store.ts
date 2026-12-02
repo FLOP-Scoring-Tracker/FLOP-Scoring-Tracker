@@ -237,6 +237,16 @@ export function stableJson(value: unknown, compactDepth = Number.POSITIVE_INFINI
 
 const sortedEntries = <V>(map: Map<string, V>): [string, V][] => [...map].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 
+/** Cursors as `cursors.json` holds them: by address, each `{ fetchedAt, ids }` with its ids sorted. */
+function cursorsJson(cursors: Map<Address, Cursor>): Record<Address, { fetchedAt: number; ids: string[] }> {
+  return Object.fromEntries(sortedEntries(cursors).map(([a, c]) => [a, { fetchedAt: c.fetchedAt, ids: [...c.ids].sort() }]));
+}
+
+/** Transfers as `transfers.json` holds them: by id, each `{ from, to, amount, at }`. */
+function transfersJson(transfers: Map<string, Transfer>): Record<string, { from: Address; to: Address; amount: Planck; at: number }> {
+  return Object.fromEntries(sortedEntries(transfers).map(([id, t]) => [id, { from: t.from, to: t.to, amount: t.amount, at: t.at }]));
+}
+
 /** Every file of `s` as it is written, by path relative to the data directory. Snapshots other than `newSnapshot` are not included. */
 export function stateFiles(s: State): Map<string, string> {
   const files = new Map<string, string>();
@@ -245,9 +255,8 @@ export function stateFiles(s: State): Map<string, string> {
   files.set('groups.json', stableJson(s.groups));
   files.set('takedowns.json', stableJson(s.takedowns));
   files.set('hubs.json', stableJson(s.hubs));
-  files.set('cursors.json', stableJson(Object.fromEntries(sortedEntries(s.cursors).map(([a, c]) => [a, { fetchedAt: c.fetchedAt, ids: [...c.ids].sort() }]))));
-  const transfers = sortedEntries(s.transfers).map(([id, t]) => [id, { from: t.from, to: t.to, amount: t.amount, at: t.at }]);
-  files.set('transfers.json', stableJson(Object.fromEntries(transfers), 1));
+  files.set('cursors.json', stableJson(cursorsJson(s.cursors)));
+  files.set('transfers.json', stableJson(transfersJson(s.transfers), 1));
   files.set('carry.json', stableJson(Object.fromEntries(sortedEntries(s.carry)), 1));
   files.set('sponsors.json', stableJson(Object.fromEntries(sortedEntries(s.sponsors)), 1));
   for (const [address, record] of s.wallets) files.set(`wallets/${address}.json`, stableJson(record));
@@ -270,7 +279,10 @@ function writeAtomic(path: string, text: string): void {
   renameSync(temp, path);
 }
 
-/** The wallet files and group loop files in `dir` that `s` no longer has. */
+/**
+ * The wallet files and group loop files in `dir` that `s` no longer has, and `progress.json` if there is one: a
+ * successful run's cursors.json and transfers.json hold the reads it kept.
+ */
 export function filesToRemove(s: State, dir: string): string[] {
   const unused = (folder: string, keep: Map<string, Json>): string[] => {
     const full = join(dir, folder);
@@ -280,13 +292,15 @@ export function filesToRemove(s: State, dir: string): string[] {
       .sort()
       .map((name) => `${folder}/${name}`);
   };
-  return [...unused('wallets', s.wallets), ...unused('groups', s.groupLoops)];
+  const progress = existsSync(join(dir, PROGRESS_FILE)) ? [PROGRESS_FILE] : [];
+  return [...unused('wallets', s.wallets), ...unused('groups', s.groupLoops), ...progress];
 }
 
 /**
  * Write the whole state to `dir`. Every file is first written to a staging folder and then renamed into place, and
  * `meta.json` (which carries `lastSuccess`) is moved last, so no file is ever half-written and a crash part-way
- * leaves the previous `meta.json`. Wallet and group loop files the state no longer has are removed. Existing snapshots are kept.
+ * leaves the previous `meta.json`. Wallet and group loop files the state no longer has are removed, and so is
+ * `progress.json`. Existing snapshots are kept.
  */
 export function writeState(s: State, dir = 'data'): void {
   const files = stateFiles(s);
@@ -327,6 +341,64 @@ export function writeAttempt(at: number, dir = 'data'): void {
     // A meta.json that cannot be read is replaced by one that holds only lastAttempt.
   }
   writeAtomic(path, stableJson({ ...meta, lastAttempt: at }));
+}
+
+// --- progress.json -------------------------------------------------------------------------------------------
+
+/**
+ * `progress.json`: the explorer reads completed by runs that did not succeed, so the next run carries on from them
+ * instead of reading everything again. It holds cursors and the transfers they name, in the entry shapes of
+ * `cursors.json` and `transfers.json`; every cursor's transfers are all in it. A failed run merges its reads into it, a
+ * run reads it at its start (`applyProgress`), and a successful run removes it (see `filesToRemove`). It is not part of
+ * `State`: `readState` does not read it, so the site never sees it.
+ */
+export interface Progress {
+  cursors: Map<Address, Cursor>;
+  transfers: Map<string, Transfer>;
+}
+
+export const PROGRESS_FILE = 'progress.json';
+
+/** `progress.json` as it is written: sorted keys, one cursor or transfer a line. */
+export function progressText(p: Progress): string {
+  return stableJson({ cursors: cursorsJson(p.cursors), transfers: transfersJson(p.transfers) }, 2);
+}
+
+/** Write `progress.json` through a temporary file and a rename. */
+export function writeProgress(p: Progress, dir = 'data'): void {
+  writeAtomic(join(dir, PROGRESS_FILE), progressText(p));
+}
+
+/**
+ * `older` and `newer` merged: per address the cursor with the later `fetchedAt` (`newer`'s on a tie), with the
+ * transfers it names. A cursor whose transfers are not all known is never kept; the other copy is taken instead, if
+ * it is whole, and otherwise the address is left out (so the next run reads it again).
+ */
+export function mergeProgress(older: Progress | undefined, newer: Progress): Progress {
+  const known = new Map([...(older?.transfers ?? []), ...newer.transfers]);
+  const out: Progress = { cursors: new Map(), transfers: new Map() };
+  const addresses = [...new Set([...(older?.cursors.keys() ?? []), ...newer.cursors.keys()])].sort();
+  for (const address of addresses) {
+    const copies = [newer.cursors.get(address), older?.cursors.get(address)].filter((c): c is Cursor => c !== undefined);
+    copies.sort((x, y) => y.fetchedAt - x.fetchedAt);
+    for (const cursor of copies) {
+      const found = cursor.ids.map((id) => known.get(id));
+      if (!found.every((t): t is Transfer => t !== undefined)) continue;
+      out.cursors.set(address, cursor);
+      for (const t of found) out.transfers.set(t.id, t);
+      break;
+    }
+  }
+  return out;
+}
+
+/** Lay `p` over the state's cursors and transfers: per address, its cursor wins when its `fetchedAt` is at least the state's. */
+export function applyProgress(s: State, p: Progress): void {
+  for (const [id, t] of p.transfers) s.transfers.set(id, t);
+  for (const [address, cursor] of p.cursors) {
+    const current = s.cursors.get(address);
+    if (current === undefined || cursor.fetchedAt >= current.fetchedAt) s.cursors.set(address, cursor);
+  }
 }
 
 // --- reading -------------------------------------------------------------------------------------------------
@@ -373,6 +445,37 @@ function holdersOf(raw: unknown, what: string): Holder[] {
   });
 }
 
+/**
+ * Cursors as `cursors.json` holds them. Only `{ ids, fetchedAt }` entries are cursors. Anything else is ignored, so that
+ * address is read again in full: a cursor must never claim a read that did not happen.
+ */
+function cursorsOf(raw: unknown, what: string): Map<Address, Cursor> {
+  const out = new Map<Address, Cursor>();
+  for (const [address, value] of Object.entries(obj(raw, what))) {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) continue;
+    const entry = value as Obj;
+    const fetchedAt = Number(entry.fetchedAt);
+    if (!Array.isArray(entry.ids) || !Number.isSafeInteger(fetchedAt)) continue;
+    out.set(address, { ids: entry.ids.map(String), fetchedAt });
+  }
+  return out;
+}
+
+/** Transfers as `transfers.json` holds them, by id. */
+function transfersOf(raw: unknown, what: string): Map<string, Transfer> {
+  const out = new Map<string, Transfer>();
+  for (const [id, value] of Object.entries(obj(raw, what))) out.set(id, transferOf(value, `${what} ${id}`, id));
+  return out;
+}
+
+/** `progress.json` in `dir`, or undefined if there is none. Throws when it is not valid. */
+export function readProgress(dir = 'data'): Progress | undefined {
+  const raw = optional(dir, PROGRESS_FILE);
+  if (raw === undefined) return undefined;
+  const p = obj(raw, PROGRESS_FILE);
+  return { cursors: cursorsOf(p.cursors, `${PROGRESS_FILE} cursors`), transfers: transfersOf(p.transfers, `${PROGRESS_FILE} transfers`) };
+}
+
 /** Read the state in `dir`. A missing directory or file reads as empty. Snapshot contents are read with `readSnapshot`. */
 export function readState(dir = 'data'): State {
   const s = emptyState();
@@ -416,21 +519,9 @@ export function readState(dir = 'data'): State {
   }
 
   const cursors = optional(dir, 'cursors.json');
-  if (cursors !== undefined) {
-    // Only `{ ids, fetchedAt }` entries are cursors. Anything else is ignored, so that address is read again in full:
-    // a cursor must never claim a read that did not happen.
-    for (const [address, raw] of Object.entries(obj(cursors, 'cursors.json'))) {
-      if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) continue;
-      const entry = raw as Obj;
-      const fetchedAt = Number(entry.fetchedAt);
-      if (!Array.isArray(entry.ids) || !Number.isSafeInteger(fetchedAt)) continue;
-      s.cursors.set(address, { ids: entry.ids.map(String), fetchedAt });
-    }
-  }
+  if (cursors !== undefined) s.cursors = cursorsOf(cursors, 'cursors.json');
   const transfers = optional(dir, 'transfers.json');
-  if (transfers !== undefined) {
-    for (const [id, raw] of Object.entries(obj(transfers, 'transfers.json'))) s.transfers.set(id, transferOf(raw, `transfers.json ${id}`, id));
-  }
+  if (transfers !== undefined) s.transfers = transfersOf(transfers, 'transfers.json');
   const carry = optional(dir, 'carry.json');
   if (carry !== undefined) {
     for (const [address, raw] of Object.entries(obj(carry, 'carry.json'))) {

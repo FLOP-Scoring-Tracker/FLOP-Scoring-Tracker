@@ -10,7 +10,7 @@ import { findLoops } from '../../src/analysis/loops.ts';
 import { ExplorerClient } from '../../src/explorer/client.ts';
 import type { BlockEvents, IndexerApi } from '../../src/indexer/chain.ts';
 import { runIndex, type IndexerDeps } from '../../src/indexer.ts';
-import { movedVouchersTo } from '../../src/indexer/wallets.ts';
+import { DEFAULT_REFRESH, ExplorerDownError, WalletFetcher, movedVouchersTo } from '../../src/indexer/wallets.ts';
 import { buildSite } from '../../src/site/build.ts';
 import { readState, writeAttempt } from '../../src/state/store.ts';
 import type { Address, AppealDecision, Channel, Rules, Transfer } from '../../src/types.ts';
@@ -1205,5 +1205,198 @@ describe('runIndex: appeals', () => {
     const flags = readJson(dir, 'flags.json');
     for (const feeder of FEEDERS) assert.ok(flags[feeder] === undefined || flags[feeder].colour === 'none', `${feeder}: ${JSON.stringify(flags[feeder])}`);
     assert.equal(readJson(dir, 'meta.json').counters.badActorsViaGroup.value, 0);
+  });
+});
+
+describe('runIndex: keeping explorer reads across runs that do not finish', () => {
+  /** The candidates of a first run over the default holders: every holder above the estimate. */
+  const CANDIDATES = [...AGENTS.map((a) => a.address), W1, W2];
+  const DOWN_LINE = 'explorer: 3 reads in a row failed, so the run stops here; completed reads are kept for the next run';
+  /** 150 remarks of W1's older than its transfers, so a full read of W1 takes 2 pages and a read up to its cursor 1. */
+  const remarks = new Map([[W1, Array.from({ length: 150 }, (_, i) => ({ hash: `0xremark${i}`, section: 'system', method: 'remark', sender: W1, params: [], success: true, timestamp: ACT - (i + 1) * 60_000 }))]]);
+  const transactionsOf = (requests: string[], address: Address): number => requests.filter((r) => r.startsWith(`/accounts/${address}/transactions`)).length;
+  const asked = (requests: string[], address: Address): boolean => requests.some((r) => r === `/accounts/${address}` || r.startsWith(`/accounts/${address}/`));
+
+  /**
+   * A run at `at` that passes its deadline once `extra` explorer requests have been made after the first log line
+   * that includes `marker`.
+   */
+  function cutOff(marker: string, extra: number, at = NOW): { requests: string[]; lines: string[]; extra: Partial<IndexerDeps> } {
+    const requests: string[] = [];
+    const lines: string[] = [];
+    let mark: number | undefined;
+    const log = (m: string): void => {
+      lines.push(m);
+      if (mark === undefined && m.includes(marker)) mark = requests.length;
+    };
+    const now = (): number => (mark !== undefined && requests.length >= mark + extra ? at + HOUR : at);
+    return { requests, lines, extra: { explorer: fakeExplorer({ requests, extraItems: remarks }), now, log } };
+  }
+  const AFTER_CANDIDATES = 'candidates read; now their counterparties';
+
+  it('a run cut off among the counterparties keeps exactly the reads it completed and their transfers, and changes nothing else', async () => {
+    const full = freshDir();
+    await runIndex(deps(full, { explorer: fakeExplorer({ extraItems: remarks }) }));
+    const fullCursors = readJson(full, 'cursors.json');
+    const fullTransfers = readJson(full, 'transfers.json');
+
+    const dir = freshDir();
+    // Two counterparties are sized and read (4 requests); the third is sized, then the deadline stops its read.
+    const run = cutOff(AFTER_CANDIDATES, 5);
+    const result = await runIndex(deps(dir, run.extra));
+    assert.deepEqual(result, { ok: false, changed: false });
+    assert.deepEqual([...snapshotFiles(dir).keys()].sort(), ['meta.json', 'progress.json']);
+    assert.deepEqual(readJson(dir, 'meta.json'), { lastAttempt: NOW });
+
+    const progress = readJson(dir, 'progress.json');
+    const kept = Object.keys(progress.cursors);
+    const mark = run.lines.findIndex((l) => l.includes(AFTER_CANDIDATES));
+    assert.ok(mark >= 0);
+    const others = kept.filter((a) => !CANDIDATES.includes(a));
+    assert.deepEqual(kept.filter((a) => CANDIDATES.includes(a)).sort(), [...CANDIDATES].sort());
+    assert.equal(others.length, 2);
+    const sized = run.requests.filter((r) => /^\/accounts\/[^/]+$/.test(r)).map((r) => r.slice('/accounts/'.length));
+    assert.equal(sized.length, 3);
+    assert.deepEqual(others.sort(), sized.slice(0, 2).sort());
+    assert.ok(!kept.includes(sized[2]!), 'the read the deadline stopped is not kept');
+    for (const a of kept) assert.deepEqual(progress.cursors[a], fullCursors[a], a);
+    const named = [...new Set(kept.flatMap((a) => progress.cursors[a].ids as string[]))].sort();
+    assert.deepEqual(Object.keys(progress.transfers).sort(), named);
+    for (const id of named) assert.deepEqual(progress.transfers[id], fullTransfers[id], id);
+    assert.ok(run.lines.some((l) => l.includes('progress.json')), 'the failure says what it kept');
+  });
+
+  it('the next run carries on from it: a kept candidate is read only up to its cursor, a kept counterparty not at all', async () => {
+    const dir = freshDir();
+    const failed = cutOff(AFTER_CANDIDATES, 5);
+    await runIndex(deps(dir, failed.extra));
+    assert.equal(transactionsOf(failed.requests, W1), 2, 'W1 read in full takes 2 pages');
+    const progress = readJson(dir, 'progress.json');
+    const others = Object.keys(progress.cursors).filter((a) => !CANDIDATES.includes(a));
+    assert.equal(others.length, 2);
+
+    const later = NOW + 10 * 60_000;
+    const requests: string[] = [];
+    const lines: string[] = [];
+    const result = await runIndex(deps(dir, { explorer: fakeExplorer({ requests, extraItems: remarks }), now: () => later, log: (m) => lines.push(m) }));
+    assert.deepEqual(result, { ok: true, changed: true });
+    assert.equal(transactionsOf(requests, W1), 1, 'W1 is read only up to its cursor');
+    for (const a of others) assert.ok(!asked(requests, a), `${a} is reused with no request`);
+    assert.ok(lines.some((l) => l.includes('progress.json')), 'the run says it carries on from progress.json');
+
+    // The kept reads are now in cursors.json and transfers.json, and progress.json is gone.
+    assert.ok(!existsSync(join(dir, 'progress.json')));
+    const cursors = readJson(dir, 'cursors.json');
+    const transfers = readJson(dir, 'transfers.json');
+    for (const a of others) assert.deepEqual(cursors[a], progress.cursors[a], a);
+    assert.equal(cursors[W1].fetchedAt, later);
+    for (const [id, t] of Object.entries(progress.transfers)) assert.deepEqual(transfers[id], t, id);
+
+    // And the result is what a run that read everything at once gives.
+    const whole = freshDir();
+    await runIndex(deps(whole, { explorer: fakeExplorer({ extraItems: remarks }), now: () => later }));
+    for (const file of ['flags.json', 'groups.json', 'cursors.json', 'transfers.json', 'holders.json']) {
+      if (file === 'cursors.json') {
+        // The reused counterparties keep the time they were read.
+        const wholeCursors = readJson(whole, file);
+        for (const a of others) wholeCursors[a] = progress.cursors[a];
+        assert.deepEqual(cursors, wholeCursors);
+      } else assert.equal(readFileSync(join(dir, file), 'utf8'), readFileSync(join(whole, file), 'utf8'), file);
+    }
+  });
+
+  it('two failed runs in a row add up, and for each address the newer read wins', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir, cutOff(AFTER_CANDIDATES, 5).extra));
+    const first = readJson(dir, 'progress.json');
+    const later = NOW + 10 * 60_000;
+    // The second run reads two candidates (transfers and channels each), then passes its deadline.
+    const second = cutOff('explorer: reading', 4, later);
+    assert.deepEqual(await runIndex(deps(dir, second.extra)), { ok: false, changed: false });
+    const merged = readJson(dir, 'progress.json');
+    assert.deepEqual(Object.keys(merged.cursors).sort(), Object.keys(first.cursors).sort());
+    const renewed = Object.keys(merged.cursors).filter((a) => merged.cursors[a].fetchedAt === later);
+    assert.equal(renewed.length, 2);
+    for (const a of renewed) assert.ok(CANDIDATES.includes(a));
+    for (const a of Object.keys(first.cursors)) if (!renewed.includes(a)) assert.deepEqual(merged.cursors[a], first.cursors[a], a);
+    assert.deepEqual(merged.transfers, first.transfers);
+  });
+
+  it('ignores a progress.json it cannot read, with a log line, and removes it on success', async () => {
+    const dir = freshDir();
+    writeFileSync(join(dir, 'progress.json'), '{not json');
+    const lines: string[] = [];
+    const result = await runIndex(deps(dir, { log: (m) => lines.push(m) }));
+    assert.equal(result.ok, true);
+    assert.ok(lines.some((l) => l.includes('progress.json') && l.includes('ignored')), lines.join('\n'));
+    assert.ok(!existsSync(join(dir, 'progress.json')));
+  });
+
+  it('leaves progress.json as it is when the run fails before it reads the explorer', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir, cutOff(AFTER_CANDIDATES, 5).extra));
+    const before = readFileSync(join(dir, 'progress.json'), 'utf8');
+    const result = await runIndex(deps(dir, { connect: fakeConnect({ fail: true }), now: () => NOW + HOUR }));
+    assert.equal(result.ok, false);
+    assert.equal(readFileSync(join(dir, 'progress.json'), 'utf8'), before);
+  });
+
+  it('is never published by the site', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir, cutOff(AFTER_CANDIDATES, 5).extra));
+    assert.ok(existsSync(join(dir, 'progress.json')));
+    const out = freshDir();
+    buildSite(dir, out, rules);
+    const published = [...snapshotFiles(out).keys()];
+    assert.ok(published.length > 0);
+    assert.ok(!published.some((p) => p.includes('progress')), published.join(', '));
+  });
+
+  it('stops the run when 3 explorer reads in a row fail, and keeps the reads completed before', async () => {
+    const dir = freshDir();
+    const requests: string[] = [];
+    const lines: string[] = [];
+    let down: number | undefined;
+    const explorer = fakeExplorer({ requests, fail: () => down !== undefined });
+    const log = (m: string): void => {
+      lines.push(m);
+      if (down === undefined && m.includes(AFTER_CANDIDATES)) down = requests.length;
+    };
+    const result = await runIndex(deps(dir, { explorer, log }));
+    assert.deepEqual(result, { ok: false, changed: false });
+    assert.ok(lines.includes(DOWN_LINE), lines.join('\n'));
+    assert.equal(requests.length - down!, 3, 'no read is tried after the third failure');
+    const progress = readJson(dir, 'progress.json');
+    assert.deepEqual(Object.keys(progress.cursors).sort(), [...CANDIDATES].sort());
+    assert.deepEqual([...snapshotFiles(dir).keys()].sort(), ['meta.json', 'progress.json']);
+  });
+});
+
+describe('WalletFetcher: the explorer-down breaker', () => {
+  const A = encodeAddress(new Uint8Array(32).fill(41), 42);
+  const B = encodeAddress(new Uint8Array(32).fill(42), 42);
+  const C = encodeAddress(new Uint8Array(32).fill(43), 42);
+  const D = encodeAddress(new Uint8Array(32).fill(44), 42);
+  const E = encodeAddress(new Uint8Array(32).fill(45), 42);
+  const bad = [A, B, D, E];
+  const explorer = (): ExplorerClient => fakeExplorer({ fail: (path) => bad.some((a) => path.includes(a)) });
+  const empty = { cursors: new Map(), transfers: new Map() };
+
+  it('lets 2 failed reads then one that succeeds pass, and counts again from there', async () => {
+    const fetcher = new WalletFetcher(explorer(), empty, quiet, () => {}, NOW);
+    assert.equal((await fetcher.transfers(A)).ok, false);
+    assert.equal((await fetcher.channels(B)).ok, false);
+    assert.equal((await fetcher.transfers(C)).ok, true);
+    assert.equal((await fetcher.transfers(D)).ok, false);
+    assert.equal((await fetcher.channels(D)).ok, false);
+    await assert.rejects(fetcher.transfers(E), ExplorerDownError);
+  });
+
+  it('takes the number of failures as an option', async () => {
+    const lines: string[] = [];
+    const fetcher = new WalletFetcher(explorer(), empty, (m) => lines.push(m), () => {}, NOW, DEFAULT_REFRESH, Number.POSITIVE_INFINITY, 2);
+    assert.equal((await fetcher.transfers(A)).ok, false);
+    await assert.rejects(fetcher.channels(A), ExplorerDownError);
+    assert.ok(lines.includes('explorer: 2 reads in a row failed, so the run stops here; completed reads are kept for the next run'));
   });
 });

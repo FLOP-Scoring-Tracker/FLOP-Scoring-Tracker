@@ -13,6 +13,17 @@ export class DeadlineError extends Error {
   }
 }
 
+/**
+ * Thrown when the explorer failed `explorerDownAfter` reads in a row: it is down, so the run stops at once rather than
+ * marking wallet after wallet stale. Like `DeadlineError`, it is never caught as a failure of one wallet.
+ */
+export class ExplorerDownError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ExplorerDownError';
+  }
+}
+
 const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** Each transfer once, by id; the first copy wins. */
@@ -58,6 +69,9 @@ interface Read<T> extends Listing<T> {
  * to the time it was read, so it can only lack newer transfers, never hold wrong ones. It is read again when it is
  * older than `refresh.maxAgeMs`, for up to `refresh.perRun` addresses a run. A counterparty read for the first time
  * is first sized, and is not read if it is too large (see `oversized`).
+ *
+ * A failed read is one wallet's failure, until `explorerDownAfter` reads (transfers or channels) fail in a row: then the
+ * explorer is taken to be down and `ExplorerDownError` is thrown. A read the explorer answers starts the count again.
  */
 export class WalletFetcher {
   readonly #explorer: ExplorerClient;
@@ -70,6 +84,8 @@ export class WalletFetcher {
   /** `rules.hubs.maxTransactions`: a counterparty with more is not read (see `oversized`). */
   readonly #maxTransactions: number;
   #agedRefreshes = 0;
+  readonly #explorerDownAfter: number;
+  #failuresInARow = 0;
   readonly #oversized = new Set<Address>();
   readonly #transfers = new Map<Address, Read<Transfer>>();
   readonly #channels = new Map<Address, Listing<Channel>>();
@@ -82,8 +98,10 @@ export class WalletFetcher {
     now: number,
     refresh: RefreshPolicy = DEFAULT_REFRESH,
     maxTransactions = Number.POSITIVE_INFINITY,
+    explorerDownAfter = 3,
   ) {
     this.#maxTransactions = maxTransactions;
+    this.#explorerDownAfter = explorerDownAfter;
     this.#explorer = explorer;
     this.#cursors = previous.cursors;
     this.#known = previous.transfers;
@@ -91,6 +109,15 @@ export class WalletFetcher {
     this.#checkDeadline = checkDeadline;
     this.#now = now;
     this.#refresh = refresh;
+  }
+
+  /** Count a failed read; throw `ExplorerDownError` once `explorerDownAfter` have failed in a row. */
+  #failed(): void {
+    this.#failuresInARow += 1;
+    if (this.#failuresInARow < this.#explorerDownAfter) return;
+    const message = `explorer: ${this.#failuresInARow} reads in a row failed, so the run stops here; completed reads are kept for the next run`;
+    this.#log(message);
+    throw new ExplorerDownError(message);
   }
 
   /** The transfers the previous run knew for `address`, or undefined if any of them is missing (then fetch it all again). */
@@ -132,6 +159,7 @@ export class WalletFetcher {
       if (mode !== 'candidate' && cached === undefined && (await this.#transactionCount(address)) > this.#maxTransactions) {
         this.#log(`explorer: ${address} has more than ${this.#maxTransactions} transactions, so it is not read and counts as a hub`);
         this.#oversized.add(address);
+        this.#failuresInARow = 0;
         listing = { ok: true, items: [], fetched: false };
         this.#transfers.set(address, listing);
         return listing;
@@ -139,9 +167,11 @@ export class WalletFetcher {
       const ids = cached === undefined ? undefined : new Set(cached.map((t) => t.id));
       const fresh = await fetchTransfers(this.#explorer, address, ids, { log: this.#log, beforePage: this.#checkDeadline });
       listing = { ok: true, items: uniqueById([...fresh, ...(cached ?? [])]), fetched: true };
+      this.#failuresInARow = 0;
     } catch (error) {
       if (error instanceof DeadlineError) throw error;
       this.#log(`explorer: transfers of ${address} failed, keeping what was known: ${reason(error)}`);
+      this.#failed();
       listing = { ok: false, items: cached ?? [], fetched: true };
     }
     this.#transfers.set(address, listing);
@@ -175,9 +205,11 @@ export class WalletFetcher {
       const own = all.filter((c) => c.agent === address);
       for (const c of all) if (c.agent !== address) this.#log(`explorer: dropped channel ${c.id} listed under ${address}: its agent is ${c.agent}`);
       listing = { ok: true, items: own };
+      this.#failuresInARow = 0;
     } catch (error) {
       if (error instanceof DeadlineError) throw error;
       this.#log(`explorer: channels of ${address} failed: ${reason(error)}`);
+      this.#failed();
       listing = { ok: false, items: [] };
     }
     this.#channels.set(address, listing);

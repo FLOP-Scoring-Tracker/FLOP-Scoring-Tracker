@@ -31,7 +31,9 @@ minutes past the hour). It also runs on request, and when a file under `decision
 
 The indexer gives a run 28 minutes. If it cannot finish, because the chain or the explorer did not answer in time,
 it keeps the data from the last good run and writes only the time of the attempt, so a flag is never raised or
-cleared on partial data. The site is still built and published from the last good data, and each page shows an
+cleared on partial data. The one thing it also keeps is the explorer reads it completed, in `data/progress.json`;
+the next run carries on from them instead of reading everything again, and a successful run removes the file. A run
+also stops early when the explorer fails 3 reads in a row. The site is still built and published from the last good data, and each page shows an
 out-of-date banner once the last successful update is more than 2 hours old. A failed run is committed as
 `data: index run failed, data is from block <n>`.
 
