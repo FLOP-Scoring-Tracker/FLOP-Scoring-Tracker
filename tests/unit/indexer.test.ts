@@ -14,7 +14,7 @@ import { movedVouchersTo } from '../../src/indexer/wallets.ts';
 import { buildSite } from '../../src/site/build.ts';
 import { readState, writeAttempt } from '../../src/state/store.ts';
 import type { Address, AppealDecision, Channel, Rules, Transfer } from '../../src/types.ts';
-import { parseFlop } from '../../src/units.ts';
+import { flopText, parseFlop } from '../../src/units.ts';
 import { AGENTS, CARRY_AT_ACTIVATION, FAUCET, HONEST, SPONSOR, fixtureWorld, rules as loadTestRules } from '../helpers/world.ts';
 
 /** Noon on 1 Dec: 29 h after activation, so the estimate is 36.1 FLOP. */
@@ -638,20 +638,83 @@ describe('runIndex: drain checks', () => {
     }
   });
 
-  it('fails the run when the explorer cannot say whether a drained agent moved its vouchers', async () => {
+  /** A first run, then a run in which `drained` falls to 5 FLOP and the explorer cannot say whether it moved them. */
+  async function pendingDrain(drained: Address): Promise<{ dir: string; since: number; reads: number; ok: boolean }> {
     const dir = freshDir();
     await runIndex(deps(dir));
-    const before = snapshotFiles(dir);
-    const drained = AGENTS[1]!.address;
+    const since = readJson(dir, 'flags.json')[drained].since;
     const holders = defaultHolders();
     holders.set(drained, flop('5'));
     let reads = 0;
     const explorer = fakeExplorer({ fail: (path) => path.startsWith(`/accounts/${drained}/transactions`) && ++reads > 1 });
     const result = await runIndex(deps(dir, { connect: fakeConnect({ holders }), explorer, now: () => NOW + HOUR }));
-    assert.deepEqual(result, { ok: false, changed: false });
+    return { dir, since, reads, ok: result.ok };
+  }
+
+  it('keeps a drain the explorer cannot check as pending, records no takedown yet, and still succeeds', async () => {
+    const drained = AGENTS[1]!.address;
+    const { dir, since, reads, ok } = await pendingDrain(drained);
+    assert.equal(ok, true);
     assert.ok(reads > 1, 'the drain check asked the explorer');
-    for (const [path, text] of before) if (path !== 'meta.json') assert.equal(snapshotFiles(dir).get(path), text, path);
-    assert.equal(readJson(dir, 'meta.json').lastAttempt, NOW + HOUR);
+    assert.ok(!readJson(dir, 'takedowns.json').some((t: { subject: string }) => t.subject === drained), 'no takedown until the check answers');
+    assert.equal(readJson(dir, 'meta.json').counters.dealtWithAgents.value, 0);
+    assert.deepEqual(readJson(dir, 'meta.json').pendingDrainChecks, [
+      {
+        address: drained,
+        previousVouchers: flop(AGENTS[1]!.vouchers).toString(),
+        firstSeen: NOW + HOUR,
+        checkFrom: NOW,
+        flaggedSince: since,
+        detail: `Vouchers fell from ${flopText(flop(AGENTS[1]!.vouchers))} to 5.0`,
+      },
+    ]);
+  });
+
+  it('records the pending drain on the next run once the explorer answers, dated when it was first seen', async () => {
+    const drained = AGENTS[1]!.address;
+    const { dir, since } = await pendingDrain(drained);
+    const holders = defaultHolders();
+    holders.set(drained, flop('5'));
+    const result = await runIndex(deps(dir, { connect: fakeConnect({ holders }), now: () => NOW + 2 * HOUR }));
+    assert.equal(result.ok, true);
+    const takedown = readJson(dir, 'takedowns.json').find((t: { subject: string; signal: string }) => t.subject === drained && t.signal === 'vouchers-drained');
+    assert.deepEqual(takedown, {
+      subject: drained,
+      kind: 'agent',
+      signal: 'vouchers-drained',
+      flaggedSince: since,
+      actedAt: NOW + HOUR,
+      detail: `Vouchers fell from ${flopText(flop(AGENTS[1]!.vouchers))} to 5.0`,
+    });
+    assert.equal(readJson(dir, 'meta.json').pendingDrainChecks, undefined);
+    assert.equal(readJson(dir, 'meta.json').counters.dealtWithAgents.value, 1);
+  });
+
+  it('drops a pending drain with a note when the explorer then shows the agent moved its vouchers itself', async () => {
+    const drained = AGENTS[1]!.address;
+    const { dir } = await pendingDrain(drained);
+    const holders = defaultHolders();
+    holders.set(drained, flop('5'));
+    const item = ledger(drained, NOW + HOUR - 600_000, ['0x01', { Id: MOVED_TO }, flop('2500').toString(), '0x02']);
+    const explorer = fakeExplorer({ extraItems: new Map([[drained, [item]]]) });
+    await runIndex(deps(dir, { connect: fakeConnect({ holders }), explorer, now: () => NOW + 2 * HOUR }));
+    assert.ok(!readJson(dir, 'takedowns.json').some((t: { subject: string }) => t.subject === drained));
+    assert.equal(readJson(dir, 'meta.json').pendingDrainChecks, undefined);
+    assert.deepEqual(readJson(dir, `wallets/${drained}.json`).notes, [`moved vouchers to ${MOVED_TO}`]);
+  });
+
+  it('keeps it pending while the explorer still cannot answer', async () => {
+    const drained = AGENTS[1]!.address;
+    const { dir } = await pendingDrain(drained);
+    const pending = readJson(dir, 'meta.json').pendingDrainChecks;
+    const holders = defaultHolders();
+    holders.set(drained, flop('5'));
+    let reads = 0;
+    const explorer = fakeExplorer({ fail: (path) => path.startsWith(`/accounts/${drained}/transactions`) && ++reads > 1 });
+    const result = await runIndex(deps(dir, { connect: fakeConnect({ holders }), explorer, now: () => NOW + 2 * HOUR }));
+    assert.equal(result.ok, true);
+    assert.deepEqual(readJson(dir, 'meta.json').pendingDrainChecks, pending);
+    assert.ok(!readJson(dir, 'takedowns.json').some((t: { subject: string }) => t.subject === drained));
   });
 
   it('counts a ledger.transfer inside a batch as a move, and one with no readable recipient too', async () => {

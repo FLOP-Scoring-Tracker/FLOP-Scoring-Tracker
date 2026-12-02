@@ -45,6 +45,24 @@ export interface SlashScan {
 }
 
 /**
+ * A flagged agent whose vouchers fell by the drain threshold, but for which the explorer could not say whether the
+ * agent moved them itself (ruling R32). It is checked again on each run, and becomes a `vouchers-drained` takedown,
+ * dated `firstSeen`, only once the explorer answers that it did not.
+ */
+export interface PendingDrainCheck {
+  address: Address;
+  /** Its vouchers before the fall (planck, decimal string). */
+  previousVouchers: string;
+  /** The run that first saw the fall: the takedown's `actedAt`. */
+  firstSeen: number;
+  /** Moves since this time count as the agent's own. */
+  checkFrom: number;
+  flaggedSince: number;
+  /** The takedown's detail, as worked out when the fall was seen. */
+  detail: string;
+}
+
+/**
  * `meta.json`. Times are epoch milliseconds. After a run that never succeeded it holds `lastAttempt` only, so every
  * other field is optional when read.
  */
@@ -57,6 +75,8 @@ export interface Meta {
   counters?: Counters;
   estimate?: EstimateInputs;
   slashScan?: SlashScan;
+  /** Drains waiting for the explorer to say whether the agent moved its vouchers itself. Left out when none. */
+  pendingDrainChecks?: PendingDrainCheck[];
 }
 
 /**

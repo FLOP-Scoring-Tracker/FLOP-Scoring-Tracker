@@ -28,7 +28,7 @@ import { fromPolkadot, type IndexerApi } from './indexer/chain.ts';
 import { counterValues, groupLoopsRecord, utcDate, walletRecord, withDayAgo } from './indexer/records.ts';
 import { firstBlockAtOrAfter, scanSlashes, slashEventsFrom } from './indexer/slashes.ts';
 import { DeadlineError, WalletFetcher, type RefreshPolicy, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
-import { filesToRemove, readState, stableJson, stateFiles, writeAttempt, writeState, type Hub, type Json, type State } from './state/store.ts';
+import { filesToRemove, readState, stableJson, stateFiles, writeAttempt, writeState, type Hub, type Json, type PendingDrainCheck, type State } from './state/store.ts';
 import type { Address, AppealDecision, Colour, Rules, Transfer } from './types.ts';
 
 export interface IndexerDeps {
@@ -334,16 +334,43 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     if (!list.includes(note)) notes.set(a, [...list, note]);
   };
   const takedowns: Takedown[] = [];
+  const movedNote = (to: Address | undefined): string => (to === undefined ? 'moved vouchers to an address the explorer does not show' : `moved vouchers to ${to}`);
+  // Ruling R32: vouchers the agent moved itself are not a takedown. A drain the explorer cannot check is kept in
+  // meta.pendingDrainChecks and checked again on the next run; it is never lost or guessed, and one address the
+  // explorer fails for does not fail the run.
+  const pendingDrainChecks: PendingDrainCheck[] = [];
+  const pendingBefore = prev.meta?.pendingDrainChecks ?? [];
+  const waiting = new Set(pendingBefore.map((p) => p.address));
+  for (const item of pendingBefore) {
+    if (known.has(`vouchers-drained\u0000${item.address}`)) continue;
+    let moved: { to: Address | undefined } | undefined;
+    try {
+      moved = await movedVouchersTo(explorer, item.address, item.checkFrom);
+    } catch (error) {
+      log(`takedowns: still cannot check whether ${item.address} moved its vouchers itself, so it waits for the next run: ${reason(error)}`);
+      pendingDrainChecks.push(item);
+      continue;
+    }
+    if (moved !== undefined) addNote(item.address, movedNote(moved.to));
+    else takedowns.push({ subject: item.address, kind: 'agent', signal: 'vouchers-drained', flaggedSince: item.flaggedSince, actedAt: item.firstSeen, detail: item.detail });
+  }
   for (const takedown of detected) {
     if (!known.has(`${takedown.signal}\u0000${takedown.subject}`)) {
       if (takedown.signal === 'vouchers-drained') {
         const before = prev.flags.get(takedown.subject);
-        if (before === undefined || !isFlag(before.colour)) continue;
-        // Ruling R32: vouchers the agent moved itself are not a takedown. If the explorer cannot say, the run fails,
-        // so the next run sees the same fall and checks again; a drain is never lost or guessed.
-        const moved = await movedVouchersTo(explorer, takedown.subject, prev.meta?.lastSuccess ?? now - FIRST_SCAN_MS);
+        if (before === undefined || !isFlag(before.colour) || waiting.has(takedown.subject)) continue;
+        const checkFrom = prev.meta?.lastSuccess ?? now - FIRST_SCAN_MS;
+        let moved: { to: Address | undefined } | undefined;
+        try {
+          moved = await movedVouchersTo(explorer, takedown.subject, checkFrom);
+        } catch (error) {
+          log(`takedowns: cannot check whether ${takedown.subject} moved its vouchers itself, so it waits for the next run: ${reason(error)}`);
+          const previousVouchers = (prev.holders.find((h) => h.address === takedown.subject)?.vouchers ?? 0n).toString();
+          pendingDrainChecks.push({ address: takedown.subject, previousVouchers, firstSeen: now, checkFrom, flaggedSince: takedown.flaggedSince, detail: takedown.detail });
+          continue;
+        }
         if (moved !== undefined) {
-          addNote(takedown.subject, moved.to === undefined ? 'moved vouchers to an address the explorer does not show' : `moved vouchers to ${moved.to}`);
+          addNote(takedown.subject, movedNote(moved.to));
           continue;
         }
       }
@@ -354,6 +381,8 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     }
     takedowns.push(takedown);
   }
+  // Oldest action first, as detectTakedowns orders them: a drain checked late is dated when it was first seen.
+  takedowns.sort((x, y) => x.actedAt - y.actedAt || (x.subject < y.subject ? -1 : x.subject > y.subject ? 1 : 0) || (x.signal < y.signal ? -1 : x.signal > y.signal ? 1 : 0));
 
   // Wallet records: every wallet coloured grey, amber or red, every linked wallet, and any with a note. A wallet with
   // a note that this run did not analyse keeps its previous file.
@@ -438,6 +467,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
         ruleVersion: rules.version,
       },
       ...(scanned === undefined ? (prev.meta?.slashScan === undefined ? {} : { slashScan: prev.meta.slashScan }) : { slashScan: scanned }),
+      ...(pendingDrainChecks.length === 0 ? {} : { pendingDrainChecks }),
     },
     holders,
     flags,
