@@ -1,0 +1,62 @@
+name: Appeal a flag
+description: Ask for the flag on a wallet to be reviewed.
+title: "Appeal: "
+labels:
+  - appeal
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public, and so is everything you write in it. Name the wallet by its address only.
+
+        ## 1. Sign this message with the wallet's key
+
+        Sign exactly this text, with the two placeholders replaced by your wallet address and your GitHub username (the account that opens this issue). Add and change nothing else:
+
+        ```
+        flop-scoring-tracker.github.io appeal|0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800|<your wallet address>|<your GitHub username>
+        ```
+
+        In polkadot.js apps you can do this under Developer, then Sign and verify. sr25519, ed25519 and ecdsa keys all work. A signature that wraps the message in `<Bytes>` and `</Bytes>`, as the polkadot.js browser extension does, is accepted too.
+
+        **Never paste a seed phrase or a private key anywhere in this issue.** The signature over the message above is all that is needed. Nobody from this project will ask for anything else.
+
+        ## 2. Say why the flag is wrong
+
+        Evidence that helps (the reviewers may ask for more):
+
+        - where the unexplained FLOP came from;
+        - proof a linked miner is independently run (for example its operator's public statement, or channels from many unrelated agents);
+        - why a transfer from a miner was not a return of payment.
+
+        A bot checks the signature when you open the issue and each time you edit it, and labels the issue `verified` or `unverified`. It does not decide the appeal: a reviewer does, and records the decision in the repository.
+  - type: input
+    id: address
+    attributes:
+      label: Wallet address
+      description: The flagged wallet, in the 5... form.
+      placeholder: "5..."
+    validations:
+      required: true
+  - type: textarea
+    id: signature
+    attributes:
+      label: Signature
+      description: The signature over the message above, as 0x followed by hex digits.
+      placeholder: "0x..."
+    validations:
+      required: true
+  - type: textarea
+    id: explanation
+    attributes:
+      label: Explanation
+      description: Why the flag is wrong, in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence links
+      description: Links to the evidence, such as explorer pages, public statements or channels. One per line.
+    validations:
+      required: false

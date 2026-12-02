@@ -17,6 +17,7 @@ import { fundingFor, paidMinersFrom, type Funding } from './analysis/funding.ts'
 import { buildGroups, type Group } from './analysis/groups.ts';
 import { findLoops, type Loop } from './analysis/loops.ts';
 import { detectTakedowns, loadManualTakedowns, type Takedown } from './analysis/takedowns.ts';
+import { loadAppealDecisions } from './appeals/decisions.ts';
 import { carryAtActivation } from './chain/carry.ts';
 import { assertGenesis, connect } from './chain/connect.ts';
 import { fetchHolders } from './chain/holders.ts';
@@ -41,6 +42,7 @@ export interface IndexerDeps {
   deadlineMs?: number;
   /** The takedowns FLOP announced off chain (default decisions/takedowns.yaml). */
   manualTakedownsPath?: string;
+  /** The recorded appeal decisions (the CLI passes `loadAppealDecisions` of decisions/appeals.yaml). */
   appeals?: AppealDecision[];
   /** When a counterparty's known transfers are read again (default: after 24 h, at most 150 a run). */
   refresh?: RefreshPolicy;
@@ -443,6 +445,9 @@ async function main(): Promise<void> {
   // The explorer answers 429 (Retry-After 10) after about two dozen quick requests, and 503 now and then.
   const explorer = new ExplorerClient(rules.explorer, { minGapMs: 450, retries: 6 });
   const log = (message: string): void => console.error(`${new Date().toISOString()} ${message}`);
+  // An entry of decisions/appeals.yaml that is not valid is skipped and reported, never a failed run.
+  const appeals = loadAppealDecisions();
+  for (const error of appeals.errors) log(`appeals: ${error}`);
   const started = Date.now();
   const result = await runIndex({
     connect: async (url, timeoutMs) => fromPolkadot(await connect(url, timeoutMs), log),
@@ -450,6 +455,7 @@ async function main(): Promise<void> {
     now: Date.now,
     rules,
     dir: values.dir ?? 'data',
+    appeals: appeals.entries,
     ...(deadlineMinutes === undefined ? {} : { deadlineMs: deadlineMinutes * MINUTE }),
     log,
   });

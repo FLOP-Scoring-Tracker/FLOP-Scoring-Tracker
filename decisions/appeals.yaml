@@ -1,0 +1,21 @@
+# Decisions on appeals. One entry per appeal issue; the indexer reads this file at each run, and the scheduled update
+# comments on the issue and closes it. An entry that is missing a field or has a wrong one is skipped, and the run says
+# which and why. Add an entry only after the decision is made.
+#
+#   issue:     the number of the appeal issue
+#   address:   the wallet the appeal is about ("5..." form), as signed in the issue
+#   outcome:   "upheld" clears the flag, shown as "cleared on appeal" (new evidence after the decision can raise it
+#              again); "rejected" is recorded and changes nothing
+#   reason:    one plain sentence, shown publicly in the comment and on the wallet's page
+#   decidedBy: who decided, as free text: more reviewers can be added without any change to the code
+#   decidedAt: when, in UTC, for example "2026-12-05T10:00:00Z"
+#
+# Example:
+#
+# - issue: 12
+#   address: "<wallet address>"
+#   outcome: upheld
+#   reason: "The extra FLOP came from the wallet's own faucet grants."
+#   decidedBy: "reviewer-handle"
+#   decidedAt: "2026-12-05T10:00:00Z"
+[]
