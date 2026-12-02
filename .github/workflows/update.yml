@@ -1,0 +1,151 @@
+name: Update
+
+# Every 30 minutes, on request, and when a decision or the rules change, this
+#   1. reads the chain and the explorer into data/ (`npm run index`),
+#   2. commits changed data to main as the Actions bot,
+#   3. builds the site from whatever data/ holds and publishes it to GitHub Pages, and
+#   4. posts the public comment for any appeal decision that has none yet, and closes its issue.
+#
+# The site is built and published even when step 1 failed, so the page can show its "out of date" banner instead of
+# going stale without a word. A failed index run writes only the time of the attempt; it never changes a flag.
+#
+# Nothing here loops. Every push is made with the workflow's own GITHUB_TOKEN, and GitHub does not start a workflow
+# run for a push made with that token. This workflow uses no personal access token or secret, and the
+# bot only ever commits files under data/ (scripts/commit-data.sh refuses any other path).
+#
+# No text from an issue, a pull request or a file is ever put into a `run:` script through a workflow expression. The
+# only expressions are the token, step and job outcomes, and the deployment's page URL. The shell steps get the
+# token and the index outcome through environment variables, and everything else they need from data/ files they read
+# themselves. Issue numbers for the appeal comments come from decisions/appeals.yaml, validated as whole numbers.
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'decisions/**'
+      - 'config/**'
+
+# One run at a time, in order. A run that starts while another is running waits for it (GitHub keeps only the newest
+# waiting run), and a run that is running is never cancelled half-way through writing data/.
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+# Nothing by default; each job below asks for what it needs.
+permissions: {}
+
+env:
+  GIT_AUTHOR_NAME: github-actions[bot]
+  GIT_AUTHOR_EMAIL: 41898333+github-actions[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: github-actions[bot]
+  GIT_COMMITTER_EMAIL: 41898333+github-actions[bot]@users.noreply.github.com
+
+jobs:
+  index:
+    # The code that runs, and the branch that is pushed to, are always main's.
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    outputs:
+      # "success" only when the index step finished its run; the appeal comments wait for that.
+      indexed: ${{ steps.index.outcome }}
+      # "success" only when the site was built and uploaded; the deploy job waits for that.
+      site: ${{ steps.upload.outcome }}
+    steps:
+      # The latest main, not the commit that queued this run: runs wait for each other, and an earlier run may
+      # have pushed data since.
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # The indexer keeps its own 28-minute deadline and, when it fails or runs out of time, writes only the time of
+      # the attempt. The step may fail without failing the job: the site still has to be published.
+      - name: Read the chain into data/
+        id: index
+        continue-on-error: true
+        timeout-minutes: 30
+        run: npm run index
+      - name: Commit the data
+        id: commit
+        if: ${{ !cancelled() }}
+        env:
+          INDEX_OUTCOME: ${{ steps.index.outcome }}
+        run: |
+          set -euo pipefail
+          # The block the data is from, read from the file by node and passed to the script as an argument.
+          block="$(node -p "try { String(JSON.parse(process.getBuiltinModule('node:fs').readFileSync('data/meta.json', 'utf8')).block ?? '') } catch { '' }")"
+          if [ "$INDEX_OUTCOME" = success ] && [ -n "$block" ]; then
+            message="data: block $block"
+          elif [ -n "$block" ]; then
+            message="data: index run failed, data is from block $block"
+          else
+            message="data: index run failed"
+          fi
+          bash scripts/commit-data.sh "$message" data/
+      - name: Build the site
+        id: build
+        if: ${{ !cancelled() }}
+        run: npm run build-site
+      - name: Upload the site
+        id: upload
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: index
+    if: ${{ !cancelled() && needs.index.outputs.site == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  # The comments say the decision is shown on the wallet's page, so they wait for an index run that applied it and a
+  # site that was published.
+  appeals:
+    needs: [index, deploy]
+    if: ${{ !cancelled() && needs.index.outputs.indexed == 'success' && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      # main, with the data the index job just pushed.
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Does nothing when every decision has its comment. It records each issue as soon as it is finished, and it
+      # fails when one could not be, so that shows as a failed run.
+      - name: Post the comments for new appeal decisions
+        id: post
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node src/appeals/post-pending.ts
+      # Even after a failed post, the issues that did finish are recorded, so they are not commented on twice.
+      - name: Record the posted comments
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/commit-data.sh "data: record posted appeal comments" data/appeals-posted.json

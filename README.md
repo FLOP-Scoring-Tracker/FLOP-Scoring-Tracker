@@ -11,9 +11,37 @@ vouchers it can hold. This site estimates that bound from FLOP's published fauce
 - documents miner-agent wash loops, where a miner sends its earnings straight back to the agent that paid it;
 - names accounts by address only, and treats every address by the same rules.
 
-The site is at https://flop-scoring-tracker.github.io/.
+The site is at https://flop-scoring-tracker.github.io/. Independent community project, not affiliated with or
+endorsed by FLOP.
 
 The design is in [docs/design.md](docs/design.md).
+
+## How the site updates
+
+A GitHub Actions workflow, [`update.yml`](.github/workflows/update.yml), runs every 30 minutes (at 7 and 37
+minutes past the hour). It also runs on request, and when a file under `decisions/` or `config/` changes on
+`main`. Runs queue one at a time, and a run that is already running is never cancelled. Each run:
+
+1. Reads the chain and the public explorer and writes the results to the [`data/`](data) folder.
+2. Commits any change in `data/` to `main` as `github-actions[bot]`, with a message such as `data: block 448901`. The
+   commit history of `data/` is the record of every update: `git log -- data/`.
+3. Builds the site from `data/` and publishes it to GitHub Pages.
+4. Posts the public comment for any appeal decision that has none yet, and closes the issue. The comment is posted
+   after the site that shows the decision has been published.
+
+The indexer gives a run 28 minutes. If it cannot finish, because the chain or the explorer did not answer in time,
+it keeps the data from the last good run and writes only the time of the attempt, so a flag is never raised or
+cleared on partial data. The site is still built and published from the last good data, and each page shows an
+out-of-date banner once the last successful update is more than 2 hours old. A failed run is committed as
+`data: index run failed, data is from block <n>`.
+
+The workflow never loops. Its commits are made with the workflow's own token, and GitHub does not start a workflow
+run for a push made with that token. It uses no personal access token or secret, and it commits only files under
+`data/`. No text from an issue or a file is ever placed in one of its shell commands.
+
+**Scheduled workflows and inactivity.** PLACEHOLDER, to be completed after checking GitHub's current documentation:
+whether GitHub disables scheduled workflows in a public repository after 60 days without repository activity, and
+whether the bot's data commits count as activity.
 
 ## How appeals work
 
