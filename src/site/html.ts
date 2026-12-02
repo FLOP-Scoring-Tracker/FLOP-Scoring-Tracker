@@ -14,6 +14,9 @@ export const EXPLORER = 'https://testnet.flopscan.io';
 export const RULES_URL = 'https://flop.finance/testnet/';
 export const REPOSITORY = 'https://github.com/FLOP-Scoring-Tracker/FLOP-Scoring-Tracker';
 
+/** The stale banner when no run has succeeded yet: the same text as `staleMessage` in site-assets/app.js. */
+export const NO_UPDATE_YET = 'Data may be out of date: there has been no successful update yet.';
+
 export const INDEPENDENT = 'Independent community project, not affiliated with or endorsed by FLOP.';
 
 /** The fixed wording of each flag. */
@@ -132,7 +135,7 @@ export function page(p: PageInput): string {
   </div>
 </header>
 <div class="wrap">
-  <div id="stale-banner" class="stale" role="status" hidden></div>
+  ${p.lastSuccess === undefined ? `<div id="stale-banner" class="stale" role="status">${esc(NO_UPDATE_YET)}</div>` : '<div id="stale-banner" class="stale" role="status" hidden></div>'}
 </div>
 <main class="wrap">
 ${p.body}

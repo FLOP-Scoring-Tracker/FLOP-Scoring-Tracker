@@ -4,7 +4,7 @@
  *
  *   npm run build-site [-- --data <dir> --out <dir>]
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -47,8 +47,12 @@ const SAFE_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{1,64}$/;
 const SAFE_GROUP = /^[A-Za-z0-9_-]{1,64}$/;
 /** Words no page may use, whatever the data says. */
 const BANNED = /cheat|fraud|scam/i;
-/** Addresses and hashes, which are not words: a base58 address may spell one of the words above by chance. */
-const NOT_WORDS = /[1-9A-HJ-NP-Za-km-z]{40,}|0x[0-9a-fA-F]+/g;
+/**
+ * Addresses and hashes, which are not words: anyone can grind an address that spells one of the words above, and a
+ * flagged party must not be able to stop the site that way. Whole addresses (40 or more base58 characters), addresses
+ * shortened to a prefix and "…" (an address starts with a digit, a word never does), and 0x-hex.
+ */
+const NOT_WORDS = /[1-9A-HJ-NP-Za-km-z]{40,}|[1-9][1-9A-HJ-NP-Za-km-z]{3,}…|0x[0-9a-fA-F]+/g;
 /** The data files the browser reads: the leaderboard, the lookup and the estimate. */
 const BROWSER_DATA = ['meta.json', 'holders.json', 'flags.json', 'groups.json'];
 const FONTS: [pkg: string, files: string[]][] = [
@@ -82,52 +86,47 @@ function siteData(dataDir: string, rules: Rules): SiteData {
   };
 }
 
-function write(outDir: string, path: string, text: string): void {
-  const full = join(outDir, path);
-  mkdirSync(dirname(full), { recursive: true });
-  writeFileSync(full, text);
-}
-
-function textFiles(dir: string): string[] {
-  return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((e) => e.isFile() && !e.name.endsWith('.woff2'))
-    .map((e) => join(e.parentPath, e.name));
-}
-
 /**
- * Build the site from `dataDir` into `outDir`, replacing whatever `outDir` held. Throws, and leaves no site, if any
- * file would show a banned word (a takedown's detail is the only text that does not come from this code or the
- * rules, and an owner can fix it in decisions/takedowns.yaml).
+ * Build the site from `dataDir` into `outDir`, replacing whatever `outDir` held. Every file is made in memory first and
+ * checked: if any would show a banned word (outside addresses and hashes), it throws and leaves `outDir` as it was, so
+ * the last good site stays up. A takedown's detail is the only text that does not come from this code, the rules or
+ * the analysis, and an owner can fix it in decisions/takedowns.yaml.
  */
 export function buildSite(dataDir = 'data', outDir = '_site', rules: Rules): void {
   const data = siteData(dataDir, rules);
-  rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(outDir, { recursive: true });
+  const text = new Map<string, string>();
+  const binary = new Map<string, string>();
 
-  write(outDir, 'index.html', homePage(data));
-  write(outDir, 'takedowns.html', takedownsPage(data));
-  write(outDir, 'method.html', methodPage(data));
-  write(outDir, 'lookup.html', lookupPage(data));
-  for (const address of data.walletPages) write(outDir, `wallet/${address}.html`, walletPage(data, address));
-  for (const group of data.groups) if (SAFE_GROUP.test(group.id)) write(outDir, `group/${group.id}.html`, groupPage(data, group));
-
-  for (const asset of ['app.js', 'style.css']) copyFileSync(join(ASSETS, asset), join(outDir, asset));
-  mkdirSync(join(outDir, 'fonts'), { recursive: true });
+  text.set('index.html', homePage(data));
+  text.set('takedowns.html', takedownsPage(data));
+  text.set('method.html', methodPage(data));
+  text.set('lookup.html', lookupPage(data));
+  for (const address of data.walletPages) text.set(`wallet/${address}.html`, walletPage(data, address));
+  for (const group of data.groups) if (SAFE_GROUP.test(group.id)) text.set(`group/${group.id}.html`, groupPage(data, group));
+  for (const asset of ['app.js', 'style.css']) text.set(asset, readFileSync(join(ASSETS, asset), 'utf8'));
   for (const [pkg, files] of FONTS) {
-    for (const file of files) copyFileSync(require.resolve(`${pkg}/files/${file}`), join(outDir, 'fonts', file));
-    copyFileSync(require.resolve(`${pkg}/LICENSE`), join(outDir, 'fonts', `OFL-${pkg.split('/')[1]}.txt`));
+    for (const file of files) binary.set(`fonts/${file}`, require.resolve(`${pkg}/files/${file}`));
+    text.set(`fonts/OFL-${pkg.split('/')[1]}.txt`, readFileSync(require.resolve(`${pkg}/LICENSE`), 'utf8'));
   }
-  mkdirSync(join(outDir, 'data'), { recursive: true });
   for (const name of BROWSER_DATA) {
     const from = join(dataDir, name);
-    if (existsSync(from)) copyFileSync(from, join(outDir, 'data', name));
+    if (existsSync(from)) text.set(`data/${name}`, readFileSync(from, 'utf8'));
   }
 
-  const banned = textFiles(outDir).filter((path) => BANNED.test(readFileSync(path, 'utf8').replace(NOT_WORDS, ' ')));
+  const banned = [...text].filter(([, content]) => BANNED.test(content.replace(NOT_WORDS, ' '))).map(([path]) => path);
   if (banned.length > 0) {
-    rmSync(outDir, { recursive: true, force: true });
-    throw new Error(`The site would show a banned word, so it was not built. Fix the data in: ${banned.map((p) => p.slice(outDir.length + 1)).join(', ')}`);
+    throw new Error(`The site would show a banned word, so it was not built and ${outDir} is unchanged. Fix the data in: ${banned.join(', ')}`);
   }
+
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(join(outDir, 'data'), { recursive: true });
+  const place = (path: string): string => {
+    const full = join(outDir, path);
+    mkdirSync(dirname(full), { recursive: true });
+    return full;
+  };
+  for (const [path, content] of text) writeFileSync(place(path), content);
+  for (const [path, from] of binary) copyFileSync(from, place(path));
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {

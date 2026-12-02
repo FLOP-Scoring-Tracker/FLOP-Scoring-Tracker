@@ -339,5 +339,5 @@ ${groupId === undefined ? '' : groupSection(d, root, group, groupId, address)}
     <p>If this flag is wrong, you can appeal. <a href="${root}method.html#appeal">How to appeal</a></p>
   </div>
 </section>`;
-  return page({ title: `Wallet ${address.slice(0, 8)}…`, root, name: 'wallet', lastSuccess: d.meta?.lastSuccess, staleAfterHours: d.rules.staleAfterHours, body });
+  return page({ title: `Wallet ${address}`, root, name: 'wallet', lastSuccess: d.meta?.lastSuccess, staleAfterHours: d.rules.staleAfterHours, body });
 }

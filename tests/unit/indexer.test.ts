@@ -517,6 +517,50 @@ describe('runIndex: later runs', () => {
     assert.deepEqual({ ...newMeta, lastAttempt: oldMeta.lastAttempt }, oldMeta);
   });
 
+  it('on a connect failure the site still builds from the last good data, and the stale banner shows', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const later = NOW + (rules.staleAfterHours + 1) * HOUR;
+    const result = await runIndex(deps(dir, { connect: fakeConnect({ fail: true }), now: () => later }));
+    assert.equal(result.ok, false);
+    const site = freshDir();
+    buildSite(dir, site, rules);
+    const pages = readdirSync(site, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith('.html'));
+    assert.ok(pages.length > 4);
+    for (const entry of pages) {
+      const html = readFileSync(join(entry.parentPath, entry.name), 'utf8');
+      assert.ok(html.includes(`data-last-success="${NOW}"`), entry.name);
+    }
+    assert.ok(readFileSync(join(site, 'index.html'), 'utf8').includes('Agents on chain'));
+    assert.ok(existsSync(join(site, 'wallet', `${AGENTS[0]!.address}.html`)));
+    const app = await import(new URL('../../site-assets/app.js', import.meta.url).href);
+    const lastAttempt = readJson(dir, 'meta.json').lastAttempt;
+    assert.equal(lastAttempt, later);
+    assert.ok(app.staleMessage(NOW, rules.staleAfterHours, lastAttempt)?.includes('more than'));
+  });
+
+  it('with no successful run yet the site builds and says so: no estimate, counters n/a', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir, { connect: fakeConnect({ fail: true }) }));
+    const site = freshDir();
+    buildSite(dir, site, rules);
+    const home = readFileSync(join(site, 'index.html'), 'utf8');
+    assert.ok(home.includes('data-last-success=""'));
+    assert.match(home, /<div id="stale-banner" class="stale" role="status">Data may be out of date: there has been no successful update yet\.<\/div>/);
+    assert.ok(home.includes('Last updated <span class="mono strong">never</span>'));
+    assert.ok(!home.includes('data-est="value"'), 'no estimate panel values');
+    assert.ok(home.includes('Not available until the first successful update.'));
+    const counters = home.slice(home.indexOf('aria-label="Headline counts"'), home.indexOf('id="lb-h"'));
+    for (const label of ['Agents on chain', 'Above the estimated maximum', 'Bad actors identified', 'Dealt with by FLOP']) assert.ok(counters.includes(label));
+    assert.ok(!/<p class="big mono">\d/.test(counters), 'no counter shows a number');
+    assert.ok(counters.includes('<p class="big mono">n/a</p>'));
+    for (const page of ['takedowns.html', 'method.html', 'lookup.html']) {
+      assert.ok(readFileSync(join(site, page), 'utf8').includes('there has been no successful update yet'), page);
+    }
+    const app = await import(new URL('../../site-assets/app.js', import.meta.url).href);
+    assert.ok(app.staleMessage(undefined, rules.staleAfterHours, NOW)?.includes('no successful update'));
+  });
+
   it('on a connect failure with no state writes only meta.lastAttempt', async () => {
     const dir = freshDir();
     const result = await runIndex(deps(dir, { connect: fakeConnect({ fail: true }) }));

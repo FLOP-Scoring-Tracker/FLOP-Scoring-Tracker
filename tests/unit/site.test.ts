@@ -13,7 +13,7 @@ import type { Takedown } from '../../src/analysis/takedowns.ts';
 import * as format from '../../src/format.ts';
 import { groupLoopsRecord, walletRecord } from '../../src/indexer/records.ts';
 import { buildSite } from '../../src/site/build.ts';
-import { esc } from '../../src/site/html.ts';
+import { NO_UPDATE_YET, esc } from '../../src/site/html.ts';
 import { emptyState, writeState, type Counters, type State } from '../../src/state/store.ts';
 import type { Address, Channel, Colour, Rules, Transfer } from '../../src/types.ts';
 import { parseFlop } from '../../src/units.ts';
@@ -488,10 +488,65 @@ describe('buildSite: every page and file', () => {
     }
   });
 
-  it('refuses to build a site that would show a banned word', () => {
-    const data = freshDir('site-data-');
-    writeState(siteState({ takedownDetail: 'FLOP called it a SCAM.' }), data);
-    assert.throws(() => buildSite(data, freshDir('site-out-'), rules), /banned word/);
+  it('refuses to build a site that would show a banned word, and leaves the previous build in place', () => {
+    const site = freshDir('site-out-');
+    const good = freshDir('site-data-');
+    writeState(siteState(), good);
+    buildSite(good, site, rules);
+    const before = readFileSync(join(site, 'index.html'), 'utf8');
+
+    const inDetail = freshDir('site-data-');
+    writeState(siteState({ takedownDetail: 'FLOP called it a SCAM.' }), inDetail);
+    assert.throws(() => buildSite(inDetail, site, rules), /banned word/);
+    assert.equal(readFileSync(join(site, 'index.html'), 'utf8'), before, 'the previous output is untouched');
+
+    const inNote = freshDir('site-data-');
+    const s = siteState();
+    const drained = s.wallets.get(DRAINED) as { notes: string[] };
+    drained.notes = ['moved vouchers after a scam…'];
+    writeState(s, inNote);
+    assert.throws(() => buildSite(inNote, freshDir('site-out-'), rules), /banned word/);
+
+    const inReason = freshDir('site-data-');
+    const r = siteState();
+    (r.flags.get(AMBER) as FlagRecord).history[0]!.reason = 'Holds more vouchers, Fraud.';
+    writeState(r, inReason);
+    assert.throws(() => buildSite(inReason, freshDir('site-out-'), rules), /banned word/);
+  });
+
+  it('still builds when an address, whole or shortened, happens to spell a banned word', () => {
+    // Valid base58 that spells the words: anyone can grind such an address, so it must not stop the site.
+    const fraud = `5Fraud${'K'.repeat(42)}`;
+    const scam = `5GscaM${'M'.repeat(42)}`;
+    const cheat = `5Cheat${'P'.repeat(42)}`;
+    const s = siteState();
+    const loop: Loop = { ...ownLoop, miner: scam, via: cheat, transfers: [t('0xf1', scam, cheat, '50', ACT + HOUR), t('0xf2', cheat, fraud, '50', ACT + 2 * HOUR)] };
+    s.holders.push({ address: fraud, vouchers: flop('700') });
+    s.flags.set(fraud, record(fraud, 'red'));
+    s.wallets.set(
+      fraud,
+      walletRecord({
+        address: fraud,
+        vouchers: flop('700'),
+        estimate: estimateAt(rules, NOW),
+        flag: s.flags.get(fraud) as FlagRecord,
+        current: { colour: 'red', reason: `${RED_REASON}. Loop with miner ${scam.slice(0, 6)}…: 50.0 FLOP returned.`, viaGroup: false },
+        funding: funding('700', { sources: [{ from: cheat, amount: flop('50'), kind: 'wallet', before: false }] }),
+        carryMethod: 'state',
+        loops: [loop],
+        channels: [],
+        transfers: loop.transfers,
+        links: [],
+        system: new Set(),
+        notes: [`moved vouchers to ${scam}`],
+      }),
+    );
+    s.takedowns.push({ subject: fraud, kind: 'agent', signal: 'vouchers-drained', flaggedSince: NOW - DAY, actedAt: NOW, detail: 'Vouchers fell from 800.0 to 0' });
+    s.hubs.push({ address: cheat, reason: 'degree' });
+    const site = build(s);
+    const html = readFileSync(join(site, 'wallet', `${fraud}.html`), 'utf8');
+    assert.ok(html.includes(`${scam.slice(0, 6)}…`));
+    assert.ok(html.includes(fraud) && html.includes(scam) && html.includes(cheat));
   });
 
   it('copies meta, holders, flags and groups to data/ for the browser, unchanged', () => {
@@ -572,6 +627,6 @@ describe('site-assets/app.js', () => {
     assert.equal(app.staleMessage(NOW, 2, NOW + 2 * HOUR), null);
     const message = app.staleMessage(NOW, 2, NOW + 2 * HOUR + 1000);
     assert.ok(message !== null && message.includes('2026-12-02T12:00:00Z') && message.includes('2 hours'));
-    assert.ok(app.staleMessage(undefined, 2, NOW)?.includes('no successful update'));
+    assert.equal(app.staleMessage(undefined, 2, NOW), NO_UPDATE_YET, 'the same text the build writes when no run has succeeded');
   });
 });
