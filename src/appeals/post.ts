@@ -13,6 +13,8 @@ export const POSTED_PATH = 'data/appeals-posted.json';
 
 export interface AppealComment {
   issue: number;
+  /** What the decision was, for the label the issue gets. */
+  outcome: AppealDecision['outcome'];
   body: string;
   close: true;
 }
@@ -44,7 +46,7 @@ export function pendingAppealComments(decisions: AppealDecision[], posted: Set<n
   }
   return [...firstFor.values()]
     .sort((a, b) => a.issue - b.issue)
-    .map((decision) => ({ issue: decision.issue, body: commentFor(decision), close: true }));
+    .map((decision) => ({ issue: decision.issue, outcome: decision.outcome, body: commentFor(decision), close: true }));
 }
 
 /**
