@@ -378,6 +378,12 @@ describe('runIndex: a full first run over the recorded fixtures', () => {
     });
   });
 
+  it('records the time of each phase in meta.timings, in seconds', () => {
+    const timings = readJson(dir, 'meta.json').timings;
+    assert.deepEqual(Object.keys(timings).sort(), ['analysisAndWrite', 'carry', 'connect', 'explorerCandidates', 'explorerOther', 'holders', 'slashScan', 'total']);
+    for (const [name, value] of Object.entries(timings)) assert.ok(typeof value === 'number' && value >= 0, `${name}: ${value}`);
+  });
+
   it('excludes zero-voucher holders from holders.json and the agents count', () => {
     const holders: [string, string][] = readJson(dir, 'holders.json');
     assert.ok(!holders.some(([a]) => a === ZERO));
@@ -487,6 +493,29 @@ describe('runIndex: later runs', () => {
     const second = await runIndex(deps(dir));
     assert.deepEqual(second, { ok: true, changed: false });
     assert.deepEqual(snapshotFiles(dir), first);
+  });
+
+  it('measures the phases with the run clock, logs them, and leaves them out of whether the data changed', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    /** A clock that starts at NOW + 1 h and moves on by `step` ms at each reading. */
+    const ticking = (step: number): (() => number) => {
+      let t = NOW + HOUR - step;
+      return () => (t += step);
+    };
+    const lines: string[] = [];
+    const result = await runIndex(deps(dir, { now: ticking(10), log: (m) => lines.push(m) }));
+    assert.equal(result.ok, true);
+    const timings = readJson(dir, 'meta.json').timings;
+    for (const [name, value] of Object.entries(timings) as [string, number][]) assert.ok(value >= 0, `${name}: ${value}`);
+    assert.ok(timings.total > 0);
+    const parts = timings.connect + timings.holders + timings.explorerCandidates + timings.explorerOther + timings.carry + timings.analysisAndWrite;
+    assert.ok(parts <= timings.total + 0.5, `${parts} within ${timings.total}`);
+    assert.ok(lines.some((l) => l.startsWith('indexer: timings in seconds:') && l.includes('total')), lines.join('\n'));
+    // The same run again, only slower: the timings differ, the data does not.
+    const again = await runIndex(deps(dir, { now: ticking(20) }));
+    assert.notDeepEqual(readJson(dir, 'meta.json').timings, timings);
+    assert.deepEqual(again, { ok: true, changed: false });
   });
 
   it('keeps `since` from the previous run instead of backfilling again', async () => {

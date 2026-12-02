@@ -28,7 +28,7 @@ import { fromPolkadot, type IndexerApi } from './indexer/chain.ts';
 import { counterValues, groupLoopsRecord, utcDate, walletRecord, withDayAgo } from './indexer/records.ts';
 import { SCAN_METHOD, firstBlockAtOrAfter, scanSlashes, slashEventsFrom, withGaps } from './indexer/slashes.ts';
 import { DeadlineError, WalletFetcher, type RefreshPolicy, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
-import { filesToRemove, readState, stableJson, stateFiles, writeAttempt, writeState, type Hub, type Json, type PendingDrainCheck, type SlashScan, type State } from './state/store.ts';
+import { filesToRemove, readState, stableJson, stateFiles, writeAttempt, writeMeta, writeState, type Hub, type Json, type PendingDrainCheck, type SlashScan, type State, type Timings } from './state/store.ts';
 import type { Address, AppealDecision, Colour, Rules, Transfer } from './types.ts';
 
 export interface IndexerDeps {
@@ -68,7 +68,17 @@ interface Run {
   deadline: number;
   log: (message: string) => void;
   checkDeadline: () => void;
+  /** Milliseconds spent in each phase so far, by the run clock (see `Timings`). */
+  spent: Record<Exclude<keyof Timings, 'analysisAndWrite' | 'total'>, number>;
+  /** When the reads ended and the analysis began. */
+  readsDoneAt?: number;
+  /** The part of `spent.explorerOther` that fell after `readsDoneAt`: the drain checks. */
+  analysisExplorerMs: number;
+  /** Time `phase` from `since` to now, adding to what it has. */
+  mark: (phase: keyof Run['spent'], since: number) => void;
 }
+
+const seconds = (ms: number): number => Math.round(Math.max(0, ms) / 100) / 10;
 
 /** `rules` with every sponsor the explorer lists added to the system accounts (labelled "miner sponsor"). */
 function withSponsors(rules: Rules, sponsors: Map<Address, SponsorPosition>): Rules {
@@ -77,10 +87,10 @@ function withSponsors(rules: Rules, sponsors: Map<Address, SponsorPosition>): Ru
   return { ...rules, systemAccounts: [...rules.systemAccounts, ...added.map((address) => ({ address, label: 'miner sponsor' }))] };
 }
 
-/** Whether the new state differs from what is on disk, leaving out the run times in meta.json. */
+/** Whether the new state differs from what is on disk, leaving out the run times and phase timings in meta.json. */
 function differs(next: State, dir: string): boolean {
   const withoutTimes = (text: string): string => {
-    const { lastAttempt: _a, lastSuccess: _s, ...rest } = JSON.parse(text) as Record<string, unknown>;
+    const { lastAttempt: _a, lastSuccess: _s, timings: _t, ...rest } = JSON.parse(text) as Record<string, unknown>;
     return stableJson(rest);
   };
   for (const [path, text] of stateFiles(next)) {
@@ -100,6 +110,7 @@ export async function runIndex(deps: IndexerDeps): Promise<{ ok: boolean; change
   const log = deps.log ?? console.error;
   const now = deps.now();
   const deadline = now + (deps.deadlineMs ?? DEFAULT_DEADLINE_MS);
+  const spent: Run['spent'] = { connect: 0, holders: 0, explorerCandidates: 0, explorerOther: 0, slashScan: 0, carry: 0 };
   const run: Run = {
     deps,
     now,
@@ -107,6 +118,11 @@ export async function runIndex(deps: IndexerDeps): Promise<{ ok: boolean; change
     log,
     checkDeadline: () => {
       if (deps.now() > deadline) throw new DeadlineError(`the run passed its deadline of ${Math.round((deadline - now) / MINUTE)} minutes`);
+    },
+    spent,
+    analysisExplorerMs: 0,
+    mark: (phase, since) => {
+      spent[phase] += Math.max(0, deps.now() - since);
     },
   };
   const fail = (step: string, error: unknown): { ok: false; changed: false } => {
@@ -122,16 +138,32 @@ export async function runIndex(deps: IndexerDeps): Promise<{ ok: boolean; change
     return fail('reading the previous state', error);
   }
   let api: IndexerApi;
+  const connecting = deps.now();
   try {
     api = await deps.connect(deps.rules.rpc, CONNECT_TIMEOUT_MS);
   } catch (error) {
     return fail('connecting to the chain', error);
   }
+  run.mark('connect', connecting);
   try {
     const next = await index(api, prev, run);
     run.checkDeadline();
     const changed = differs(next, deps.dir);
     writeState(next, deps.dir);
+    // The timings are known only once the data is written, so meta.json is written again with them.
+    const end = deps.now();
+    const timings: Timings = {
+      connect: seconds(spent.connect),
+      holders: seconds(spent.holders),
+      explorerCandidates: seconds(spent.explorerCandidates),
+      explorerOther: seconds(spent.explorerOther),
+      slashScan: seconds(spent.slashScan),
+      carry: seconds(spent.carry),
+      analysisAndWrite: seconds(end - (run.readsDoneAt ?? end) - run.analysisExplorerMs),
+      total: seconds(end - now),
+    };
+    if (next.meta !== undefined) writeMeta({ ...next.meta, timings }, deps.dir);
+    log(`indexer: timings in seconds: ${Object.entries(timings).map(([name, value]) => `${name} ${value}`).join(', ')}`);
     return { ok: true, changed };
   } catch (error) {
     return fail('the run', error);
@@ -141,14 +173,16 @@ export async function runIndex(deps: IndexerDeps): Promise<{ ok: boolean; change
 }
 
 async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
-  const { deps, now, log, checkDeadline } = run;
+  const { deps, now, log, checkDeadline, mark } = run;
   const { rules, explorer } = deps;
   const firstRun = prev.meta?.lastSuccess === undefined;
   assertGenesis(api, rules.genesis);
   checkDeadline();
 
   // 2. Holders. Zero-voucher entries are not agents.
+  const readingHolders = deps.now();
   const head = await fetchHolders(api, rules.voucherAsset);
+  mark('holders', readingHolders);
   const holders = head.holders.filter((h) => h.vouchers > 0n);
   const vouchers = new Map(holders.map((h) => [h.address, h.vouchers]));
   log(`chain: ${holders.length} holders at block ${head.block}`);
@@ -161,7 +195,9 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const candidates = [...candidateSet];
 
   // 5 (first, as the sponsors are system accounts the one-hop fetch must skip). Sponsors and validators.
+  const readingSponsors = deps.now();
   const sponsors = await fetchSponsors(explorer, { log });
+  mark('explorerOther', readingSponsors);
   const runRules = withSponsors(rules, sponsors);
   const system = new Set(runRules.systemAccounts.map((a) => a.address));
   const sponsoredMiners = new Set(sponsors.keys());
@@ -173,7 +209,10 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const scanFrom =
     prev.meta?.slashScan !== undefined ? prev.meta.slashScan.to + 1 : await firstBlockAtOrAfter(api, now - FIRST_SCAN_MS, 0, head.block);
   let stopScan = false;
-  const scan = scanSlashes(api, scanFrom, head.block, names, () => stopScan || deps.now() > run.deadline - SCAN_RESERVE_MS, log, prev.meta?.slashScan ?? {});
+  const scanning = deps.now();
+  const scan = scanSlashes(api, scanFrom, head.block, names, () => stopScan || deps.now() > run.deadline - SCAN_RESERVE_MS, log, prev.meta?.slashScan ?? {}).finally(() =>
+    mark('slashScan', scanning),
+  );
 
   // 4. Per candidate: transfers, channels, and the transfers of its counterparties.
   const fetcher = new WalletFetcher(explorer, prev, log, checkDeadline, now, deps.refresh, rules.hubs.maxTransactions);
@@ -181,6 +220,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const staleGroups = new Set<string>();
   let groups: Group[];
   let hubs: Hub[];
+  const readingCandidates = deps.now();
   try {
     log(`explorer: reading ${candidates.length} candidates (estimate ${estimate} planck)`);
     stale = await fetchCandidates(fetcher, candidates, system, log);
@@ -212,6 +252,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     await scan.catch(() => {});
     throw error;
   }
+  mark('explorerCandidates', readingCandidates);
   // The scan carries on until it is done or its own budget ends (SCAN_RESERVE_MS before the deadline).
   const { scanned, blocks, gaps, failing } = await scan;
   const { slashes, sponsorship } = slashEventsFrom(blocks, log);
@@ -237,10 +278,14 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const analysed = sorted(new Set([...candidates, ...groupOf.keys()]));
   const analysedSet = new Set(analysed);
   const missing = analysed.filter((a) => !prev.carry.has(a));
+  const readingCarry = deps.now();
   const carryNew = await carryAtActivation(api, rules, missing, async (a) => explorerCarry(a, fetcher.listing(a), fetcher.channelList(a), rules));
+  mark('carry', readingCarry);
   const carry = new Map([...prev.carry].filter(([a]) => analysedSet.has(a)));
   for (const [a, entry] of carryNew) carry.set(a, entry);
   checkDeadline();
+
+  run.readsDoneAt = deps.now();
 
   // 7. Analysis: funding, groups (above), loops, classification, group flags, history, takedowns, counters.
   const allTransfers = fetcher.allTransfers();
@@ -353,13 +398,23 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   // meta.pendingDrainChecks and checked again on the next run; it is never lost or guessed, and one address the
   // explorer fails for does not fail the run.
   const pendingDrainChecks: PendingDrainCheck[] = [];
+  const checkMoved = async (address: Address, from: number): Promise<{ to: Address | undefined } | undefined> => {
+    const checking = deps.now();
+    try {
+      return await movedVouchersTo(explorer, address, from);
+    } finally {
+      const ms = Math.max(0, deps.now() - checking);
+      run.spent.explorerOther += ms;
+      run.analysisExplorerMs += ms;
+    }
+  };
   const pendingBefore = prev.meta?.pendingDrainChecks ?? [];
   const waiting = new Set(pendingBefore.map((p) => p.address));
   for (const item of pendingBefore) {
     if (known.has(`vouchers-drained\u0000${item.address}`)) continue;
     let moved: { to: Address | undefined } | undefined;
     try {
-      moved = await movedVouchersTo(explorer, item.address, item.checkFrom);
+      moved = await checkMoved(item.address, item.checkFrom);
     } catch (error) {
       log(`takedowns: still cannot check whether ${item.address} moved its vouchers itself, so it waits for the next run: ${reason(error)}`);
       pendingDrainChecks.push(item);
@@ -376,7 +431,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
         const checkFrom = prev.meta?.lastSuccess ?? now - FIRST_SCAN_MS;
         let moved: { to: Address | undefined } | undefined;
         try {
-          moved = await movedVouchersTo(explorer, takedown.subject, checkFrom);
+          moved = await checkMoved(takedown.subject, checkFrom);
         } catch (error) {
           log(`takedowns: cannot check whether ${takedown.subject} moved its vouchers itself, so it waits for the next run: ${reason(error)}`);
           const previousVouchers = (prev.holders.find((h) => h.address === takedown.subject)?.vouchers ?? 0n).toString();

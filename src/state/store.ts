@@ -80,6 +80,26 @@ export interface PendingDrainCheck {
 }
 
 /**
+ * How long each phase of the last successful run took, in seconds (to 0.1 s), so drift towards the run's deadline
+ * shows. The explorer is read while the slash scan runs, so `slashScan` overlaps `explorerCandidates`; the other
+ * phases do not overlap. `analysisAndWrite` runs from the end of the reads to the data written, less the explorer
+ * reads made in it (counted in `explorerOther`), and `total` from the start of the run to the data written.
+ */
+export interface Timings {
+  connect: number;
+  holders: number;
+  /** Step 4: the candidates, their counterparties and the members of their groups. */
+  explorerCandidates: number;
+  /** The sponsors, and the checks of whether a drained agent moved its vouchers. */
+  explorerOther: number;
+  slashScan: number;
+  /** The starting balances read for wallets that have none on record. */
+  carry: number;
+  analysisAndWrite: number;
+  total: number;
+}
+
+/**
  * `meta.json`. Times are epoch milliseconds. After a run that never succeeded it holds `lastAttempt` only, so every
  * other field is optional when read.
  */
@@ -94,6 +114,7 @@ export interface Meta {
   slashScan?: SlashScan;
   /** Drains waiting for the explorer to say whether the agent moved its vouchers itself. Left out when none. */
   pendingDrainChecks?: PendingDrainCheck[];
+  timings?: Timings;
 }
 
 /**
@@ -284,6 +305,11 @@ export function writeState(s: State, dir = 'data'): void {
   }
   for (const path of filesToRemove(s, dir)) rmSync(join(dir, path), { force: true });
   rmSync(staging, { recursive: true, force: true });
+}
+
+/** Write `meta.json` alone, as `writeState` would write it. */
+export function writeMeta(meta: Meta, dir = 'data'): void {
+  writeAtomic(join(dir, 'meta.json'), stableJson(meta));
 }
 
 /**
