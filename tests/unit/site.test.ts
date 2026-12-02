@@ -312,6 +312,15 @@ describe('buildSite: the homepage', () => {
     assert.match(html, />1<\/span> linked group</);
   });
 
+  it('breaks "above the estimated maximum" down by colour only over wallets above the estimate', () => {
+    const html = read('index.html');
+    const card = html.slice(html.indexOf('Above the estimated maximum'), html.indexOf('Bad actors identified'));
+    // Red: RED_OWN and RED_MEMBER, not VIA (red via group, 5 FLOP, under the estimate of 47.1).
+    assert.match(card, />2<\/span> red</);
+    assert.match(card, />1<\/span> amber</);
+    assert.match(card, />1<\/span> grey</);
+  });
+
   it('shows the estimate at the last update, worked out, for the browser to recompute', () => {
     const html = read('index.html');
     assert.ok(html.includes('47.1'));

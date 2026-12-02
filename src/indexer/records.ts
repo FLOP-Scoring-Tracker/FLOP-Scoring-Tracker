@@ -4,7 +4,7 @@ import type { Loop } from '../analysis/loops.ts';
 import type { Takedown } from '../analysis/takedowns.ts';
 import type { CarryMethod } from '../chain/carry.ts';
 import { COUNTER_NAMES, readSnapshot, toJson, type CounterName, type Counters, type Json } from '../state/store.ts';
-import type { Address, Channel, Planck, Transfer } from '../types.ts';
+import type { Address, Channel, Holder, Planck, Transfer } from '../types.ts';
 
 /** One miner a wallet opened channels with, added up. */
 export interface MinerChannels {
@@ -97,14 +97,17 @@ export function groupLoopsRecord(id: string, loops: Loop[]): Json {
 const DEALT_AGENT = new Set(['vouchers-drained', 'flop-announced']);
 const DEALT_MINER = new Set(['slashed', 'flop-announced']);
 
-/** The counters' values, from the flag records and takedowns of this run. */
-export function counterValues(holderCount: number, flags: Iterable<FlagRecord>, takedowns: Takedown[]): Record<CounterName, number> {
-  let aboveEstimate = 0;
+/**
+ * The counters' values, from this run's holders, estimate, flag records and takedowns. `aboveEstimate` is every holder
+ * with more vouchers than `estimate`, whatever its colour: a member that is red via its group while holding less is
+ * not above it.
+ */
+export function counterValues(holders: Holder[], estimate: Planck, flags: Iterable<FlagRecord>, takedowns: Takedown[]): Record<CounterName, number> {
+  const aboveEstimate = holders.filter((h) => h.vouchers > estimate).length;
   let badActors = 0;
   let badActorsViaGroup = 0;
   const badGroups = new Set<string>();
   for (const record of flags) {
-    if (record.colour === 'grey' || record.colour === 'amber' || record.colour === 'red') aboveEstimate += 1;
     if (record.colour !== 'red') continue;
     badActors += 1;
     if (record.viaGroup === true) badActorsViaGroup += 1;
@@ -113,7 +116,7 @@ export function counterValues(holderCount: number, flags: Iterable<FlagRecord>, 
   const subjects = (kind: Takedown['kind'], signals: ReadonlySet<string>): number =>
     new Set(takedowns.filter((t) => t.kind === kind && signals.has(t.signal)).map((t) => t.subject)).size;
   return {
-    agents: holderCount,
+    agents: holders.length,
     aboveEstimate,
     badActors,
     badActorsViaGroup,

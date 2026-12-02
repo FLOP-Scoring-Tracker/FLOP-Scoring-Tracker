@@ -345,8 +345,9 @@ describe('runIndex: a full first run over the recorded fixtures', () => {
     assert.equal(meta.counters.badActors.value, AGENTS.length + FEEDERS.length);
     assert.equal(meta.counters.badActorsViaGroup.value, FEEDERS.length);
     assert.equal(meta.counters.badActorGroups.value, 1);
-    // Grey, amber and red: the 16 red, plus W1 and W2 (amber).
-    assert.equal(meta.counters.aboveEstimate.value, AGENTS.length + FEEDERS.length + 2);
+    // Holders above the estimate: the five agents, and W1 and W2 (amber). The feeders hold 5 FLOP each, under the
+    // estimate, so they are red via the group but not above the estimate.
+    assert.equal(meta.counters.aboveEstimate.value, AGENTS.length + 2);
     assert.equal(meta.counters.dealtWithAgents.value, 0);
     assert.equal(meta.counters.dealtWithMiners.value, 0);
     for (const counter of Object.values(meta.counters) as { dayAgo: unknown }[]) assert.equal(counter.dayAgo, null);

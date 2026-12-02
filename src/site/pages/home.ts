@@ -61,8 +61,16 @@ export function counterCards(d: SiteData, root: string): string {
   const c = d.meta?.counters;
   const value = (name: CounterName): string => (c === undefined ? 'n/a' : String(c[name].value));
   const changeOf = (name: CounterName): string => num(change(c?.[name]));
+  // The colours of the wallets above the estimate at the last update: a member that is red via its group while
+  // holding less is a bad actor (the next card) but not above the estimate.
   const colours = { red: 0, amber: 0, grey: 0 };
-  for (const record of d.flags.values()) if (record.colour === 'red' || record.colour === 'amber' || record.colour === 'grey') colours[record.colour] += 1;
+  const e = d.meta?.estimate;
+  const at = d.meta?.lastSuccess;
+  const estimate = e === undefined || at === undefined ? undefined : estimateAt(asRules(e), at);
+  for (const record of d.flags.values()) {
+    const above = estimate !== undefined && (d.vouchers.get(record.address) ?? 0n) > estimate;
+    if (above && (record.colour === 'red' || record.colour === 'amber' || record.colour === 'grey')) colours[record.colour] += 1;
+  }
   const groups = c?.badActorGroups.value ?? 0;
   return `<section aria-label="Headline counts" class="counters">
   <div class="card counter">

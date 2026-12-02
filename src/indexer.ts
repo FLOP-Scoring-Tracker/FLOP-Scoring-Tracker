@@ -391,7 +391,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     if (previous !== undefined) groupLoops.set(id, previous);
   }
 
-  const values = counterValues(holders.length, flags.values(), takedowns);
+  const values = counterValues(holders, estimate, flags.values(), takedowns);
   const counters = withDayAgo(values, prev.snapshotDates, now, deps.dir);
   const date = utcDate(now);
   const cursors = fetcher.cursors();
