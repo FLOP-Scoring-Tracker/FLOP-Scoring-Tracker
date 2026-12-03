@@ -2,6 +2,14 @@
   "address": "5EXRW69JKxwLpfEFbTuJXXksc1z96AAbeBre7uCwkAYWJyYQ",
   "channelsByMiner": [
     {
+      "channels": 14,
+      "escrow": "134500000000000000000",
+      "miner": "5CqbHLHbtPVikUZgGfTYZ4K6ATwVMXuoNF6WPFm3oaJaPQQe",
+      "minerPaid": "80325000000000000000",
+      "settled": 10,
+      "settledEscrow": "94500000000000000000"
+    },
+    {
       "channels": 9,
       "escrow": "90000000000000000000",
       "miner": "5CMV6XE1R1nCoc2wCdni6Hy2GFJ4T55QAdbwbYHsaTUjrqRr",
@@ -10,16 +18,16 @@
       "settledEscrow": "80000000000000000000"
     },
     {
-      "channels": 12,
-      "escrow": "120000000000000000000",
-      "miner": "5CqbHLHbtPVikUZgGfTYZ4K6ATwVMXuoNF6WPFm3oaJaPQQe",
-      "minerPaid": "68000000000000000000",
-      "settled": 8,
-      "settledEscrow": "80000000000000000000"
+      "channels": 7,
+      "escrow": "76000000000000000000",
+      "miner": "5EcfXcmvyjTLbnkhTyHSr3Wfr6mcPY1ond2ndzhTEdtTrqgp",
+      "minerPaid": "17000000000000000000",
+      "settled": 2,
+      "settledEscrow": "20000000000000000000"
     }
   ],
   "colour": "grey",
-  "estimate": "47100000000000000000",
+  "estimate": "58100000000000000000",
   "evidence": [],
   "flag": {
     "address": "5EXRW69JKxwLpfEFbTuJXXksc1z96AAbeBre7uCwkAYWJyYQ",
@@ -44,11 +52,11 @@
     "faucetSince": "0",
     "sources": [],
     "unexplained": "0",
-    "vouchers": "160000000000000000000"
+    "vouchers": "194500000000000000000"
   },
   "loops": [],
   "notes": [],
   "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
   "viaGroup": false,
-  "vouchers": "160000000000000000000"
+  "vouchers": "194500000000000000000"
 }

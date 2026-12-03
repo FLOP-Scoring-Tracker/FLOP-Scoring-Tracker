@@ -1,0 +1,85 @@
+{
+  "address": "5CXXnFLYGzdEuwE45zsytfehGen7dFGCnp4Jbhbvqy39GkVj",
+  "channelsByMiner": [
+    {
+      "channels": 2,
+      "escrow": "15300000000000000000",
+      "miner": "5DMKf8ra2HZZEEZrCqgCiJPFVcPsmAeVDdXVKQjy4bdiVhH7",
+      "minerPaid": "12155000000000000000",
+      "settled": 1,
+      "settledEscrow": "14300000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "1000000000000000000",
+      "miner": "5GhJkDwt29AiG2KjeSmcmvCDSgzLayEnD1FBAXsmmfeQVuLB",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "58100000000000000000",
+  "evidence": [
+    {
+      "amount": "9435679778470711296",
+      "at": 1796223063000,
+      "from": "5CXXnFLYGzdEuwE45zsytfehGen7dFGCnp4Jbhbvqy39GkVj",
+      "id": "0xa8173fc3be0efec46245570c4e2889c57e2b6641113778a54605ebc1085c87a4",
+      "to": "5Et4sJsFYbQoKm5TmVx99j4emouwSjC3qD6wHVMQtnaSdsQ4"
+    },
+    {
+      "amount": "87349085506939092992",
+      "at": 1796280650000,
+      "from": "5HNCAtJbVxtEfw9r4Zqx6cm3LSvVZQnhHaLC15FgjtKYfx2E",
+      "id": "0x08223d9710518d029490c4f453de89534ae30192cb1727399e3b5a5a5ed31f35",
+      "to": "5CXXnFLYGzdEuwE45zsytfehGen7dFGCnp4Jbhbvqy39GkVj"
+    },
+    {
+      "amount": "72387704445327745024",
+      "at": 1796281348000,
+      "from": "5CXXnFLYGzdEuwE45zsytfehGen7dFGCnp4Jbhbvqy39GkVj",
+      "id": "0x5cdcb656043bc6af160293d57a1bc666c65b0a34c65dd6b434d76edefe794b9d",
+      "to": "5HY8f9gz4ppeS7e8GQDzq1CJxCnVeheGmo8LJaXGMQweFWkB"
+    }
+  ],
+  "flag": {
+    "address": "5CXXnFLYGzdEuwE45zsytfehGen7dFGCnp4Jbhbvqy39GkVj",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Received FLOP from wallets in group g-de1eaef9 and spent it on inference. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "funding": {
+    "carry": "10000000000000000000",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "10000000000000000000",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "87349085506939092992",
+        "before": false,
+        "from": "5HNCAtJbVxtEfw9r4Zqx6cm3LSvVZQnhHaLC15FgjtKYfx2E",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "4300000000000000000",
+    "vouchers": "14300000000000000000"
+  },
+  "group": "g-de1eaef9",
+  "loopsGroup": "g-de1eaef9",
+  "notes": [],
+  "reason": "Received FLOP from wallets in group g-de1eaef9 and spent it on inference.",
+  "viaGroup": true,
+  "vouchers": "14300000000000000000"
+}

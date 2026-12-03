@@ -2,6 +2,38 @@
   "address": "5DUE1ttNwzaFFdzzZSAC6vqaUo53hq3kkMkEGzjGz4PdmYjS",
   "channelsByMiner": [
     {
+      "channels": 7,
+      "escrow": "210000000000000000000",
+      "miner": "5CRi7dEefM5QmqWz6K4mmgkHTYaiv9HzR2w5cWoP2CtUMw6m",
+      "minerPaid": "153000000000000000000",
+      "settled": 6,
+      "settledEscrow": "180000000000000000000"
+    },
+    {
+      "channels": 6,
+      "escrow": "180000000000000000000",
+      "miner": "5DvGRrg2k1AZXikpAkWamfMevJtWbU4tEuDbKgoNeBL8CPEy",
+      "minerPaid": "153000000000000000000",
+      "settled": 6,
+      "settledEscrow": "180000000000000000000"
+    },
+    {
+      "channels": 3,
+      "escrow": "90000000000000000000",
+      "miner": "5DbxDMrDBR7vCwJfZmrxHCGkXbggfq1xBjFRjr6KCejQCYsh",
+      "minerPaid": "76500000000000000000",
+      "settled": 3,
+      "settledEscrow": "90000000000000000000"
+    },
+    {
+      "channels": 3,
+      "escrow": "90000000000000000000",
+      "miner": "5EUb4j7icPGg3HQhkmVSEno78kBUC5UZBPi6j5LPxtwJbW8s",
+      "minerPaid": "76500000000000000000",
+      "settled": 3,
+      "settledEscrow": "90000000000000000000"
+    },
+    {
       "channels": 17,
       "escrow": "79600000000000000000",
       "miner": "5GZ5DL2XTsPHEhJFn3S1Q47nHiL3E6PDA6v9H167tfJt4Dus",
@@ -10,16 +42,16 @@
       "settledEscrow": "79600000000000000000"
     },
     {
-      "channels": 23,
-      "escrow": "105800000000000000000",
+      "channels": 34,
+      "escrow": "156400000000000000000",
       "miner": "5CmAt71WXCNoeQspBfjAcB3WMqAFGtTaEFMqFM9fGGygNSms",
       "minerPaid": "66470000000000000000",
       "settled": 17,
       "settledEscrow": "78200000000000000000"
     },
     {
-      "channels": 25,
-      "escrow": "115000000000000000000",
+      "channels": 35,
+      "escrow": "161000000000000000000",
       "miner": "5GCF2LAo9vMACkhgSCyvQfvJCwJhS4bdf1gzJnwehSv68GbR",
       "minerPaid": "66470000000000000000",
       "settled": 17,
@@ -34,32 +66,48 @@
       "settledEscrow": "73600000000000000000"
     },
     {
-      "channels": 18,
-      "escrow": "84200000000000000000",
+      "channels": 26,
+      "escrow": "121000000000000000000",
       "miner": "5FcTTpD8QP4AB7FzgLHubuhwoHZUU17z5W2YdYHeTvJsX3Bb",
       "minerPaid": "62560000000000000000",
       "settled": 16,
       "settledEscrow": "73600000000000000000"
     },
     {
-      "channels": 25,
-      "escrow": "116400000000000000000",
+      "channels": 30,
+      "escrow": "139400000000000000000",
       "miner": "5Cok1XjtrNotSHmTNEHts1fLN8rN4gSoUxekw3yigKRA8rvz",
       "minerPaid": "59840000000000000000",
       "settled": 15,
       "settledEscrow": "70400000000000000000"
     },
     {
-      "channels": 22,
-      "escrow": "104000000000000000000",
+      "channels": 4,
+      "escrow": "70150000000000000000",
+      "miner": "5GnK6DUMMfCzZEuMXCcZ5WcyKwhh1UA6jCmX8KB4iabgCdbY",
+      "minerPaid": "59627500000000000000",
+      "settled": 4,
+      "settledEscrow": "70150000000000000000"
+    },
+    {
+      "channels": 29,
+      "escrow": "136200000000000000000",
       "miner": "5FAHWTg4sSMwFqJpx7kisweCKa8RhnL7gJGsc65FAg8LbUA7",
       "minerPaid": "58650000000000000000",
       "settled": 15,
       "settledEscrow": "69000000000000000000"
     },
     {
-      "channels": 23,
-      "escrow": "105800000000000000000",
+      "channels": 5,
+      "escrow": "86110000000000000000",
+      "miner": "5FZiU2gzmCirfjvLw2QKAYsHLWCJBMk89RVEinQxPf9PcSp4",
+      "minerPaid": "56134000000000000000",
+      "settled": 4,
+      "settledEscrow": "66040000000000000000"
+    },
+    {
+      "channels": 28,
+      "escrow": "128800000000000000000",
       "miner": "5CHv6gfhdijG4MpRsDSAEgy6mDd4wAuZuuwKWpEFi6QcvxKP",
       "minerPaid": "54740000000000000000",
       "settled": 14,
@@ -74,48 +122,72 @@
       "settledEscrow": "61200000000000000000"
     },
     {
-      "channels": 19,
-      "escrow": "87400000000000000000",
+      "channels": 2,
+      "escrow": "60000000000000000000",
+      "miner": "5GBQprVr96DcS4jjD2GtvXNSkCHJn7RX69AUqcJwWKG9ezeF",
+      "minerPaid": "51000000000000000000",
+      "settled": 2,
+      "settledEscrow": "60000000000000000000"
+    },
+    {
+      "channels": 2,
+      "escrow": "60000000000000000000",
+      "miner": "5GHUaEq1qtJN9SBef7ajFPUGyxNDQK4jQRGQ2GYHhdBGGsKx",
+      "minerPaid": "51000000000000000000",
+      "settled": 2,
+      "settledEscrow": "60000000000000000000"
+    },
+    {
+      "channels": 28,
+      "escrow": "128800000000000000000",
       "miner": "5Dk2Lu4gaHmArPKdcKUmUaKT7jF6jEgR11giW56PYCJLGPoM",
       "minerPaid": "50830000000000000000",
       "settled": 13,
       "settledEscrow": "59800000000000000000"
     },
     {
-      "channels": 19,
-      "escrow": "88800000000000000000",
+      "channels": 26,
+      "escrow": "121000000000000000000",
       "miner": "5EUcb5ejvWTyq5tbomzUTLaXDXgzGNZ8FEVYBCKDdNRFLLY3",
       "minerPaid": "48110000000000000000",
       "settled": 12,
       "settledEscrow": "56600000000000000000"
     },
     {
-      "channels": 17,
-      "escrow": "78200000000000000000",
+      "channels": 24,
+      "escrow": "110400000000000000000",
       "miner": "5HftRTdXNy9mCjmxJNc8Sjz7vh94KKXeZ9qLME63EGjabZHr",
       "minerPaid": "46920000000000000000",
       "settled": 12,
       "settledEscrow": "55200000000000000000"
     },
     {
-      "channels": 24,
-      "escrow": "114600000000000000000",
+      "channels": 3,
+      "escrow": "52040000000000000000",
+      "miner": "5CoZJjPiXqW4QRtFgmCvsGMPcfBBjtstCR51wfrgQqFzm3ob",
+      "minerPaid": "44234000000000000000",
+      "settled": 3,
+      "settledEscrow": "52040000000000000000"
+    },
+    {
+      "channels": 33,
+      "escrow": "156000000000000000000",
       "miner": "5GsYgHrPcErxvfSDmDfWQzKL5FKha7hciLWuPAeZVasBRX9C",
       "minerPaid": "44200000000000000000",
       "settled": 11,
       "settledEscrow": "52000000000000000000"
     },
     {
-      "channels": 17,
-      "escrow": "78200000000000000000",
+      "channels": 23,
+      "escrow": "105800000000000000000",
       "miner": "5F1FL5HwwCR5jP35eB728eVh4YwqgfkJWtC8dP8M6xUNatVG",
       "minerPaid": "43010000000000000000",
       "settled": 11,
       "settledEscrow": "50600000000000000000"
     },
     {
-      "channels": 17,
-      "escrow": "78200000000000000000",
+      "channels": 27,
+      "escrow": "124200000000000000000",
       "miner": "5Fe6yY6gpZmRuSo8ZLBhe73KxwarnZrmpMzNchzz2kZmavXm",
       "minerPaid": "43010000000000000000",
       "settled": 11,
@@ -130,32 +202,32 @@
       "settledEscrow": "47400000000000000000"
     },
     {
-      "channels": 14,
-      "escrow": "64400000000000000000",
+      "channels": 16,
+      "escrow": "73600000000000000000",
       "miner": "5CSqTjfsAhr1GgLMNkej3eCfPXsH2sfTNgmFRkVUArTQH4c2",
       "minerPaid": "39100000000000000000",
       "settled": 10,
       "settledEscrow": "46000000000000000000"
     },
     {
-      "channels": 14,
-      "escrow": "64400000000000000000",
+      "channels": 17,
+      "escrow": "78200000000000000000",
       "miner": "5EoAzsZHF3PQA9iiEejAWa3Ge9qiPGcoAFsX6gAmWLQV74SS",
       "minerPaid": "39100000000000000000",
       "settled": 10,
       "settledEscrow": "46000000000000000000"
     },
     {
-      "channels": 16,
-      "escrow": "73600000000000000000",
+      "channels": 27,
+      "escrow": "124200000000000000000",
       "miner": "5HHZnQykL1Eq8WVmHgEwywso3TV4wrKrNMqPSJQ2xCM5fScy",
       "minerPaid": "39100000000000000000",
       "settled": 10,
       "settledEscrow": "46000000000000000000"
     },
     {
-      "channels": 18,
-      "escrow": "82800000000000000000",
+      "channels": 24,
+      "escrow": "110400000000000000000",
       "miner": "5HZBRQ2b1mj9UDRjGxWve2Ewp1yWvgqr9VVswsVvhrZiZdwB",
       "minerPaid": "39100000000000000000",
       "settled": 10,
@@ -170,16 +242,16 @@
       "settledEscrow": "44200000000000000000"
     },
     {
-      "channels": 17,
-      "escrow": "78200000000000000000",
+      "channels": 24,
+      "escrow": "110400000000000000000",
       "miner": "5C8ZrkrSedutqVZFkRxdErrGBfaet5YVpE7grmWdRUBjGBdH",
       "minerPaid": "35190000000000000000",
       "settled": 9,
       "settledEscrow": "41400000000000000000"
     },
     {
-      "channels": 14,
-      "escrow": "65800000000000000000",
+      "channels": 20,
+      "escrow": "93400000000000000000",
       "miner": "5CAEYxCv2QjiShuRUdf69HgtQLs3Vwd2kvrtQwLjBk6ssyXf",
       "minerPaid": "35190000000000000000",
       "settled": 9,
@@ -194,24 +266,32 @@
       "settledEscrow": "41400000000000000000"
     },
     {
-      "channels": 13,
-      "escrow": "61200000000000000000",
+      "channels": 21,
+      "escrow": "98000000000000000000",
       "miner": "5DP8nMJK2znTUpEg2LNSaNyrXA347XiacrmDUwH7RkyxViNy",
       "minerPaid": "32470000000000000000",
       "settled": 8,
       "settledEscrow": "38200000000000000000"
     },
     {
-      "channels": 12,
-      "escrow": "55200000000000000000",
+      "channels": 19,
+      "escrow": "87400000000000000000",
       "miner": "5DqvWdAKdZFMturmXwzKGpzgqsuYxkiWuDH3PFdX4iatVnf2",
       "minerPaid": "27370000000000000000",
       "settled": 7,
       "settledEscrow": "32200000000000000000"
     },
     {
-      "channels": 7,
-      "escrow": "34000000000000000000",
+      "channels": 1,
+      "escrow": "30000000000000000000",
+      "miner": "5Ev64LLQbtRJfxu4fHANdB7vSKy9AxSrkA7j9JqMKASvLDLv",
+      "minerPaid": "25500000000000000000",
+      "settled": 1,
+      "settledEscrow": "30000000000000000000"
+    },
+    {
+      "channels": 17,
+      "escrow": "80000000000000000000",
       "miner": "5HbRKi8QKrfUVJ5HDCm5uskkJH3CHxS2WEAoptaULsH7jGHG",
       "minerPaid": "24990000000000000000",
       "settled": 6,
@@ -226,8 +306,8 @@
       "settledEscrow": "29000000000000000000"
     },
     {
-      "channels": 9,
-      "escrow": "41400000000000000000",
+      "channels": 14,
+      "escrow": "64400000000000000000",
       "miner": "5EcfXcmvyjTLbnkhTyHSr3Wfr6mcPY1ond2ndzhTEdtTrqgp",
       "minerPaid": "23460000000000000000",
       "settled": 6,
@@ -242,60 +322,60 @@
       "settledEscrow": "27600000000000000000"
     },
     {
-      "channels": 12,
-      "escrow": "55200000000000000000",
+      "channels": 18,
+      "escrow": "82800000000000000000",
       "miner": "5GjG6ahpwobeXA6W2gsnBdCwWWHZPBoitzCdScgMEbWFG6Gg",
       "minerPaid": "23460000000000000000",
       "settled": 6,
       "settledEscrow": "27600000000000000000"
     },
     {
-      "channels": 10,
-      "escrow": "47400000000000000000",
+      "channels": 19,
+      "escrow": "88800000000000000000",
       "miner": "5FKdNarEEMytZJzfXFfu7d76W9DF1ataKh6NCpQLHrGyHYZr",
       "minerPaid": "20740000000000000000",
       "settled": 5,
       "settledEscrow": "24400000000000000000"
     },
     {
-      "channels": 7,
-      "escrow": "32200000000000000000",
+      "channels": 17,
+      "escrow": "78200000000000000000",
       "miner": "5DXEqBtRXauhQEE5PtC5XPZsjHk3evyyNwXenN4qRZsM7QTu",
       "minerPaid": "19550000000000000000",
       "settled": 5,
       "settledEscrow": "23000000000000000000"
     },
     {
-      "channels": 9,
-      "escrow": "42800000000000000000",
+      "channels": 12,
+      "escrow": "56600000000000000000",
       "miner": "5FLVgRbJ67cTiGfksMNXynf5nbxmMSPUQZ75p1mnhTbYN2z1",
       "minerPaid": "19550000000000000000",
       "settled": 5,
       "settledEscrow": "23000000000000000000"
     },
     {
-      "channels": 6,
-      "escrow": "27600000000000000000",
+      "channels": 9,
+      "escrow": "41400000000000000000",
       "miner": "5FhF6HTaijEdCw2sMHNbxbnLy6Ztt78UwLXyv4Tc3WjJ8GnU",
       "minerPaid": "19550000000000000000",
       "settled": 5,
       "settledEscrow": "23000000000000000000"
     },
     {
-      "channels": 10,
-      "escrow": "47400000000000000000",
+      "channels": 13,
+      "escrow": "61200000000000000000",
       "miner": "5H6PoCb3KF9wv57H4jge1BbpyPzXYS9F7jkfehJUGyrxwqBm",
       "minerPaid": "19550000000000000000",
       "settled": 5,
       "settledEscrow": "23000000000000000000"
     },
     {
-      "channels": 5,
-      "escrow": "23000000000000000000",
+      "channels": 7,
+      "escrow": "32200000000000000000",
       "miner": "5G3qHo2PmyT479SXxFuZa9tFnrBXa6qaorS3mjF5r1SoCGnR",
-      "minerPaid": "11730000000000000000",
-      "settled": 3,
-      "settledEscrow": "13800000000000000000"
+      "minerPaid": "15640000000000000000",
+      "settled": 4,
+      "settledEscrow": "18400000000000000000"
     },
     {
       "channels": 3,
@@ -306,24 +386,168 @@
       "settledEscrow": "13800000000000000000"
     },
     {
-      "channels": 6,
-      "escrow": "27600000000000000000",
+      "channels": 13,
+      "escrow": "59800000000000000000",
       "miner": "5HEW99y1m95amEterVyTEDrjNYcBoujek8zAy4j42aHjAuPr",
       "minerPaid": "7820000000000000000",
       "settled": 2,
       "settledEscrow": "9200000000000000000"
     },
     {
-      "channels": 4,
-      "escrow": "18400000000000000000",
+      "channels": 1,
+      "escrow": "26100000000000000000",
+      "miner": "5C55UPytRf9DBapk8BiDUXWUzGv2sdcj3snpCcas3pRCqUZS",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 7,
+      "escrow": "64000000000000000000",
+      "miner": "5CfxzCcygTQprDvpFCvPBhhHdFeQrSrSFLhitr8N3eE6JS8S",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "26100000000000000000",
+      "miner": "5D2j4DKWbLdm5J79apLaXo4jzWR2cTzEUeWqA9NqGgorqyTG",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "3600000000000000000",
+      "miner": "5DSghLPLNCeUtvAPavkRJMZGJ2zbugPbr4fRRiecSuaz546o",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 2,
+      "escrow": "42200000000000000000",
+      "miner": "5DjvwzULeqMSG1bKsdnEyUC9T12BUD5mUcGyjRLUW2KHccPA",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 2,
+      "escrow": "44200000000000000000",
+      "miner": "5DtqSeHizoj7ygWFnETi4uEkjhtwThmVpstY4WMSm1wS5y9s",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 2,
+      "escrow": "52200000000000000000",
+      "miner": "5E1WGpfPiM7QeUo1cmxpDxk9HeppXC16cQaExMgbxxkMaxU7",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 2,
+      "escrow": "40200000000000000000",
+      "miner": "5E4LLPn4C2Ldmj1ZayrWJeuHDdLc6f7iR1HjhqGVyUHADucE",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 6,
+      "escrow": "27600000000000000000",
       "miner": "5FLUdY64MA6SCwzQrJRLJPvCDCvmMn7zj2xrJi5ixEtU4n3n",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "26100000000000000000",
+      "miner": "5FWnQxbPS6kYmPZGxKyjxPgEB9SHvY8bRV3Frhi5ethei4Kd",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "18100000000000000000",
+      "miner": "5FjDCb1Fs9vfhaz8D6VqSUWtv9cc3MjTF4EvByPQviJTJRq3",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "26100000000000000000",
+      "miner": "5FxaGbdPuyTo5iqr8ubAUybzkrdLvMWPcnac5uHnycCTdJwm",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 2,
+      "escrow": "53200000000000000000",
+      "miner": "5G9MmkZ3g9haZSiTKCXaNKdHtfmWSRaL9wsRN3h9a4H364iF",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "15100000000000000000",
+      "miner": "5GbgJ1jMh3ADdLELZEmas3rfwMGJaGVftZHdrP65scqEJg6a",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 2,
+      "escrow": "18200000000000000000",
+      "miner": "5HMbjAZ1VDC9DHFr4oySYGT2Kvg8rrSAkeawvh29X65vD3wZ",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 7,
+      "escrow": "210700000000000000000",
+      "miner": "5HN1Vw1NrbaJQivDQ9VC5KVDU6ctpsmWQTxfQnAUMeKxgowb",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "20100000000000000000",
+      "miner": "5HVdfBk8AZP7nMkEDMvGbxi53N6SCzppgfiQ1fwJkYcsiQtT",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "27100000000000000000",
+      "miner": "5HfuBDCTauS4zwrZFXCvTcHnynTGwfMp3Tr4uukNw7FdEKTB",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "26100000000000000000",
+      "miner": "5Hg59NYJPzon9L723DJQBB2cvNP7fQ88m8SSnuXzYW31qDQb",
       "minerPaid": "0",
       "settled": 0,
       "settledEscrow": "0"
     }
   ],
   "colour": "grey",
-  "estimate": "47100000000000000000",
+  "estimate": "58100000000000000000",
   "evidence": [
     {
       "amount": "1000000000000000",
@@ -344,6 +568,13 @@
       "at": 1796236329000,
       "from": "5DLeyzzMT2jVaN14Vv9xjdeEuTmCFAf9bo72hGh4pL7LHo9h",
       "id": "0xc9a12962e01c52db3d5501d4cf55084dfb6becadc2d70043e44f6fce50700564",
+      "to": "5DUE1ttNwzaFFdzzZSAC6vqaUo53hq3kkMkEGzjGz4PdmYjS"
+    },
+    {
+      "amount": "1000000000000000",
+      "at": 1796248942000,
+      "from": "5DLeyzzMT2jVaN14Vv9xjdeEuTmCFAf9bo72hGh4pL7LHo9h",
+      "id": "0x03dd567b3f9bf7d7e4c94d9a96057b7589563af5f6a72df573117d898cf7044d",
       "to": "5DUE1ttNwzaFFdzzZSAC6vqaUo53hq3kkMkEGzjGz4PdmYjS"
     }
   ],
@@ -367,21 +598,21 @@
     "carryMethod": "state",
     "carryOther": "0",
     "faucetBefore": "0",
-    "faucetSince": "0",
+    "faucetSince": "1000000000000000000",
     "sources": [
       {
-        "amount": "3000000000000000",
+        "amount": "4000000000000000",
         "before": false,
         "from": "5DLeyzzMT2jVaN14Vv9xjdeEuTmCFAf9bo72hGh4pL7LHo9h",
         "kind": "wallet"
       }
     ],
     "unexplained": "0",
-    "vouchers": "1728400000000000000000"
+    "vouchers": "2620430000000000000000"
   },
   "loops": [],
   "notes": [],
   "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
   "viaGroup": false,
-  "vouchers": "1728400000000000000000"
+  "vouchers": "2620430000000000000000"
 }

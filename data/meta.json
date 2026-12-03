@@ -1,32 +1,32 @@
 {
-  "block": 621160,
+  "block": 669773,
   "counters": {
     "aboveEstimate": {
-      "dayAgo": null,
-      "value": 183
+      "dayAgo": 183,
+      "value": 173
     },
     "agents": {
-      "dayAgo": null,
-      "value": 79207
+      "dayAgo": 79207,
+      "value": 107005
     },
     "badActorGroups": {
-      "dayAgo": null,
-      "value": 10
+      "dayAgo": 10,
+      "value": 13
     },
     "badActors": {
-      "dayAgo": null,
-      "value": 121
+      "dayAgo": 121,
+      "value": 167
     },
     "badActorsViaGroup": {
-      "dayAgo": null,
-      "value": 0
+      "dayAgo": 0,
+      "value": 44
     },
     "dealtWithAgents": {
-      "dayAgo": null,
+      "dayAgo": 0,
       "value": 0
     },
     "dealtWithMiners": {
-      "dayAgo": null,
+      "dayAgo": 0,
       "value": 0
     }
   },
@@ -40,26 +40,23 @@
     "ruleVersion": "2026-12-01.1",
     "windowHours": 24
   },
-  "lastAttempt": 1796285559750,
-  "lastSuccess": 1796239276044,
+  "lastAttempt": 1796288988256,
+  "lastSuccess": 1796288988256,
   "ruleVersion": "2026-12-01.1",
   "slashScan": {
-    "from": 614146,
+    "from": 621161,
     "method": "rpc-block-scan",
-    "to": 621160
+    "to": 621960
   },
-  "staleWallets": [
-    "5E7RFxch4LAdn8EnHCzgfa7LZCjNZt9zff4YUhxt7m3Qq8hv",
-    "5GsBBAEmzDYJ5gcz54Uv9gU5zD3NpkWUge51K1aGxLosjs2m"
-  ],
+  "staleWallets": [],
   "timings": {
-    "analysisAndWrite": 1.1,
-    "carry": 17.3,
-    "connect": 10.1,
-    "explorerCandidates": 3100.6,
-    "explorerOther": 49,
-    "holders": 443.6,
-    "slashScan": 1416.5,
-    "total": 3696.2
+    "analysisAndWrite": 1.4,
+    "carry": 30.5,
+    "connect": 16.1,
+    "explorerCandidates": 1501.5,
+    "explorerOther": 64.5,
+    "holders": 1125.4,
+    "slashScan": 1671,
+    "total": 2913.5
   }
 }

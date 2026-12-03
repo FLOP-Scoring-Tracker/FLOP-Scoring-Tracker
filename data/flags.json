@@ -17,7 +17,7 @@
   },
   "5C5YEjrRxVpTCqyafxkmvpeBgHQK7kLj9qg4zSSVq8hyyUNv": {
     "address": "5C5YEjrRxVpTCqyafxkmvpeBgHQK7kLj9qg4zSSVq8hyyUNv",
-    "colour": "red",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -25,14 +25,21 @@
         "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5Ci3UG…: 54.8 FLOP returned.",
         "ruleVersion": "2026-12-01.1",
         "to": "red"
+      },
+      {
+        "at": 1796288988256,
+        "from": "red",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796066499000,
+    "since": null,
     "viaGroup": false
   },
   "5C5dhaM1DAahk2QA75PdVous32zgYdK4efHecjDZJJsujbbe": {
     "address": "5C5dhaM1DAahk2QA75PdVous32zgYdK4efHecjDZJJsujbbe",
-    "colour": "grey",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -40,6 +47,13 @@
         "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
         "ruleVersion": "2026-12-01.1",
         "to": "grey"
+      },
+      {
+        "at": 1796288988256,
+        "from": "grey",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
     "since": null,
@@ -47,7 +61,7 @@
   },
   "5C7md9mQMvy4h2UXtJRBk5eypDqERYh8foDCcLPibFTE8rVB": {
     "address": "5C7md9mQMvy4h2UXtJRBk5eypDqERYh8foDCcLPibFTE8rVB",
-    "colour": "grey",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -55,6 +69,13 @@
         "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
         "ruleVersion": "2026-12-01.1",
         "to": "grey"
+      },
+      {
+        "at": 1796288988256,
+        "from": "grey",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
     "since": null,
@@ -62,7 +83,7 @@
   },
   "5C9x5nCQugMqxRhYdkyJNLZrYKhwgq1mNBNoPKQNnLVqCcwz": {
     "address": "5C9x5nCQugMqxRhYdkyJNLZrYKhwgq1mNBNoPKQNnLVqCcwz",
-    "colour": "amber",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -70,9 +91,16 @@
         "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796030265000,
+    "since": null,
     "viaGroup": false
   },
   "5CAGNsGfuB9iigqdRSWWv2sFS1zUB5nxFEWLz9KWbj8QaxPD": {
@@ -139,7 +167,7 @@
   },
   "5CFLrj9QdfBUKnRKdEkVUHZk6bdxZdWL5gPoATuVmKhHKoJQ": {
     "address": "5CFLrj9QdfBUKnRKdEkVUHZk6bdxZdWL5gPoATuVmKhHKoJQ",
-    "colour": "grey",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -147,6 +175,13 @@
         "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
         "ruleVersion": "2026-12-01.1",
         "to": "grey"
+      },
+      {
+        "at": 1796288988256,
+        "from": "grey",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
     "since": null,
@@ -182,6 +217,22 @@
     "since": null,
     "viaGroup": false
   },
+  "5CKLp8AvbYxoez5rd3Q6fhCybDpW9QcKctZfpNLp4Nqbwa9n": {
+    "address": "5CKLp8AvbYxoez5rd3Q6fhCybDpW9QcKctZfpNLp4Nqbwa9n",
+    "colour": "red",
+    "group": "g-0f69199f",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-0f69199f, which is likely acting against FLOP testnet scoring rules. (via group g-0f69199f)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5CLwHHnXhHYHPrdp2x5fXvwYRn91nbonLy7G27bmKghGbMNn": {
     "address": "5CLwHHnXhHYHPrdp2x5fXvwYRn91nbonLy7G27bmKghGbMNn",
     "colour": "red",
@@ -195,6 +246,38 @@
       }
     ],
     "since": 1796080332000,
+    "viaGroup": false
+  },
+  "5CMZhqRw1S4yuSWBZo1ajRoYC3x9PVNxtU2FNSaDxb28zVoP": {
+    "address": "5CMZhqRw1S4yuSWBZo1ajRoYC3x9PVNxtU2FNSaDxb28zVoP",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5CPkM7KTpJTsxHdXBtkH46BN4KhagHqjWLQEq1qjyCZ9M8g5": {
+    "address": "5CPkM7KTpJTsxHdXBtkH46BN4KhagHqjWLQEq1qjyCZ9M8g5",
+    "colour": "red",
+    "group": "g-45626c4c",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loops with 9 miners, the largest 5ExyD6…: 994.0 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
     "viaGroup": false
   },
   "5CSHJNmCj3G64v5NCLkjZ1WaQmuMTFPE6YmPjpyR9uducikF": {
@@ -214,7 +297,7 @@
   },
   "5CSXaVRoPBhb1ucwZWRau1mQYsfHpK64JweZgwmRZtv1hJJs": {
     "address": "5CSXaVRoPBhb1ucwZWRau1mQYsfHpK64JweZgwmRZtv1hJJs",
-    "colour": "amber",
+    "colour": "none",
     "group": "g-de1eaef9",
     "history": [
       {
@@ -223,10 +306,49 @@
         "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796222689001,
+    "since": null,
     "viaGroup": false
+  },
+  "5CXSo1M8v13qLw7ALPEVnPhiv5FRWHJyvaK9VJ26aXqiwUoD": {
+    "address": "5CXSo1M8v13qLw7ALPEVnPhiv5FRWHJyvaK9VJ26aXqiwUoD",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5CXXnFLYGzdEuwE45zsytfehGen7dFGCnp4Jbhbvqy39GkVj": {
+    "address": "5CXXnFLYGzdEuwE45zsytfehGen7dFGCnp4Jbhbvqy39GkVj",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Received FLOP from wallets in group g-de1eaef9 and spent it on inference. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5CcLNL1vjmvvyN634C2kogxW1JXoJtzPXy4Te2u2LY8jFb89": {
     "address": "5CcLNL1vjmvvyN634C2kogxW1JXoJtzPXy4Te2u2LY8jFb89",
@@ -289,6 +411,22 @@
     "since": 1796068263000,
     "viaGroup": false
   },
+  "5ChineQ77ZA5kRBH694dipgvSyDC3GYrhUKoaCNQDvn8g1hP": {
+    "address": "5ChineQ77ZA5kRBH694dipgvSyDC3GYrhUKoaCNQDvn8g1hP",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5ChuVzmg3pUfbT7bfhWr2PmfGQsgMEEHTMkC1VY3dBGVTRE7": {
     "address": "5ChuVzmg3pUfbT7bfhWr2PmfGQsgMEEHTMkC1VY3dBGVTRE7",
     "colour": "amber",
@@ -305,9 +443,41 @@
     "since": 1796027394000,
     "viaGroup": false
   },
+  "5CiZqHKw6DXHTvb4fe3QNWenxVaq3V4gCkWqKJEV8MhgvHRF": {
+    "address": "5CiZqHKw6DXHTvb4fe3QNWenxVaq3V4gCkWqKJEV8MhgvHRF",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5CiwNtWok7C55RUruMcHJtXZq4grcXVYY8B2J8MNkDJQQMzu": {
+    "address": "5CiwNtWok7C55RUruMcHJtXZq4grcXVYY8B2J8MNkDJQQMzu",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5CkE62rg8TUbGXos3wq2b4oKz1sDwC593Yr8wxDrgTiW6naC": {
     "address": "5CkE62rg8TUbGXos3wq2b4oKz1sDwC593Yr8wxDrgTiW6naC",
-    "colour": "amber",
+    "colour": "none",
     "group": "g-de1eaef9",
     "history": [
       {
@@ -316,9 +486,48 @@
         "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796239276044,
+    "since": null,
+    "viaGroup": false
+  },
+  "5CkWQMSMNCrjW4qgy6jArou2MX5fxrorpaV7fGzoS2yRdLui": {
+    "address": "5CkWQMSMNCrjW4qgy6jArou2MX5fxrorpaV7fGzoS2yRdLui",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5CkjQJttt1QzAjME6Kjc94xrH4U7znAFTEgv6r5Y8hqizbfy": {
+    "address": "5CkjQJttt1QzAjME6Kjc94xrH4U7znAFTEgv6r5Y8hqizbfy",
+    "colour": "amber",
+    "group": "g-a2959d22",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-a2959d22, which holds more vouchers than the faucet allows. (via group g-a2959d22)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
     "viaGroup": true
   },
   "5Ckr32q4U9ng4NHmT2RrqBQmE4yh1jhSkv5pMFqAs8wrKkj5": {
@@ -338,7 +547,7 @@
   },
   "5CmLN3SeDfCNKjpnr1x2dA5Y7rZwx9r5S6NzypnFzs5uv2K3": {
     "address": "5CmLN3SeDfCNKjpnr1x2dA5Y7rZwx9r5S6NzypnFzs5uv2K3",
-    "colour": "amber",
+    "colour": "none",
     "group": "g-de1eaef9",
     "history": [
       {
@@ -347,9 +556,32 @@
         "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796239276044,
+    "since": null,
+    "viaGroup": false
+  },
+  "5Cnjm1ek6B89wN1H4LCwkVVbGQQ3ZJjdMuLpoKiXvzQ4ZtEV": {
+    "address": "5Cnjm1ek6B89wN1H4LCwkVVbGQQ3ZJjdMuLpoKiXvzQ4ZtEV",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
     "viaGroup": true
   },
   "5CnnfKcLLHH35VxSdT5Z8QVrmSrgfJcfs67Lmrq6u49cJ4zb": {
@@ -367,6 +599,22 @@
     ],
     "since": 1796088529000,
     "viaGroup": false
+  },
+  "5CoDyFo2Bn3jgz3QD31dfcaHetvsGMjfWwK5DMoZXncpcPsL": {
+    "address": "5CoDyFo2Bn3jgz3QD31dfcaHetvsGMjfWwK5DMoZXncpcPsL",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5CoEUvEw43huV12YDqZuMnaB2HGjSoyynADAdTDGTs9xtdNx": {
     "address": "5CoEUvEw43huV12YDqZuMnaB2HGjSoyynADAdTDGTs9xtdNx",
@@ -397,6 +645,22 @@
     ],
     "since": null,
     "viaGroup": false
+  },
+  "5CqxNZznTE7LrBPvnj7V87MVPYJybmcBtHUpz5afJLJswNri": {
+    "address": "5CqxNZznTE7LrBPvnj7V87MVPYJybmcBtHUpz5afJLJswNri",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5CrRbo5hGqE7T6AwXDB7JSsDmJe2VU5TCADJmkqYwRnSx2bq": {
     "address": "5CrRbo5hGqE7T6AwXDB7JSsDmJe2VU5TCADJmkqYwRnSx2bq",
@@ -444,6 +708,22 @@
     ],
     "since": 1796087862001,
     "viaGroup": false
+  },
+  "5CuBYodwyF72FmCX5y6AxFwRTK6G73pniSF9SMB3LSmSJQzQ": {
+    "address": "5CuBYodwyF72FmCX5y6AxFwRTK6G73pniSF9SMB3LSmSJQzQ",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5CvYJ7t8xzgKD8aUPPgKrLxUn3PKzRBmf7Gnden31MWnX5eN": {
     "address": "5CvYJ7t8xzgKD8aUPPgKrLxUn3PKzRBmf7Gnden31MWnX5eN",
@@ -554,7 +834,7 @@
   },
   "5D2CJ7mxxscZcKxwgRSpNbHFxiwPFXQCPUmWeznRrgjsJ5Fj": {
     "address": "5D2CJ7mxxscZcKxwgRSpNbHFxiwPFXQCPUmWeznRrgjsJ5Fj",
-    "colour": "grey",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -562,10 +842,33 @@
         "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
         "ruleVersion": "2026-12-01.1",
         "to": "grey"
+      },
+      {
+        "at": 1796288988256,
+        "from": "grey",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
     "since": null,
     "viaGroup": false
+  },
+  "5D3myBPdDCrG1i1ZEiXW7KbcXScyaiyv7u5QkN6BPLJ3gpaL": {
+    "address": "5D3myBPdDCrG1i1ZEiXW7KbcXScyaiyv7u5QkN6BPLJ3gpaL",
+    "colour": "red",
+    "group": "g-0f69199f",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-0f69199f, which is likely acting against FLOP testnet scoring rules. (via group g-0f69199f)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5D4nD7qSGAzQAygsqzUh2iA6dUNAQKQ7cGxdbrRM2G9Y7k1r": {
     "address": "5D4nD7qSGAzQAygsqzUh2iA6dUNAQKQ7cGxdbrRM2G9Y7k1r",
@@ -597,6 +900,22 @@
     "since": 1796207464000,
     "viaGroup": false
   },
+  "5D5PmpRB9WDNM2zxWDqXn9uShDmqFkDNRFh4Zu5UkeiizjkQ": {
+    "address": "5D5PmpRB9WDNM2zxWDqXn9uShDmqFkDNRFh4Zu5UkeiizjkQ",
+    "colour": "red",
+    "group": "g-0f69199f",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-0f69199f, which is likely acting against FLOP testnet scoring rules. (via group g-0f69199f)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5D5TVWSvqk93w1Busb8Vbey8j6Ps5dciB57DBVki3tKJoMjK": {
     "address": "5D5TVWSvqk93w1Busb8Vbey8j6Ps5dciB57DBVki3tKJoMjK",
     "colour": "amber",
@@ -627,6 +946,54 @@
     "since": 1796084553001,
     "viaGroup": false
   },
+  "5D5nrrazTv7iZzmKmjc84uCxUSmb7tiYoJPQj7wQoNKWCMyy": {
+    "address": "5D5nrrazTv7iZzmKmjc84uCxUSmb7tiYoJPQj7wQoNKWCMyy",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5D7BS1PLXuHvbYkFkwfy8gsy3RaFWznTcJAYXgB41AqnJnEg": {
+    "address": "5D7BS1PLXuHvbYkFkwfy8gsy3RaFWznTcJAYXgB41AqnJnEg",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5D8ypkoHjEmQGSwjhFtYA1zNzaCoNzg8Jx9igfTynWL21VFt": {
+    "address": "5D8ypkoHjEmQGSwjhFtYA1zNzaCoNzg8Jx9igfTynWL21VFt",
+    "colour": "red",
+    "group": "g-0f69199f",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-0f69199f, which is likely acting against FLOP testnet scoring rules. (via group g-0f69199f)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5DA41rZQnqXTtksArSYBjpWW75kZDozuq42vpzB7pUJzWt4e": {
     "address": "5DA41rZQnqXTtksArSYBjpWW75kZDozuq42vpzB7pUJzWt4e",
     "colour": "grey",
@@ -642,9 +1009,25 @@
     "since": null,
     "viaGroup": false
   },
+  "5DAnzMGZjFBzKS7K5SrkurX7BapH8NDnwDms5VgAw2i1VUpC": {
+    "address": "5DAnzMGZjFBzKS7K5SrkurX7BapH8NDnwDms5VgAw2i1VUpC",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5DB9bvKB6zdBtP3N8nmLhs1yWDBYsStAdESgpTC1GCBfYiYQ": {
     "address": "5DB9bvKB6zdBtP3N8nmLhs1yWDBYsStAdESgpTC1GCBfYiYQ",
-    "colour": "grey",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -652,10 +1035,33 @@
         "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
         "ruleVersion": "2026-12-01.1",
         "to": "grey"
+      },
+      {
+        "at": 1796288988256,
+        "from": "grey",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
     "since": null,
     "viaGroup": false
+  },
+  "5DBX7fQAgvkhpH7fsQjmCmZCkjhtCTwuv6dB4GQxxCQVr6cg": {
+    "address": "5DBX7fQAgvkhpH7fsQjmCmZCkjhtCTwuv6dB4GQxxCQVr6cg",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5DCcZMm8JAZjBdqMcyju11EhgqMZybDLTdBh9LAU1GowQAoe": {
     "address": "5DCcZMm8JAZjBdqMcyju11EhgqMZybDLTdBh9LAU1GowQAoe",
@@ -688,9 +1094,41 @@
     "since": 1796137049000,
     "viaGroup": false
   },
+  "5DEvHn1WmJwHjha8Cbi62rtj49av7pnazJi8q2qS5KxT9YZq": {
+    "address": "5DEvHn1WmJwHjha8Cbi62rtj49av7pnazJi8q2qS5KxT9YZq",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5DFtzumsaHmUHQkZbJLMtVs7U2Jh3kUZTMj5BYhhDZ5ezmQE": {
+    "address": "5DFtzumsaHmUHQkZbJLMtVs7U2Jh3kUZTMj5BYhhDZ5ezmQE",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5DG6Bvv9kQD29ky4UBNcGBpFi3FAHhWodVjVwqo5ZwXMHvmm": {
     "address": "5DG6Bvv9kQD29ky4UBNcGBpFi3FAHhWodVjVwqo5ZwXMHvmm",
-    "colour": "amber",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -698,10 +1136,33 @@
         "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796031613000,
+    "since": null,
     "viaGroup": false
+  },
+  "5DHP9Sqa7w2RGsDnqm1YQ642s2idbcGzm1MBDcSsGtZ9ENyk": {
+    "address": "5DHP9Sqa7w2RGsDnqm1YQ642s2idbcGzm1MBDcSsGtZ9ENyk",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5DHpFrhKVkNggMUVG43t9Lt1o1xi5DM4hjYZ8XBcd7KoYTaC": {
     "address": "5DHpFrhKVkNggMUVG43t9Lt1o1xi5DM4hjYZ8XBcd7KoYTaC",
@@ -717,6 +1178,22 @@
     ],
     "since": 1796136679000,
     "viaGroup": false
+  },
+  "5DMBAeYp3biBLDmThZLBsGNjULowZH9WxjjfJVGKMRXpZNg9": {
+    "address": "5DMBAeYp3biBLDmThZLBsGNjULowZH9WxjjfJVGKMRXpZNg9",
+    "colour": "amber",
+    "group": "g-a2959d22",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-a2959d22, which holds more vouchers than the faucet allows. (via group g-a2959d22)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5DMCmdgYnyvVWnHUQ1SFjtjbjxzMx1zfbmdqgKV1diw61phC": {
     "address": "5DMCmdgYnyvVWnHUQ1SFjtjbjxzMx1zfbmdqgKV1diw61phC",
@@ -748,6 +1225,38 @@
     "since": 1796085720000,
     "viaGroup": false
   },
+  "5DQHx33qaozWLsK3rgRwNqqq3JwERENZBUiR6z7Mytfg56BF": {
+    "address": "5DQHx33qaozWLsK3rgRwNqqq3JwERENZBUiR6z7Mytfg56BF",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loops with 12 miners, the largest 5Cwakf…: 550.0 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": false
+  },
+  "5DQXXeYNpH6BuwAvjtgz38JpBxNHdiCiyAxtQG5AnRdNoaf2": {
+    "address": "5DQXXeYNpH6BuwAvjtgz38JpBxNHdiCiyAxtQG5AnRdNoaf2",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loops with 12 miners, the largest 5Cwakf…: 550.0 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": false
+  },
   "5DRfgSmznMcEzrWu48DcZN2bm2Vm2NBfGchHEwLu5fTVGVZi": {
     "address": "5DRfgSmznMcEzrWu48DcZN2bm2Vm2NBfGchHEwLu5fTVGVZi",
     "colour": "red",
@@ -765,7 +1274,7 @@
   },
   "5DRwrW3QHr9HfzhpAH8X7bh9RF3ru71v3ENPwvqy5L3nmk8L": {
     "address": "5DRwrW3QHr9HfzhpAH8X7bh9RF3ru71v3ENPwvqy5L3nmk8L",
-    "colour": "amber",
+    "colour": "none",
     "group": "g-de1eaef9",
     "history": [
       {
@@ -774,10 +1283,17 @@
         "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796239276044,
-    "viaGroup": true
+    "since": null,
+    "viaGroup": false
   },
   "5DSAUbBj1tz67vab5T9C355ZAyQh3vgZ59WS1kWWw3hNwtDr": {
     "address": "5DSAUbBj1tz67vab5T9C355ZAyQh3vgZ59WS1kWWw3hNwtDr",
@@ -809,6 +1325,22 @@
     "since": null,
     "viaGroup": false
   },
+  "5DUExjvm2Sj7YPFXg9cPeYXX4ZZgS5d3R2MPPhyovKiFfdW9": {
+    "address": "5DUExjvm2Sj7YPFXg9cPeYXX4ZZgS5d3R2MPPhyovKiFfdW9",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5DUNXf94mk8DMhFuDnogVK1VqUdLzHtTzrDXxcaHeEjdQMm2": {
     "address": "5DUNXf94mk8DMhFuDnogVK1VqUdLzHtTzrDXxcaHeEjdQMm2",
     "colour": "red",
@@ -839,6 +1371,54 @@
     "since": 1796207670000,
     "viaGroup": false
   },
+  "5DWomG5JV1PDLSjgEm2UPUXAESVmKEuMs8DWFR29KRCHttHN": {
+    "address": "5DWomG5JV1PDLSjgEm2UPUXAESVmKEuMs8DWFR29KRCHttHN",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5DXossQu2MJ59qkU7VN2NVBPQS3W6QNrMh2GnABrzxfPgYb4": {
+    "address": "5DXossQu2MJ59qkU7VN2NVBPQS3W6QNrMh2GnABrzxfPgYb4",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5DYZ1AyTuqCWX4uazj9GkqqBZ97sCpFKdMXHyddVT74b6aWc": {
+    "address": "5DYZ1AyTuqCWX4uazj9GkqqBZ97sCpFKdMXHyddVT74b6aWc",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5Dc6GB9qbutzSB6RuaBLAD841DgBXnDHoPiSVRgAngKxKqCS": {
     "address": "5Dc6GB9qbutzSB6RuaBLAD841DgBXnDHoPiSVRgAngKxKqCS",
     "colour": "red",
@@ -857,7 +1437,7 @@
   },
   "5DcfGkpg3KAUosTzEwN3hbBigAChQWaiCrGFeRm3QRZ9dqX4": {
     "address": "5DcfGkpg3KAUosTzEwN3hbBigAChQWaiCrGFeRm3QRZ9dqX4",
-    "colour": "amber",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -865,9 +1445,16 @@
         "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796159784000,
+    "since": null,
     "viaGroup": false
   },
   "5Df3aJ1SfM5VGtNLxDx2AiBNqcYP5vetqZ4H8hWf6ka6CqPh": {
@@ -884,6 +1471,38 @@
     ],
     "since": 1796068009000,
     "viaGroup": false
+  },
+  "5DfKbLAJYREbTbEdeRFsn19CV1LhVNUeA1rkANtiBHSPKe29": {
+    "address": "5DfKbLAJYREbTbEdeRFsn19CV1LhVNUeA1rkANtiBHSPKe29",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5DhTWUmk5UhUVnG6qeuoGnhdXDjqumbjSZxdSA9nXxgQqhPm": {
+    "address": "5DhTWUmk5UhUVnG6qeuoGnhdXDjqumbjSZxdSA9nXxgQqhPm",
+    "colour": "amber",
+    "group": "g-7c44e08b",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Received FLOP from wallets in group g-7c44e08b and spent it on inference. (via group g-7c44e08b)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5Dk6nmJ7sCvMr7KQpNmrzo4hvKCMaW2NQZTgfooadosaQ1C8": {
     "address": "5Dk6nmJ7sCvMr7KQpNmrzo4hvKCMaW2NQZTgfooadosaQ1C8",
@@ -932,7 +1551,7 @@
   },
   "5DqrbUEkcguvm51hh2ptd7bvd5LWiyTxB9Meh8HHRnWdySz8": {
     "address": "5DqrbUEkcguvm51hh2ptd7bvd5LWiyTxB9Meh8HHRnWdySz8",
-    "colour": "red",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -940,9 +1559,16 @@
         "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5Ci3UG…: 54.0 FLOP returned.",
         "ruleVersion": "2026-12-01.1",
         "to": "red"
+      },
+      {
+        "at": 1796288988256,
+        "from": "red",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796065527000,
+    "since": null,
     "viaGroup": false
   },
   "5DtteuYT9uZNKcNFCb88WNTJpPCh4BEwFnxoroQHrCkKsyJt": {
@@ -958,6 +1584,22 @@
       }
     ],
     "since": 1796082885000,
+    "viaGroup": false
+  },
+  "5Dv6bLgQkZwcRZsqiJqV9gJ2a41fZVY7veu3MjJFpFw8ibmL": {
+    "address": "5Dv6bLgQkZwcRZsqiJqV9gJ2a41fZVY7veu3MjJFpFw8ibmL",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loops with 12 miners, the largest 5Cwakf…: 550.0 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
     "viaGroup": false
   },
   "5DvyxbpFn9hq7qWM5XqAUPNFaZ3fvXR6RxSV4ys7X9wsLygD": {
@@ -992,7 +1634,7 @@
   },
   "5E1bai81Y2U2A1FVhzGXAcfhgFFNPXafM8RWEkDto6qyjjeV": {
     "address": "5E1bai81Y2U2A1FVhzGXAcfhgFFNPXafM8RWEkDto6qyjjeV",
-    "colour": "red",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -1000,10 +1642,80 @@
         "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5Ci3UG…: 55.0 FLOP returned.",
         "ruleVersion": "2026-12-01.1",
         "to": "red"
+      },
+      {
+        "at": 1796288988256,
+        "from": "red",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796066586001,
+    "since": null,
     "viaGroup": false
+  },
+  "5E47jNhL1Y8MZqMpKzYExqj6ckiR7fLpNMi3HD3Lo8ZnJkWz": {
+    "address": "5E47jNhL1Y8MZqMpKzYExqj6ckiR7fLpNMi3HD3Lo8ZnJkWz",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5E6kCncMe4RZFrLiM27r5xTXzWfRhkKaxQeJ71FiVkUUbSPa": {
+    "address": "5E6kCncMe4RZFrLiM27r5xTXzWfRhkKaxQeJ71FiVkUUbSPa",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5E7RFxch4LAdn8EnHCzgfa7LZCjNZt9zff4YUhxt7m3Qq8hv": {
+    "address": "5E7RFxch4LAdn8EnHCzgfa7LZCjNZt9zff4YUhxt7m3Qq8hv",
+    "colour": "red",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5FWZzV…: 1,537.3 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": false
+  },
+  "5E7VCeTpotPc87wAFiSnjrKo5xrdtj7xsvuYUsVgNrvHryTP": {
+    "address": "5E7VCeTpotPc87wAFiSnjrKo5xrdtj7xsvuYUsVgNrvHryTP",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5E7kmFp1vhdnmVQUX9D9vMrwboGp7UHEoitGX3wyo9RgiZ61": {
     "address": "5E7kmFp1vhdnmVQUX9D9vMrwboGp7UHEoitGX3wyo9RgiZ61",
@@ -1022,7 +1734,7 @@
   },
   "5E9PVbWjvLBUQCe3wm1fYdG7aCR5EHWopPFAn1uZb9P4o2Nf": {
     "address": "5E9PVbWjvLBUQCe3wm1fYdG7aCR5EHWopPFAn1uZb9P4o2Nf",
-    "colour": "amber",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -1030,10 +1742,33 @@
         "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796031536000,
+    "since": null,
     "viaGroup": false
+  },
+  "5ECXZy9tuNV1i8jdbX5SkCpHyPKebSghEwu9UUVfX78iAAmR": {
+    "address": "5ECXZy9tuNV1i8jdbX5SkCpHyPKebSghEwu9UUVfX78iAAmR",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5ECtifN794J9g6PjhPH4kD2JCTKN2mjepnr6PwcVcxhQQEwe": {
     "address": "5ECtifN794J9g6PjhPH4kD2JCTKN2mjepnr6PwcVcxhQQEwe",
@@ -1049,6 +1784,22 @@
     ],
     "since": 1796067803000,
     "viaGroup": false
+  },
+  "5EG6rjX5EHSKrw6FW4QPGsJRp76FnuykJ5twb1sg1cKnpqJG": {
+    "address": "5EG6rjX5EHSKrw6FW4QPGsJRp76FnuykJ5twb1sg1cKnpqJG",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5EJB5i7c8bd2QTQk4PLX56sneKFAvE3zMFYF8Nx5R2v2bBQ6": {
     "address": "5EJB5i7c8bd2QTQk4PLX56sneKFAvE3zMFYF8Nx5R2v2bBQ6",
@@ -1095,6 +1846,54 @@
     ],
     "since": 1796080568000,
     "viaGroup": false
+  },
+  "5ENuBxK8MWyskCzZNTmUJeEwj5yu1r4YkAdmDv8KGQVbABUf": {
+    "address": "5ENuBxK8MWyskCzZNTmUJeEwj5yu1r4YkAdmDv8KGQVbABUf",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5ENv1NEveSWQHnvxgrcNJKHHKJsXxCT347LwEnq1JSueYFQB": {
+    "address": "5ENv1NEveSWQHnvxgrcNJKHHKJsXxCT347LwEnq1JSueYFQB",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loops with 12 miners, the largest 5Cwakf…: 550.0 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": false
+  },
+  "5EQ6QK1rgMWiHjZoy3bEDAZxu1Az81wYzteX98jCh9aSWsKJ": {
+    "address": "5EQ6QK1rgMWiHjZoy3bEDAZxu1Az81wYzteX98jCh9aSWsKJ",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5ER5ACZ9gAEimhq2QMXhDygazuxDURF8RE9SbndfMHqrFqzT": {
     "address": "5ER5ACZ9gAEimhq2QMXhDygazuxDURF8RE9SbndfMHqrFqzT",
@@ -1187,6 +1986,22 @@
     "since": 1796239276044,
     "viaGroup": true
   },
+  "5EUii5RsyRjiASWV3SeMy9KAEKdQwKifMyzmwHcd51nD4w3d": {
+    "address": "5EUii5RsyRjiASWV3SeMy9KAEKdQwKifMyzmwHcd51nD4w3d",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5EUoyHUPzDHy1cphGNpiYjrE1kJvBiFYzAZkGo9kJa1CCmir": {
     "address": "5EUoyHUPzDHy1cphGNpiYjrE1kJvBiFYzAZkGo9kJa1CCmir",
     "colour": "red",
@@ -1247,6 +2062,22 @@
     "since": null,
     "viaGroup": false
   },
+  "5EY7RgpfELWaap7ERdmxgJeiSet7Ust7DMD684cNNcVPit3h": {
+    "address": "5EY7RgpfELWaap7ERdmxgJeiSet7Ust7DMD684cNNcVPit3h",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5EZ6UJGtTJdBNWDdjbBByMoHkJ2fG9muqWFECMqQcYn2gwPS": {
     "address": "5EZ6UJGtTJdBNWDdjbBByMoHkJ2fG9muqWFECMqQcYn2gwPS",
     "colour": "red",
@@ -1276,6 +2107,52 @@
     ],
     "since": null,
     "viaGroup": false
+  },
+  "5EZtQCHCN6TqzD3Es2TbQ9MjAWriuR4rG7hsZWQdVCyX362A": {
+    "address": "5EZtQCHCN6TqzD3Es2TbQ9MjAWriuR4rG7hsZWQdVCyX362A",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": false
+  },
+  "5EZuAvYQvDYeBmJPyn5p2Sx9T8Urj2puJYxPHeEJ57CRbTME": {
+    "address": "5EZuAvYQvDYeBmJPyn5p2Sx9T8Urj2puJYxPHeEJ57CRbTME",
+    "colour": "grey",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "grey"
+      }
+    ],
+    "since": null,
+    "viaGroup": false
+  },
+  "5EbDJRdiHyDfnipyebaRiY5ePHyyD965TRzrwqqN9irnT99o": {
+    "address": "5EbDJRdiHyDfnipyebaRiY5ePHyyD965TRzrwqqN9irnT99o",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5EbmapgP6PEbSMnMqcMLZQMZTeveDZmyyZDsktUw5u21xxFq": {
     "address": "5EbmapgP6PEbSMnMqcMLZQMZTeveDZmyyZDsktUw5u21xxFq",
@@ -1352,6 +2229,22 @@
     "since": 1796086370000,
     "viaGroup": false
   },
+  "5EjkLvoLQJBJyneLRWaqoaMyVNgV7psECkwaS8wGD78CZ54N": {
+    "address": "5EjkLvoLQJBJyneLRWaqoaMyVNgV7psECkwaS8wGD78CZ54N",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5EnF7BtTRANt9UFM7awB3G9R4x2h9YW6nhzj6hVqcZSDhZha": {
     "address": "5EnF7BtTRANt9UFM7awB3G9R4x2h9YW6nhzj6hVqcZSDhZha",
     "colour": "red",
@@ -1368,9 +2261,24 @@
     "since": 1796080220000,
     "viaGroup": false
   },
+  "5EpFk5woquXp7fpmGPMELw51xhWzivN4Cc5n8BnRBRhcCR89": {
+    "address": "5EpFk5woquXp7fpmGPMELw51xhWzivN4Cc5n8BnRBRhcCR89",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": false
+  },
   "5EpwhJRKDQfPHq6h8vo5dKZnwWDHKcNBtccgi2vVctH47Swx": {
     "address": "5EpwhJRKDQfPHq6h8vo5dKZnwWDHKcNBtccgi2vVctH47Swx",
-    "colour": "grey",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -1378,6 +2286,13 @@
         "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
         "ruleVersion": "2026-12-01.1",
         "to": "grey"
+      },
+      {
+        "at": 1796288988256,
+        "from": "grey",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
     "since": null,
@@ -1536,6 +2451,37 @@
     "since": 1796078348000,
     "viaGroup": false
   },
+  "5F49tJR2xp9bHR943iHGSiCYFyVAEHBUDrB3HwQ4oU35M7Tq": {
+    "address": "5F49tJR2xp9bHR943iHGSiCYFyVAEHBUDrB3HwQ4oU35M7Tq",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": false
+  },
+  "5F4NYFphzGCB8cGtzuFbGKzVXmbaVyihkChxtqwmz9bx64Ny": {
+    "address": "5F4NYFphzGCB8cGtzuFbGKzVXmbaVyihkChxtqwmz9bx64Ny",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5F4mpteYgW6YQ9LekJcjvDzuC2LV3b8vb9ihJULXog342hJe": {
     "address": "5F4mpteYgW6YQ9LekJcjvDzuC2LV3b8vb9ihJULXog342hJe",
     "colour": "red",
@@ -1550,6 +2496,22 @@
     ],
     "since": 1796090413000,
     "viaGroup": false
+  },
+  "5F7FwjzsfHjHgPe2fPYigtN8fkEuDi8v8kKVFCCUK5iTLVju": {
+    "address": "5F7FwjzsfHjHgPe2fPYigtN8fkEuDi8v8kKVFCCUK5iTLVju",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5F7LoXUhsGnSXHdgqGkJnFkuD7yBrtapKhbUCPZQmjcnwHUM": {
     "address": "5F7LoXUhsGnSXHdgqGkJnFkuD7yBrtapKhbUCPZQmjcnwHUM",
@@ -1567,9 +2529,57 @@
     "since": 1796210399000,
     "viaGroup": false
   },
+  "5F9DLWMCKedXv445FbsDJs6tjgoFMMtpuEcpqVnp7nz8vXZu": {
+    "address": "5F9DLWMCKedXv445FbsDJs6tjgoFMMtpuEcpqVnp7nz8vXZu",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5F9gwreMobadSdBUpDpSjsHM6cHFj4ejQVTmzurdCg581fSt": {
+    "address": "5F9gwreMobadSdBUpDpSjsHM6cHFj4ejQVTmzurdCg581fSt",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5FFBnXHjS7EN6pyBNQbdeH7s1y8bak4Ak8W9gz5ihDM6YXQd": {
+    "address": "5FFBnXHjS7EN6pyBNQbdeH7s1y8bak4Ak8W9gz5ihDM6YXQd",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5FH5R726s1t5sABVLh5Q4pEqP3bhg2h7Uy1ire5B1PScgWn7": {
     "address": "5FH5R726s1t5sABVLh5Q4pEqP3bhg2h7Uy1ire5B1PScgWn7",
-    "colour": "red",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -1577,10 +2587,33 @@
         "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5DA6bU…: 61.6 FLOP returned.",
         "ruleVersion": "2026-12-01.1",
         "to": "red"
+      },
+      {
+        "at": 1796288988256,
+        "from": "red",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796137454000,
+    "since": null,
     "viaGroup": false
+  },
+  "5FHGhAmVC9qiZSvBJg6bRa7kpvMbVHpXfwGJuV2CYrZxgYq9": {
+    "address": "5FHGhAmVC9qiZSvBJg6bRa7kpvMbVHpXfwGJuV2CYrZxgYq9",
+    "colour": "amber",
+    "group": "g-a2959d22",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-a2959d22, which holds more vouchers than the faucet allows. (via group g-a2959d22)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5FHp2aaXpytQEB3xMSasoF57vuC36NQNzfF7p5MvPSFFME7w": {
     "address": "5FHp2aaXpytQEB3xMSasoF57vuC36NQNzfF7p5MvPSFFME7w",
@@ -1657,6 +2690,22 @@
     ],
     "since": 1796219388000,
     "viaGroup": false
+  },
+  "5FV5PvDDLYNrtCTPKEwvV6zPYkSXvz69yrTzacGD2abwKMDr": {
+    "address": "5FV5PvDDLYNrtCTPKEwvV6zPYkSXvz69yrTzacGD2abwKMDr",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5FWnX3G8a9GDvmDzYVx7wUXMbQ1csLFnbLuqzpJTFqXFZRtM": {
     "address": "5FWnX3G8a9GDvmDzYVx7wUXMbQ1csLFnbLuqzpJTFqXFZRtM",
@@ -1750,6 +2799,22 @@
     "since": 1796080574000,
     "viaGroup": false
   },
+  "5FeT8AyetainZk8WaNJiicTkPnCZiRtcWT3Td5Pmzc2uoGdG": {
+    "address": "5FeT8AyetainZk8WaNJiicTkPnCZiRtcWT3Td5Pmzc2uoGdG",
+    "colour": "red",
+    "group": "g-0f69199f",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loops with 8 miners, the largest 5Ekc9E…: 400.0 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": false
+  },
   "5Ff3bjDYFRcUBKrpF49V11ZYRe3gSqBAECZUDkKS2Q93FqcJ": {
     "address": "5Ff3bjDYFRcUBKrpF49V11ZYRe3gSqBAECZUDkKS2Q93FqcJ",
     "colour": "red",
@@ -1783,7 +2848,7 @@
   },
   "5FhXApZUtwxsMx7nELWycopyoH7LT9MiNECgeQwKNb4EFFFw": {
     "address": "5FhXApZUtwxsMx7nELWycopyoH7LT9MiNECgeQwKNb4EFFFw",
-    "colour": "grey",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -1791,9 +2856,47 @@
         "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
         "ruleVersion": "2026-12-01.1",
         "to": "grey"
+      },
+      {
+        "at": 1796288988256,
+        "from": "grey",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
     "since": null,
+    "viaGroup": false
+  },
+  "5FiYESTkTYZ1iP8Tb8f5dM5gCZcQbXitXq62eDEH918Srs3n": {
+    "address": "5FiYESTkTYZ1iP8Tb8f5dM5gCZcQbXitXq62eDEH918Srs3n",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5FjDWGkMW8WnbocB9AXYmgkWHw7DFqtNpvDayHfe3P5daXkP": {
+    "address": "5FjDWGkMW8WnbocB9AXYmgkWHw7DFqtNpvDayHfe3P5daXkP",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
     "viaGroup": false
   },
   "5FjKsAMovWpVPFkbqX7sErhxfdhmc1owPuWbGn3Xg7H6Tcie": {
@@ -1842,6 +2945,22 @@
     "since": 1796083834000,
     "viaGroup": false
   },
+  "5FjsXW2nzo1Ss34tR4nEUmaNN22StgrhgryQyNC9EegjwypL": {
+    "address": "5FjsXW2nzo1Ss34tR4nEUmaNN22StgrhgryQyNC9EegjwypL",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5FnNFQc3X5xBG2ytaRtfps4GxKwHQQTeUYdEX5yz6ZaiBp8M": {
     "address": "5FnNFQc3X5xBG2ytaRtfps4GxKwHQQTeUYdEX5yz6ZaiBp8M",
     "colour": "red",
@@ -1859,7 +2978,7 @@
   },
   "5Fq1xWQsbHSY2SyV9TJmqN8xCpRPdCbvB45thyuCjSgZATeY": {
     "address": "5Fq1xWQsbHSY2SyV9TJmqN8xCpRPdCbvB45thyuCjSgZATeY",
-    "colour": "amber",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -1867,9 +2986,16 @@
         "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796031592000,
+    "since": null,
     "viaGroup": false
   },
   "5Fq5jmD4NVBfVtxwpDtpfsWYLpee7Ww2oJBnVpqRXxKu6hC3": {
@@ -1951,7 +3077,7 @@
   },
   "5G4Rut1GoVnHXyQdyDRJHszkL7hqev6QJUyRByx8bGBQxB6X": {
     "address": "5G4Rut1GoVnHXyQdyDRJHszkL7hqev6QJUyRByx8bGBQxB6X",
-    "colour": "amber",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -1959,10 +3085,33 @@
         "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796030119000,
+    "since": null,
     "viaGroup": false
+  },
+  "5G4fFFcL4nyXTrnbTMankVaC4c6KPpSatpAphoGiuQoAQfZ5": {
+    "address": "5G4fFFcL4nyXTrnbTMankVaC4c6KPpSatpAphoGiuQoAQfZ5",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5G6Qz4c9mBRdHQnUehqSVXPt3a1NkLDBGhXEizWc83n4zpho": {
     "address": "5G6Qz4c9mBRdHQnUehqSVXPt3a1NkLDBGhXEizWc83n4zpho",
@@ -2024,6 +3173,37 @@
       }
     ],
     "since": 1796065244000,
+    "viaGroup": false
+  },
+  "5GDpCuDCY68GHjygseLN9VobZZ3XdmA8EQhPrxGUj1AhJkeg": {
+    "address": "5GDpCuDCY68GHjygseLN9VobZZ3XdmA8EQhPrxGUj1AhJkeg",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5GFiiswDDxMa4TfhqNPGS2YpVwygjCQxXbYHNX3YbFzf5yLV": {
+    "address": "5GFiiswDDxMa4TfhqNPGS2YpVwygjCQxXbYHNX3YbFzf5yLV",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
     "viaGroup": false
   },
   "5GGckrcCjef7yMrYc8B3mJfq897e3iJdeebD9yjRjyUf2tb4": {
@@ -2089,7 +3269,7 @@
   },
   "5GNyQFCVRoYfFmfajEqmyKQPnNvLSp8R6tB5JuC2Zhst2Eif": {
     "address": "5GNyQFCVRoYfFmfajEqmyKQPnNvLSp8R6tB5JuC2Zhst2Eif",
-    "colour": "grey",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -2097,10 +3277,33 @@
         "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
         "ruleVersion": "2026-12-01.1",
         "to": "grey"
+      },
+      {
+        "at": 1796288988256,
+        "from": "grey",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
     "since": null,
     "viaGroup": false
+  },
+  "5GR1KcH4rYpmxFJfuH8uKQuWTrAb5g5o1hHXdhAvo582M6is": {
+    "address": "5GR1KcH4rYpmxFJfuH8uKQuWTrAb5g5o1hHXdhAvo582M6is",
+    "colour": "red",
+    "group": "g-0f69199f",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-0f69199f, which is likely acting against FLOP testnet scoring rules. (via group g-0f69199f)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5GTPMRYgb8UoWNnH6Ag7MCFbdwRnZau68v9GtqrGgvVcgqin": {
     "address": "5GTPMRYgb8UoWNnH6Ag7MCFbdwRnZau68v9GtqrGgvVcgqin",
@@ -2119,7 +3322,7 @@
   },
   "5GTrhEEiAm2yLWpQcGjGbQQJreaDBL1qjto2eexFVWo3mtjr": {
     "address": "5GTrhEEiAm2yLWpQcGjGbQQJreaDBL1qjto2eexFVWo3mtjr",
-    "colour": "red",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -2127,10 +3330,33 @@
         "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5Ci3UG…: 53.1 FLOP returned.",
         "ruleVersion": "2026-12-01.1",
         "to": "red"
+      },
+      {
+        "at": 1796288988256,
+        "from": "red",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796066671000,
+    "since": null,
     "viaGroup": false
+  },
+  "5GUDpCW9M3Rd38Gdf88JPJMQMtxy354Ba9nQAne4z74z4Ydn": {
+    "address": "5GUDpCW9M3Rd38Gdf88JPJMQMtxy354Ba9nQAne4z74z4Ydn",
+    "colour": "amber",
+    "group": "g-a2959d22",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-a2959d22, which holds more vouchers than the faucet allows. (via group g-a2959d22)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5GWN6J1GHjrqdGPZKBUSjvyZsb1tG1NWjj8nq6xthKBbhHtK": {
     "address": "5GWN6J1GHjrqdGPZKBUSjvyZsb1tG1NWjj8nq6xthKBbhHtK",
@@ -2181,7 +3407,7 @@
   },
   "5GbQXQs325skVYRPUKEVybeWErX8nuyjQSZULQXhVWv4GKca": {
     "address": "5GbQXQs325skVYRPUKEVybeWErX8nuyjQSZULQXhVWv4GKca",
-    "colour": "red",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -2189,9 +3415,16 @@
         "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5Ci3UG…: 61.6 FLOP returned.",
         "ruleVersion": "2026-12-01.1",
         "to": "red"
+      },
+      {
+        "at": 1796288988256,
+        "from": "red",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796137492000,
+    "since": null,
     "viaGroup": false
   },
   "5GbdJym6MTyCriC6bcXcKk8X9cgYEnZrTVzm3evhzyk3KNQE": {
@@ -2209,6 +3442,22 @@
     "since": null,
     "viaGroup": false
   },
+  "5GcEhyqoYgndFdx8FxGfZNWogVeTg2kNsoGz49NtG1yLXGnA": {
+    "address": "5GcEhyqoYgndFdx8FxGfZNWogVeTg2kNsoGz49NtG1yLXGnA",
+    "colour": "red",
+    "group": "g-45626c4c",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loops with 9 miners, the largest 5ExyD6…: 994.0 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": false
+  },
   "5GeHcRaLkthFPWFEs3G2SMiafSzjciKqX2ZQ9DCUbuTjP4DK": {
     "address": "5GeHcRaLkthFPWFEs3G2SMiafSzjciKqX2ZQ9DCUbuTjP4DK",
     "colour": "red",
@@ -2222,6 +3471,54 @@
       }
     ],
     "since": 1796235273000,
+    "viaGroup": false
+  },
+  "5Gea9cLeiGaCMHA1FpkSVEKQhphi4b4wrFaP31bDzDNKbGEY": {
+    "address": "5Gea9cLeiGaCMHA1FpkSVEKQhphi4b4wrFaP31bDzDNKbGEY",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5GgSZiuX6bCRiJTmMjXSDWRi1UWEDzp1AU8ahJzVLvpZ28E3": {
+    "address": "5GgSZiuX6bCRiJTmMjXSDWRi1UWEDzp1AU8ahJzVLvpZ28E3",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5GihGdszsanRi6U4MLpCUi2A563nXqT4m92UZTuScrxTVBPj": {
+    "address": "5GihGdszsanRi6U4MLpCUi2A563nXqT4m92UZTuScrxTVBPj",
+    "colour": "red",
+    "group": "g-0f69199f",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loops with 8 miners, the largest 5Ekc9E…: 400.0 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
     "viaGroup": false
   },
   "5GiznKM1LYHMAVzsC9havGuTeiAY7okv9MQdB74uwxZoW9GW": {
@@ -2257,7 +3554,7 @@
   },
   "5Gjg2boSiEZnmyYMkb2QmSnrBG5x8NpRt55tHpfJi8Chbu34": {
     "address": "5Gjg2boSiEZnmyYMkb2QmSnrBG5x8NpRt55tHpfJi8Chbu34",
-    "colour": "amber",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -2265,9 +3562,16 @@
         "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796029651000,
+    "since": null,
     "viaGroup": false
   },
   "5Gjtxpx2NxitiXJ1ehm36Vwc8YzsKZeUxzBKfhVC5s96VN3c": {
@@ -2301,6 +3605,21 @@
     "since": 1796086369000,
     "viaGroup": false
   },
+  "5GsBBAEmzDYJ5gcz54Uv9gU5zD3NpkWUge51K1aGxLosjs2m": {
+    "address": "5GsBBAEmzDYJ5gcz54Uv9gU5zD3NpkWUge51K1aGxLosjs2m",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": false
+  },
   "5GsKq2nVPHgc4uk228QgW6MzTeauHVKYMbVwDoeyw7wZ74ix": {
     "address": "5GsKq2nVPHgc4uk228QgW6MzTeauHVKYMbVwDoeyw7wZ74ix",
     "colour": "red",
@@ -2331,9 +3650,25 @@
     "since": 1796137269000,
     "viaGroup": false
   },
+  "5GswoccW7hKkVg2DriZDUEaHCPnsGLk4jUREJHKJuxZiixD8": {
+    "address": "5GswoccW7hKkVg2DriZDUEaHCPnsGLk4jUREJHKJuxZiixD8",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5GvKCRKSWekJSWxn5zmrmc3TMnpQzroDZngMsDeMVzKjBNmh": {
     "address": "5GvKCRKSWekJSWxn5zmrmc3TMnpQzroDZngMsDeMVzKjBNmh",
-    "colour": "amber",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -2341,9 +3676,16 @@
         "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796030102000,
+    "since": null,
     "viaGroup": false
   },
   "5GvbBduwuod77uLtpkfkC952C4o62fgYsWS4xwogK52nP2GY": {
@@ -2361,6 +3703,22 @@
     ],
     "since": 1796027498001,
     "viaGroup": false
+  },
+  "5GvcSi9vSrYjczunBrT5EvcsDD4nYtTCCGXZcL6ACMUR2W2m": {
+    "address": "5GvcSi9vSrYjczunBrT5EvcsDD4nYtTCCGXZcL6ACMUR2W2m",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5Gxj4YyKwRcbjC9RU5rvhhWno2pDDq5nhX65Atz5ffrbQCK9": {
     "address": "5Gxj4YyKwRcbjC9RU5rvhhWno2pDDq5nhX65Atz5ffrbQCK9",
@@ -2440,6 +3798,38 @@
     "since": 1796068147002,
     "viaGroup": false
   },
+  "5H4nW6wsKgTREDhK85VC4hCiZ3Jafm1paXtyfVeMwdLTNHXL": {
+    "address": "5H4nW6wsKgTREDhK85VC4hCiZ3Jafm1paXtyfVeMwdLTNHXL",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5HCYE8eDGmdJiSicdkPeAD1CUA4JWssQ3fPJibBPFkrSPFja": {
+    "address": "5HCYE8eDGmdJiSicdkPeAD1CUA4JWssQ3fPJibBPFkrSPFja",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5HDjAijPm6cEczzyUWqQRXN6T1H8bkcXKCFNNG6TwzTztWeY": {
     "address": "5HDjAijPm6cEczzyUWqQRXN6T1H8bkcXKCFNNG6TwzTztWeY",
     "colour": "red",
@@ -2488,7 +3878,7 @@
   },
   "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF": {
     "address": "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF",
-    "colour": "amber",
+    "colour": "none",
     "group": "g-de1eaef9",
     "history": [
       {
@@ -2497,9 +3887,48 @@
         "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796239276044,
+    "since": null,
+    "viaGroup": false
+  },
+  "5HHPx85v7yDMqBc12TMsws9Sfdg6WKM43xcq77fPgTt3cJLY": {
+    "address": "5HHPx85v7yDMqBc12TMsws9Sfdg6WKM43xcq77fPgTt3cJLY",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5HHYncFk41PdoMNwAJoTJiANJKZ3QGj8JnYny4LbY5tCeDKn": {
+    "address": "5HHYncFk41PdoMNwAJoTJiANJKZ3QGj8JnYny4LbY5tCeDKn",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
     "viaGroup": true
   },
   "5HKjCJEawBHtwofkn8oEwzHwgFT1D5Fox3aL2gD14RBQvAJy": {
@@ -2530,6 +3959,22 @@
       }
     ],
     "since": 1796141389000,
+    "viaGroup": false
+  },
+  "5HNCAtJbVxtEfw9r4Zqx6cm3LSvVZQnhHaLC15FgjtKYfx2E": {
+    "address": "5HNCAtJbVxtEfw9r4Zqx6cm3LSvVZQnhHaLC15FgjtKYfx2E",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
     "viaGroup": false
   },
   "5HNFGVfiX3cgRKWrJaghnNzfQc9aVP5idJ8hDzLnppRGsu68": {
@@ -2579,7 +4024,7 @@
   },
   "5HR9CAGgjUL3bPL9dpXbD1CbBGZMTUZaHVyifVswRFM4FhK1": {
     "address": "5HR9CAGgjUL3bPL9dpXbD1CbBGZMTUZaHVyifVswRFM4FhK1",
-    "colour": "grey",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -2587,10 +4032,49 @@
         "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
         "ruleVersion": "2026-12-01.1",
         "to": "grey"
+      },
+      {
+        "at": 1796288988256,
+        "from": "grey",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
     "since": null,
     "viaGroup": false
+  },
+  "5HRdpAdEwwkrpTZHFLHo3V3JkirC8HXHSGXUFKQPyW3vH7Hz": {
+    "address": "5HRdpAdEwwkrpTZHFLHo3V3JkirC8HXHSGXUFKQPyW3vH7Hz",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "5HTvgkZkzXTygqQaVUoTjV8durwyf8qghRVdEj9pbSvPX6Ed": {
+    "address": "5HTvgkZkzXTygqQaVUoTjV8durwyf8qghRVdEj9pbSvPX6Ed",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   },
   "5HVwE6CrTCxeVM7TokfNTwXfnLNRP37XHoT9v9RdbUCVr2wP": {
     "address": "5HVwE6CrTCxeVM7TokfNTwXfnLNRP37XHoT9v9RdbUCVr2wP",
@@ -2607,9 +4091,25 @@
     "since": 1796195301000,
     "viaGroup": false
   },
+  "5HW6RPfTkV2mRkt42CFgZCeRijaRCTWbUoxpoKZgnttnbtcg": {
+    "address": "5HW6RPfTkV2mRkt42CFgZCeRijaRCTWbUoxpoKZgnttnbtcg",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5HW7FEMccxREfe7iMvcvep7uBJJrQZE4yng4vb5RHtUGN8vr": {
     "address": "5HW7FEMccxREfe7iMvcvep7uBJJrQZE4yng4vb5RHtUGN8vr",
-    "colour": "red",
+    "colour": "none",
     "history": [
       {
         "at": 1796239276044,
@@ -2617,9 +4117,16 @@
         "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5FWo56…: 61.6 FLOP returned.",
         "ruleVersion": "2026-12-01.1",
         "to": "red"
+      },
+      {
+        "at": 1796288988256,
+        "from": "red",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796137569001,
+    "since": null,
     "viaGroup": false
   },
   "5HWLfPgCEefLBk5YNtdpNEvFVaD79uBoQx661NYrU7gQwLkv": {
@@ -2712,6 +4219,22 @@
     "since": 1796095999000,
     "viaGroup": false
   },
+  "5HYwc1ghLRmNwQnH9kLxhjrVtH1XtBMRtn25wt9cFBxeRQds": {
+    "address": "5HYwc1ghLRmNwQnH9kLxhjrVtH1XtBMRtn25wt9cFBxeRQds",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
   "5HZ7XnqM5pEgpZkhQFzNRgCxcMUP2Hc9Dx5rTtzxnxpkt6tu": {
     "address": "5HZ7XnqM5pEgpZkhQFzNRgCxcMUP2Hc9Dx5rTtzxnxpkt6tu",
     "colour": "red",
@@ -2760,7 +4283,8 @@
   },
   "5Hdg9urQc2oVTo52fpuVTrZu8PgRbzdsjmcvikmwS7pVEzNa": {
     "address": "5Hdg9urQc2oVTo52fpuVTrZu8PgRbzdsjmcvikmwS7pVEzNa",
-    "colour": "amber",
+    "colour": "none",
+    "group": "g-7de8d047",
     "history": [
       {
         "at": 1796239276044,
@@ -2768,9 +4292,16 @@
         "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
         "ruleVersion": "2026-12-01.1",
         "to": "amber"
+      },
+      {
+        "at": 1796288988256,
+        "from": "amber",
+        "reason": "At or under the estimate.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "none"
       }
     ],
-    "since": 1796211551000,
+    "since": null,
     "viaGroup": false
   },
   "5HeNCqHjWHEjBwXp2wTrvrZzto7SmcE9XzG8hs4ZX7kysxgr": {
@@ -2864,6 +4395,21 @@
     "since": 1796146813000,
     "viaGroup": false
   },
+  "5HmqmXSnXEGPEE6W12g3btGMjxwr63taafcWUeYD8Q55cXpc": {
+    "address": "5HmqmXSnXEGPEE6W12g3btGMjxwr63taafcWUeYD8Q55cXpc",
+    "colour": "grey",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "grey"
+      }
+    ],
+    "since": null,
+    "viaGroup": false
+  },
   "5Hmsu7Y13mFSzRUDvK87GaiBjsfGaVtSkQPKRMqdvLPgfBdS": {
     "address": "5Hmsu7Y13mFSzRUDvK87GaiBjsfGaVtSkQPKRMqdvLPgfBdS",
     "colour": "red",
@@ -2878,5 +4424,21 @@
     ],
     "since": 1796080443000,
     "viaGroup": false
+  },
+  "5HqqnctMxWG6rsXjmQbGBjoLETtxs5gG4A2zsCX6EqfdTTyi": {
+    "address": "5HqqnctMxWG6rsXjmQbGBjoLETtxs5gG4A2zsCX6EqfdTTyi",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
   }
 }

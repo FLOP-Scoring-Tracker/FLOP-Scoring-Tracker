@@ -1,0 +1,79 @@
+{
+  "address": "5DhTWUmk5UhUVnG6qeuoGnhdXDjqumbjSZxdSA9nXxgQqhPm",
+  "channelsByMiner": [
+    {
+      "channels": 2,
+      "escrow": "5000000000000000000",
+      "miner": "5HHGMQ3rFK2yDTHtgm7LYuF8TRhseTHFLvzMtNCbMnUmbUxV",
+      "minerPaid": "2125000000000000000",
+      "settled": 1,
+      "settledEscrow": "2500000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "3000000000000000000",
+      "miner": "5DLhecAyxxQtAcEk4qL2suY2GqZruBS7b1BEy8FdAvnSTMrD",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "4500000000000000000",
+      "miner": "5Dk2Lu4gaHmArPKdcKUmUaKT7jF6jEgR11giW56PYCJLGPoM",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "58100000000000000000",
+  "evidence": [
+    {
+      "amount": "10000000000000000000",
+      "at": 1796233940000,
+      "from": "5FaCRfRVpaGaLSURN8hcKccSAHckA1w1EW9gN7NZXXMAGLXE",
+      "id": "0xa947601e9eeaa57b1533260bc266631a2d3ee2dccaa1ca5f0d3351dcbc152d43",
+      "to": "5DhTWUmk5UhUVnG6qeuoGnhdXDjqumbjSZxdSA9nXxgQqhPm"
+    }
+  ],
+  "flag": {
+    "address": "5DhTWUmk5UhUVnG6qeuoGnhdXDjqumbjSZxdSA9nXxgQqhPm",
+    "colour": "amber",
+    "group": "g-7c44e08b",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Received FLOP from wallets in group g-7c44e08b and spent it on inference. (via group g-7c44e08b)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "funding": {
+    "carry": "0",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "0",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "10000000000000000000",
+        "before": false,
+        "from": "5FaCRfRVpaGaLSURN8hcKccSAHckA1w1EW9gN7NZXXMAGLXE",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "2500000000000000000",
+    "vouchers": "2500000000000000000"
+  },
+  "group": "g-7c44e08b",
+  "loopsGroup": "g-7c44e08b",
+  "notes": [],
+  "reason": "Received FLOP from wallets in group g-7c44e08b and spent it on inference.",
+  "viaGroup": true,
+  "vouchers": "2500000000000000000"
+}

@@ -1,0 +1,134 @@
+{
+  "address": "5E6kCncMe4RZFrLiM27r5xTXzWfRhkKaxQeJ71FiVkUUbSPa",
+  "channelsByMiner": [
+    {
+      "channels": 2,
+      "escrow": "1923000000000000000",
+      "miner": "5FvPLzFRVHdaU6E5U3LD84tvr9hzoRcRfP13xMHuCR4xN7KS",
+      "minerPaid": "1634550000000000000",
+      "settled": 2,
+      "settledEscrow": "1923000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "1108000000000000000",
+      "miner": "5FPM8adXUohWt12YvXuDkrXcpZtL3Ys4yRFTF5QTs7Sdkbby",
+      "minerPaid": "941800000000000000",
+      "settled": 1,
+      "settledEscrow": "1108000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "1058000000000000000",
+      "miner": "5GjG6ahpwobeXA6W2gsnBdCwWWHZPBoitzCdScgMEbWFG6Gg",
+      "minerPaid": "899300000000000000",
+      "settled": 1,
+      "settledEscrow": "1058000000000000000"
+    },
+    {
+      "channels": 2,
+      "escrow": "2079000000000000000",
+      "miner": "5Ec5LynTEGtaMMauF7MTU9gzU6VkeBNQNzneqCvqM3Z2CRzr",
+      "minerPaid": "865300000000000000",
+      "settled": 1,
+      "settledEscrow": "1018000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "983000000000000000",
+      "miner": "5FEgtkoG7mEANXDYxRwmFKHZ1sGGxgg4M74S2bahA3FmZNk5",
+      "minerPaid": "835550000000000000",
+      "settled": 1,
+      "settledEscrow": "983000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "961000000000000000",
+      "miner": "5Ekc9EzQRAiBqqwnCGCfkuApXMXdHUFGHdUJyp4LeL8qiBM8",
+      "minerPaid": "816850000000000000",
+      "settled": 1,
+      "settledEscrow": "961000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "965000000000000000",
+      "miner": "5EnyrLAHjKTwp8Gh6TdXxBLFmA3Em9fGMeMBpKCdCbp9MwvD",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "1078000000000000000",
+      "miner": "5FkEZn3AVi7GMmD9qXqofzhWcjKHhbm2HBqHL3mZBKAbyu5M",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "882000000000000000",
+      "miner": "5GdiJAZLRpB4Ps3N8XsXCALwLgyrsSb5beV9xuZQsKevZmA3",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "red",
+  "estimate": "58100000000000000000",
+  "evidence": [
+    {
+      "amount": "4362000000000000000",
+      "at": 1796161335000,
+      "from": "5DkdFQ57cbePDbH6jvD1r6K1tTLhMpFjWa4eeniRUF2z3jC1",
+      "id": "0xb5b51977badf81fba03dd7c25912eacc96895a9792c58620688a63bdee0461e6#6",
+      "to": "5E6kCncMe4RZFrLiM27r5xTXzWfRhkKaxQeJ71FiVkUUbSPa"
+    },
+    {
+      "amount": "2474154798667346995",
+      "at": 1796225516000,
+      "from": "5E6kCncMe4RZFrLiM27r5xTXzWfRhkKaxQeJ71FiVkUUbSPa",
+      "id": "0x84d05f3b20683f1c279131f396fce88027a1c38c0ab04b2c4f9d6a0e71c9fc73",
+      "to": "5Dc3PYXBDjoW2QR5RcYfDSgcYHtnE4Ncyw8HFb3oe6HyFHwK"
+    }
+  ],
+  "flag": {
+    "address": "5E6kCncMe4RZFrLiM27r5xTXzWfRhkKaxQeJ71FiVkUUbSPa",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "funding": {
+    "carry": "10000000000000000000",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "10000000000000000000",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "4362000000000000000",
+        "before": false,
+        "from": "5DkdFQ57cbePDbH6jvD1r6K1tTLhMpFjWa4eeniRUF2z3jC1",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "0",
+    "vouchers": "7051000000000000000"
+  },
+  "group": "g-7de8d047",
+  "loopsGroup": "g-7de8d047",
+  "notes": [],
+  "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules.",
+  "viaGroup": true,
+  "vouchers": "7051000000000000000"
+}

@@ -1,0 +1,142 @@
+{
+  "address": "5CiZqHKw6DXHTvb4fe3QNWenxVaq3V4gCkWqKJEV8MhgvHRF",
+  "channelsByMiner": [
+    {
+      "channels": 3,
+      "escrow": "2775000000000000000",
+      "miner": "5Ekc9EzQRAiBqqwnCGCfkuApXMXdHUFGHdUJyp4LeL8qiBM8",
+      "minerPaid": "1588650000000000000",
+      "settled": 2,
+      "settledEscrow": "1869000000000000000"
+    },
+    {
+      "channels": 2,
+      "escrow": "1957000000000000000",
+      "miner": "5DAg5Hve9P8oSPGaJZUewdkeZvRTM7TK763t4bMN6dJUTzci",
+      "minerPaid": "805800000000000000",
+      "settled": 1,
+      "settledEscrow": "948000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "990000000000000000",
+      "miner": "5CUP9xw98qXMCy6aNafGbM2vsrWVKNQGMz2ba4Zp6XsDSzKs",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "903000000000000000",
+      "miner": "5EXEoYuofvyav88PC1GY9oSWk3jpyQSSze3zvsQznz5Xc9No",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "1073000000000000000",
+      "miner": "5Et1g2yYzbRiSX9DUSu1udCyNXtuFMuBZJRnWHjWVZkq2v7H",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 2,
+      "escrow": "2016000000000000000",
+      "miner": "5FP8P2XAJf3YkMTJHEhJ7dZvgDpcaHDoZrnDR7rQiDWrmKUY",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "1106000000000000000",
+      "miner": "5GdiJAZLRpB4Ps3N8XsXCALwLgyrsSb5beV9xuZQsKevZmA3",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "918000000000000000",
+      "miner": "5GjMaZYgw2uKwkZn9YpzGWNFFrMPbKd9Zt5zFHisqJbfTUtR",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "886000000000000000",
+      "miner": "5GpF3ztimbYePQTQymbnjr6VKhkpYbphggmkLVPEm4dydDaK",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "1117000000000000000",
+      "miner": "5HEv6sP4hwF2ZtnTDBhpDh9dZvu3LG1SbTENjVSyhjoyrq4H",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "red",
+  "estimate": "58100000000000000000",
+  "evidence": [
+    {
+      "amount": "2588000000000000000",
+      "at": 1796161329000,
+      "from": "5DkdFQ57cbePDbH6jvD1r6K1tTLhMpFjWa4eeniRUF2z3jC1",
+      "id": "0x9d31df38f011779e72c35647295894b25a4f1b061704222ca98b3825819f4b96#14",
+      "to": "5CiZqHKw6DXHTvb4fe3QNWenxVaq3V4gCkWqKJEV8MhgvHRF"
+    },
+    {
+      "amount": "1650835337626755303",
+      "at": 1796225516000,
+      "from": "5CiZqHKw6DXHTvb4fe3QNWenxVaq3V4gCkWqKJEV8MhgvHRF",
+      "id": "0xbbc4045be3836b3f17146082324d3bf04ee3b84c465c8a7e148e4a7570668872",
+      "to": "5Dc3PYXBDjoW2QR5RcYfDSgcYHtnE4Ncyw8HFb3oe6HyFHwK"
+    }
+  ],
+  "flag": {
+    "address": "5CiZqHKw6DXHTvb4fe3QNWenxVaq3V4gCkWqKJEV8MhgvHRF",
+    "colour": "red",
+    "group": "g-7de8d047",
+    "history": [
+      {
+        "at": 1796288988256,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules. (via group g-7de8d047)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796288988256,
+    "viaGroup": true
+  },
+  "funding": {
+    "carry": "10000000000000000000",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "10000000000000000000",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "2588000000000000000",
+        "before": false,
+        "from": "5DkdFQ57cbePDbH6jvD1r6K1tTLhMpFjWa4eeniRUF2z3jC1",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "0",
+    "vouchers": "2817000000000000000"
+  },
+  "group": "g-7de8d047",
+  "loopsGroup": "g-7de8d047",
+  "notes": [],
+  "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules.",
+  "viaGroup": true,
+  "vouchers": "2817000000000000000"
+}

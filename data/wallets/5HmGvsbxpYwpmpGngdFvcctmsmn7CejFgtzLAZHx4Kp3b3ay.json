@@ -2,24 +2,24 @@
   "address": "5HmGvsbxpYwpmpGngdFvcctmsmn7CejFgtzLAZHx4Kp3b3ay",
   "channelsByMiner": [
     {
-      "channels": 30,
-      "escrow": "292000000000000000000",
+      "channels": 40,
+      "escrow": "392000000000000000000",
       "miner": "5DFXhphe81gqaorybS3iKA4VTVLFqBJvrs8QeGK52NXfm9JQ",
       "minerPaid": "35700000000000000000",
       "settled": 5,
       "settledEscrow": "42000000000000000000"
     },
     {
-      "channels": 26,
-      "escrow": "260000000000000000000",
+      "channels": 36,
+      "escrow": "360000000000000000000",
       "miner": "5GeVBuys6RPFED34XjiF2brn4aE6Rphnxu6PVm5N25zysdWh",
       "minerPaid": "17000000000000000000",
       "settled": 2,
       "settledEscrow": "20000000000000000000"
     },
     {
-      "channels": 22,
-      "escrow": "220000000000000000000",
+      "channels": 32,
+      "escrow": "320000000000000000000",
       "miner": "5D5LGDTuwBDgpYTpTikk6v6xmUYrmMr5cvRHJff6Ezm1HVYP",
       "minerPaid": "0",
       "settled": 0,
@@ -27,7 +27,7 @@
     }
   ],
   "colour": "amber",
-  "estimate": "47100000000000000000",
+  "estimate": "58100000000000000000",
   "evidence": [
     {
       "amount": "100000000000000000000",
@@ -41,6 +41,13 @@
       "at": 1796106496000,
       "from": "5DSKbG1stvnEkJY6jvj1tKDycFBQcFAckikbXVjtou2DGt9x",
       "id": "0x02c5fb8797be8c6f275cc3b97a4b13df167104e2c2bb73e75b988151da5d547d",
+      "to": "5HmGvsbxpYwpmpGngdFvcctmsmn7CejFgtzLAZHx4Kp3b3ay"
+    },
+    {
+      "amount": "1000000000000000",
+      "at": 1796242350000,
+      "from": "5DLeyzzMT2jVaN14Vv9xjdeEuTmCFAf9bo72hGh4pL7LHo9h",
+      "id": "0xae9bce881c77254a8bc9c148793ddac3f2ace3c43eab0a7caeba6d8b1e9d8e10",
       "to": "5HmGvsbxpYwpmpGngdFvcctmsmn7CejFgtzLAZHx4Kp3b3ay"
     }
   ],
@@ -78,6 +85,12 @@
         "before": false,
         "from": "5ExtYWWXzKMfUWZh2zP4NwuZGtBoCHF6BNTjuyNyRpoc4178",
         "kind": "miner"
+      },
+      {
+        "amount": "1000000000000000",
+        "before": false,
+        "from": "5DLeyzzMT2jVaN14Vv9xjdeEuTmCFAf9bo72hGh4pL7LHo9h",
+        "kind": "wallet"
       }
     ],
     "unexplained": "62000000000000000000",
