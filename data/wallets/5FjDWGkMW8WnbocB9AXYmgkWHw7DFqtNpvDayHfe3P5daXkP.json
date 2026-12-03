@@ -2,20 +2,20 @@
   "address": "5FjDWGkMW8WnbocB9AXYmgkWHw7DFqtNpvDayHfe3P5daXkP",
   "channelsByMiner": [
     {
+      "channels": 8,
+      "escrow": "400000000000000000000",
+      "miner": "5EboaiQZtiyqnK4XpLJ2dFcRv4Nm7RD5PpXdwSmthogZEgMi",
+      "minerPaid": "340000000000000000000",
+      "settled": 8,
+      "settledEscrow": "400000000000000000000"
+    },
+    {
       "channels": 7,
       "escrow": "350000000000000000000",
       "miner": "5GHUaEq1qtJN9SBef7ajFPUGyxNDQK4jQRGQ2GYHhdBGGsKx",
       "minerPaid": "297500000000000000000",
       "settled": 7,
       "settledEscrow": "350000000000000000000"
-    },
-    {
-      "channels": 6,
-      "escrow": "300000000000000000000",
-      "miner": "5EboaiQZtiyqnK4XpLJ2dFcRv4Nm7RD5PpXdwSmthogZEgMi",
-      "minerPaid": "255000000000000000000",
-      "settled": 6,
-      "settledEscrow": "300000000000000000000"
     },
     {
       "channels": 4,
@@ -26,17 +26,25 @@
       "settledEscrow": "200000000000000000000"
     },
     {
-      "channels": 3,
-      "escrow": "150000000000000000000",
+      "channels": 4,
+      "escrow": "200000000000000000000",
       "miner": "5F546uWuGeFDivhYxwSKqP6z6q2wRhH37Fmz3y5YHMyVLYBS",
-      "minerPaid": "127500000000000000000",
-      "settled": 3,
-      "settledEscrow": "150000000000000000000"
+      "minerPaid": "170000000000000000000",
+      "settled": 4,
+      "settledEscrow": "200000000000000000000"
     },
     {
       "channels": 2,
       "escrow": "100000000000000000000",
       "miner": "5CAHp3N3nehdx5ZD5Z2FQpFWFRiaLWAe9SdWFqcCa5dML2SZ",
+      "minerPaid": "85000000000000000000",
+      "settled": 2,
+      "settledEscrow": "100000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "50000000000000000000",
+      "miner": "5CGSLH4cv2tBxMSF7hwLeQtahmWY35YeBCJbn4C2mJWaGV2j",
       "minerPaid": "42500000000000000000",
       "settled": 1,
       "settledEscrow": "50000000000000000000"
@@ -178,12 +186,12 @@
         "kind": "wallet"
       }
     ],
-    "unexplained": "1186500000000000000000",
-    "vouchers": "1216500000000000000000"
+    "unexplained": "1386500000000000000000",
+    "vouchers": "1416500000000000000000"
   },
   "loops": [],
   "notes": [],
   "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
   "viaGroup": false,
-  "vouchers": "1216500000000000000000"
+  "vouchers": "1416500000000000000000"
 }

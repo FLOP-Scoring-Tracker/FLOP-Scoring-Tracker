@@ -2,6 +2,22 @@
   "address": "5CPkM7KTpJTsxHdXBtkH46BN4KhagHqjWLQEq1qjyCZ9M8g5",
   "channelsByMiner": [
     {
+      "channels": 2,
+      "escrow": "60000000000000000000",
+      "miner": "5EXb3czBW4GiwvGinrJiJwicAHw3gag5ixbBsVpQnKZhbNwx",
+      "minerPaid": "51000000000000000000",
+      "settled": 2,
+      "settledEscrow": "60000000000000000000"
+    },
+    {
+      "channels": 3,
+      "escrow": "90000000000000000000",
+      "miner": "5EZEm3Q44rbjg33pQScWTRugJLQ9vtPi67BTxZgYqGfXz9XB",
+      "minerPaid": "51000000000000000000",
+      "settled": 2,
+      "settledEscrow": "60000000000000000000"
+    },
+    {
       "channels": 1,
       "escrow": "30000000000000000000",
       "miner": "5C7xcLaTLDz3QMUjjE6HNWFedSy7faRj47fSVdJQGjHHwLKz",
@@ -74,9 +90,9 @@
       "settledEscrow": "30000000000000000000"
     },
     {
-      "channels": 1,
-      "escrow": "30000000000000000000",
-      "miner": "5ESGM61rJdS2Uo5XENgxMuoiY6Cs94ZS5bXiqkKWjMrcVTQT",
+      "channels": 2,
+      "escrow": "60000000000000000000",
+      "miner": "5ENthS4Fkfz7yPbtLgLE8ed2o5wYewoGZBMBekF6pPoVDMNG",
       "minerPaid": "25500000000000000000",
       "settled": 1,
       "settledEscrow": "30000000000000000000"
@@ -84,7 +100,15 @@
     {
       "channels": 1,
       "escrow": "30000000000000000000",
-      "miner": "5EXb3czBW4GiwvGinrJiJwicAHw3gag5ixbBsVpQnKZhbNwx",
+      "miner": "5EPL1jsrBoZP9QYc8rvtjbn45aZPunJDkfZJibUp976CFaSx",
+      "minerPaid": "25500000000000000000",
+      "settled": 1,
+      "settledEscrow": "30000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "30000000000000000000",
+      "miner": "5ESGM61rJdS2Uo5XENgxMuoiY6Cs94ZS5bXiqkKWjMrcVTQT",
       "minerPaid": "25500000000000000000",
       "settled": 1,
       "settledEscrow": "30000000000000000000"
@@ -109,6 +133,14 @@
       "channels": 1,
       "escrow": "30000000000000000000",
       "miner": "5F4pbDMaRbhSK6bzRC4x5FxgfgFfj6Gju4kNFRFLWXuh3hBb",
+      "minerPaid": "25500000000000000000",
+      "settled": 1,
+      "settledEscrow": "30000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "30000000000000000000",
+      "miner": "5FA1vszvvjNPYJ796JuEQtKjC1ZrFoUt6LhA4Qv7v7T3VcvY",
       "minerPaid": "25500000000000000000",
       "settled": 1,
       "settledEscrow": "30000000000000000000"
@@ -148,15 +180,7 @@
     {
       "channels": 1,
       "escrow": "30000000000000000000",
-      "miner": "5ENthS4Fkfz7yPbtLgLE8ed2o5wYewoGZBMBekF6pPoVDMNG",
-      "minerPaid": "0",
-      "settled": 0,
-      "settledEscrow": "0"
-    },
-    {
-      "channels": 1,
-      "escrow": "30000000000000000000",
-      "miner": "5EPL1jsrBoZP9QYc8rvtjbn45aZPunJDkfZJibUp976CFaSx",
+      "miner": "5F6mhjCh6mMCuVuF8uSCKTM1V8g7WELmhj6nJEhCDa6P5Tfe",
       "minerPaid": "0",
       "settled": 0,
       "settledEscrow": "0"
@@ -301,13 +325,13 @@
         "kind": "miner"
       }
     ],
-    "unexplained": "300000000000000000000",
-    "vouchers": "300000000000000000000"
+    "unexplained": "660000000000000000000",
+    "vouchers": "660000000000000000000"
   },
   "group": "g-45626c4c",
   "loopsGroup": "g-45626c4c",
   "notes": [],
   "reason": "Likely acting against FLOP testnet scoring rules. Loops with 9 miners, the largest 5ExyD6…: 994.0 FLOP returned.",
   "viaGroup": false,
-  "vouchers": "300000000000000000000"
+  "vouchers": "660000000000000000000"
 }
