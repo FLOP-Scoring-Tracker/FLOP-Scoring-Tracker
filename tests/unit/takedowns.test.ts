@@ -7,7 +7,10 @@ import { fileURLToPath } from 'node:url';
 import {
   detectTakedowns,
   loadManualTakedowns,
-  type SlashEvent,
+  mattersMiners,
+  type AgentStanding,
+  type MinerStanding,
+  type Standing,
   type Takedown,
 } from '../../src/analysis/takedowns.ts';
 import type { FlagRecord } from '../../src/analysis/flags.ts';
@@ -49,12 +52,7 @@ function detect(
   return detectTakedowns(prev, now_, flagged, groups, manual_, at, existing, threshold);
 }
 
-const SLASHED = 'minerSlashing.MinerSlashed';
-const POUI = 'flopPoui.MinerSlashed';
-const BLACKLISTED = 'minerSlashing.MinerBlacklisted';
-const SPONSOR_SLASHED = 'minerStaking.SponsorStakeSlashed';
-
-type Side = { holders: Map<Address, Planck>; sponsors: Map<Address, { status: string }> };
+type Side = { holders: Map<Address, Planck>; sponsors: Map<Address, { status: string }>; standing?: Standing };
 
 function side(holders: Record<Address, string>, sponsors: Record<Address, string> = {}): Side {
   return {
@@ -75,10 +73,31 @@ function group(id: string, agents: Address[], miners: Address[]): Group {
   return { id, agents: [...agents].sort(), miners: [...miners].sort(), links: [] };
 }
 
-const noSlashes: SlashEvent[] = [];
+/** A miner's standing: 1,000 FLOP of stake and no records, unless overridden. */
+const miner = (overrides: Partial<MinerStanding> = {}): MinerStanding => ({
+  stake: flop('1000'),
+  slashes: 0,
+  lastSlashBlock: 0,
+  slashed: 0n,
+  blacklistedBy: [],
+  ...overrides,
+});
 
-function now(side_: Side, slashEvents = noSlashes) {
-  return { ...side_, slashEvents };
+/** An agent's standing: no identity and a liquid voucher account, unless overridden. */
+const agent = (overrides: Partial<AgentStanding> = {}): AgentStanding => ({ identities: {}, voucher: 'Liquid', ...overrides });
+
+function standing(miners: Record<Address, MinerStanding> = {}, agents: Record<Address, AgentStanding> = {}): Standing {
+  return { miners: new Map(Object.entries(miners)), agents: new Map(Object.entries(agents)) };
+}
+
+/** `side_` with the standing read this run (none: the reads failed). */
+function now(side_: Side, standing_?: Standing): Side {
+  return { ...side_, standing: standing_ };
+}
+
+/** `side_` with the standing the last run read. */
+function was(side_: Side, standing_?: Standing): Side {
+  return { ...side_, standing: standing_ };
 }
 
 const manual = (overrides: Partial<Takedown> = {}): Takedown => ({
@@ -246,123 +265,94 @@ describe('detectTakedowns: miner signals', () => {
     assert.deepEqual(detect(side({}), now(side({}, { [M1]: 'unbonding' })), both, [g], [], AT, []), []);
   });
 
-  it('records a slash event on a group miner as slashed, at the time of the event', () => {
-    const slash = { who: M1, at: T0 + 3 * HOUR, event: SLASHED, amount: flop('1500.25') };
-    const result = detect(side({}), now(side({}), [slash]), both, [g], [], AT, []);
+  const SLASH = miner({ slashes: 1, lastSlashBlock: 650_000, slashed: flop('12.5') });
+
+  it('records a miner that matters gaining a slash record as slashed, with the amount, at the run time', () => {
+    const result = detect(was(side({}), standing({ [M1]: miner() })), now(side({}), standing({ [M1]: SLASH })), both, [g], [], AT, []);
     assert.deepEqual(result, [
-      {
-        subject: M1,
-        kind: 'miner',
-        signal: 'slashed',
-        flaggedSince: T0,
-        actedAt: T0 + 3 * HOUR,
-        detail: 'Slashed 1,500.2 FLOP (minerSlashing.MinerSlashed)',
-      },
+      { subject: M1, kind: 'miner', signal: 'slashed', flaggedSince: T0, actedAt: AT, detail: 'Slashed 12.5 FLOP (minerSlashing)' },
     ]);
   });
 
-  it('turns slashes in two separate incidents into one takedown, at the earliest, with the total', () => {
-    const slashes = [
-      { who: M1, at: T0 + 5 * HOUR, event: SLASHED, amount: flop('10') },
-      { who: M1, at: T0 + 4 * HOUR, event: SLASHED, amount: flop('5') },
-    ];
-    const result = detect(side({}), now(side({}), slashes), both, [g], [], AT, []);
+  it('adds nothing when the same record is there on the next run', () => {
+    const first = detect(was(side({}), standing({ [M1]: miner() })), now(side({}), standing({ [M1]: SLASH })), both, [g], [], AT, []);
+    const second = detect(was(side({}), standing({ [M1]: SLASH })), now(side({}), standing({ [M1]: SLASH })), both, [g], [], AT + HOUR, first);
+    assert.deepEqual(second, first);
+    // Even with no takedown on record, a record seen last run is not new.
+    assert.deepEqual(detect(was(side({}), standing({ [M1]: SLASH })), now(side({}), standing({ [M1]: SLASH })), both, [g], [], AT, []), []);
+  });
+
+  it('does not count a fall in stake with no slash or blacklist record: unbonding and routine churn', () => {
+    const fell = miner({ stake: flop('400') });
+    assert.deepEqual(detect(was(side({}), standing({ [M1]: miner() })), now(side({}), standing({ [M1]: fell })), both, [g], [], AT, []), []);
+  });
+
+  it('counts a fall in stake while a slash record exists', () => {
+    const before = { ...SLASH, stake: flop('1000') };
+    const after = { ...SLASH, stake: flop('900') };
+    const result = detect(was(side({}), standing({ [M1]: before })), now(side({}), standing({ [M1]: after })), both, [g], [], AT, []);
     assert.equal(result.length, 1);
-    assert.equal(result[0]!.actedAt, T0 + 4 * HOUR);
-    assert.equal(result[0]!.detail, 'Slashed 15.0 FLOP (minerSlashing.MinerSlashed; 2 incidents)');
+    assert.equal(result[0]!.signal, 'slashed');
+    assert.equal(result[0]!.detail, 'Slashed 12.5 FLOP (minerSlashing)');
   });
 
-  it('counts the sponsor share of a slash once: MinerSlashed and SponsorStakeSlashed in one incident', () => {
-    const at = T0 + 3 * HOUR;
-    const events: SlashEvent[] = [
-      { who: M1, at, event: SPONSOR_SLASHED, amount: flop('30') },
-      { who: M1, at, event: SLASHED, amount: flop('100') },
-    ];
-    const result = detect(side({}), now(side({}), events), both, [g], [], AT, []);
+  it('counts a record the miner already has when there is no earlier standing to compare with (a first run)', () => {
+    const result = detect(side({}), now(side({}), standing({ [M1]: SLASH })), both, [g], [], AT, []);
     assert.equal(result.length, 1);
-    assert.equal(result[0]!.detail, 'Slashed 100.0 FLOP (minerSlashing.MinerSlashed)');
-    // The order the events arrive in changes nothing.
-    assert.deepEqual(detect(side({}), now(side({}), [...events].reverse()), both, [g], [], AT, []), result);
+    assert.equal(result[0]!.signal, 'slashed');
+    // The same when the last run read the standing but this miner did not matter then.
+    assert.equal(detect(was(side({}), standing()), now(side({}), standing({ [M1]: SLASH })), both, [g], [], AT, []).length, 1);
   });
 
-  it('counts a SponsorStakeSlashed on its own, and in a different incident from a MinerSlashed', () => {
-    const alone = detect(side({}), now(side({}), [{ who: M1, at: AT, event: SPONSOR_SLASHED, amount: flop('30') }]), both, [g], [], AT, []);
-    assert.equal(alone[0]!.detail, 'Slashed 30.0 FLOP (minerStaking.SponsorStakeSlashed)');
-    const apart = detect(
-      side({}),
-      now(side({}), [
-        { who: M1, at: T0 + 3 * HOUR, event: SLASHED, amount: flop('100') },
-        { who: M1, at: T0 + 4 * HOUR, event: SPONSOR_SLASHED, amount: flop('30') },
-      ]),
-      both,
-      [g],
-      [],
-      AT,
-      [],
-    );
-    assert.equal(apart[0]!.detail, 'Slashed 130.0 FLOP (minerSlashing.MinerSlashed, minerStaking.SponsorStakeSlashed; 2 incidents)');
+  it('records a new slash record found by its block, when the count of records stays the same', () => {
+    const later = { ...SLASH, lastSlashBlock: 660_000 };
+    assert.equal(detect(was(side({}), standing({ [M1]: SLASH })), now(side({}), standing({ [M1]: later })), both, [g], [], AT, []).length, 1);
   });
 
-  it('never says "Slashed 0 FLOP": a slash without an amount says that none was reported', () => {
-    for (const amount of [undefined, 0n]) {
-      const slash: SlashEvent = { who: M1, at: AT, event: POUI, ...(amount === undefined ? {} : { amount }) };
-      const result = detect(side({}), now(side({}), [slash]), both, [g], [], AT, []);
-      assert.equal(result[0]!.signal, 'slashed');
-      assert.equal(result[0]!.detail, 'Slashed (flopPoui.MinerSlashed; amount not reported)');
-      assert.doesNotMatch(result[0]!.detail, /Slashed 0/);
-    }
-  });
-
-  it('says "at least" when only some incidents report an amount', () => {
-    const events: SlashEvent[] = [
-      { who: M1, at: T0 + 3 * HOUR, event: SLASHED, amount: flop('10') },
-      { who: M1, at: T0 + 4 * HOUR, event: POUI },
-    ];
-    const result = detect(side({}), now(side({}), events), both, [g], [], AT, []);
-    assert.equal(result[0]!.detail, 'Slashed at least 10.0 FLOP (minerSlashing.MinerSlashed, flopPoui.MinerSlashed; 2 incidents)');
-  });
-
-  it('describes a blacklist as one, under the slashed signal', () => {
-    const blacklist: SlashEvent = { who: M1, at: T0 + 3 * HOUR, event: BLACKLISTED };
-    const result = detect(side({}), now(side({}), [blacklist]), both, [g], [], AT, []);
+  it('describes a blacklist as one, under the slashed signal, naming the pallet', () => {
+    const listed = miner({ blacklistedBy: ['minerSlashing'] });
+    const result = detect(was(side({}), standing({ [M1]: miner() })), now(side({}), standing({ [M1]: listed })), both, [g], [], AT, []);
     assert.deepEqual(result, [
-      {
-        subject: M1,
-        kind: 'miner',
-        signal: 'slashed',
-        flaggedSince: T0,
-        actedAt: T0 + 3 * HOUR,
-        detail: 'Blacklisted by FLOP (minerSlashing.MinerBlacklisted)',
-      },
+      { subject: M1, kind: 'miner', signal: 'slashed', flaggedSince: T0, actedAt: AT, detail: 'Blacklisted by minerSlashing' },
     ]);
   });
 
-  it('describes a slash that came with a blacklist as both', () => {
-    const at = T0 + 3 * HOUR;
-    const events: SlashEvent[] = [
-      { who: M1, at, event: SLASHED, amount: flop('100') },
-      { who: M1, at, event: BLACKLISTED },
-    ];
-    const result = detect(side({}), now(side({}), events), both, [g], [], AT, []);
-    assert.equal(result.length, 1);
-    assert.equal(
-      result[0]!.detail,
-      'Blacklisted by FLOP (minerSlashing.MinerBlacklisted) and slashed 100.0 FLOP (minerSlashing.MinerSlashed)',
-    );
+  it('describes a slash that came with blacklists as both', () => {
+    const both_ = { ...SLASH, blacklistedBy: ['flopPoui', 'minerSlashing'] };
+    const result = detect(was(side({}), standing({ [M1]: miner() })), now(side({}), standing({ [M1]: both_ })), both, [g], [], AT, []);
+    assert.equal(result[0]!.detail, 'Blacklisted by flopPoui and blacklisted by minerSlashing and slashed 12.5 FLOP (minerSlashing)');
   });
 
-  it('ignores a slash on a miner that is in no group, or whose group has no flagged agent', () => {
-    const stranger = { who: M3, at: AT, event: SLASHED, amount: flop('100') };
-    assert.deepEqual(detect(side({}), now(side({}), [stranger]), both, [g], [], AT, []), []);
+  it('records a new blacklist on a miner already slashed', () => {
+    const listed = { ...SLASH, blacklistedBy: ['flopPoui'] };
+    assert.equal(detect(was(side({}), standing({ [M1]: SLASH })), now(side({}), standing({ [M1]: listed })), both, [g], [], AT, []).length, 1);
+  });
+
+  it('never says "Slashed 0 FLOP": a slash record of 0 says no amount was recorded', () => {
+    const zero = miner({ slashes: 1, lastSlashBlock: 650_000 });
+    const result = detect(side({}), now(side({}), standing({ [M1]: zero })), both, [g], [], AT, []);
+    assert.equal(result[0]!.detail, 'Slashed (minerSlashing; amount not recorded)');
+    assert.doesNotMatch(result[0]!.detail, /Slashed 0/);
+  });
+
+  it('raises no slash when the reads failed this run', () => {
+    assert.deepEqual(detect(was(side({}), standing({ [M1]: miner() })), now(side({})), both, [g], [], AT, []), []);
+  });
+
+  it('ignores a slash on a miner that does not matter: in no group, or in a group with no flagged agent', () => {
+    assert.deepEqual(detect(side({}), now(side({}), standing({ [M3]: SLASH })), both, [g], [], AT, []), []);
     const quiet = flags(record(A1, 'none', null), record(A2, 'grey', null));
-    const onM1 = { who: M1, at: AT, event: SLASHED, amount: flop('100') };
-    assert.deepEqual(detect(side({}), now(side({}), [onM1]), quiet, [g], [], AT, []), []);
+    assert.deepEqual(detect(side({}), now(side({}), standing({ [M1]: SLASH })), quiet, [g], [], AT, []), []);
     assert.deepEqual(detect(side({}, { [M1]: 'active' }), now(side({}, { [M1]: 'unbonding' })), quiet, [g], [], AT, []), []);
   });
 
-  it('does not treat a slash on an agent as a takedown', () => {
-    const onAgent = { who: A1, at: AT, event: SLASHED, amount: flop('100') };
-    assert.deepEqual(detect(side({}), now(side({}), [onAgent]), both, [g], [], AT, []), []);
+  it('does not treat a slash record on an agent as a takedown', () => {
+    assert.deepEqual(detect(side({}), now(side({}), standing({ [A1]: SLASH })), both, [g], [], AT, []), []);
+  });
+
+  it('names as mattering the miners of each group with a flagged agent, with the earliest flag', () => {
+    const other = group('g-0000bbbb', [A3], [M3]);
+    assert.deepEqual(new Map(mattersMiners(both, [g, other], AT)), new Map([[M1, T0], [M2, T0]]));
   });
 
   it('uses the earliest flag among the flagged agents of every group the miner is in', () => {
@@ -380,9 +370,84 @@ describe('detectTakedowns: miner signals', () => {
   });
 
   it('gives a miner both signals when it is slashed and loses its sponsor', () => {
-    const slash = { who: M1, at: T0 + 3 * HOUR, event: SLASHED, amount: flop('1') };
-    const result = detect(side({}, { [M1]: 'active' }), now(side({}, { [M1]: 'unbonding' }), [slash]), both, [g], [], AT, []);
+    const result = detect(side({}, { [M1]: 'active' }), now(side({}, { [M1]: 'unbonding' }), standing({ [M1]: SLASH })), both, [g], [], AT, []);
     assert.deepEqual(result.map((t) => t.signal).sort(), ['slashed', 'sponsor-lost']);
+  });
+});
+
+describe('detectTakedowns: excluded agents', () => {
+  const ID = '0x' + 'ab'.repeat(32);
+  const ID2 = '0x' + 'cd'.repeat(32);
+  const flagged = flags(record(A1, 'red', T0));
+
+  it('records a flagged agent whose identity is revoked', () => {
+    const before = standing({}, { [A1]: agent({ identities: { [ID]: 'Pending' } }) });
+    const after = standing({}, { [A1]: agent({ identities: { [ID]: 'Revoked' } }) });
+    assert.deepEqual(detect(was(side({}), before), now(side({}), after), flagged, [], [], AT, []), [
+      { subject: A1, kind: 'agent', signal: 'excluded', flaggedSince: T0, actedAt: AT, detail: 'Agent identity revoked' },
+    ]);
+  });
+
+  it('records a flagged agent whose identity record is gone', () => {
+    const before = standing({}, { [A1]: agent({ identities: { [ID]: 'Active', [ID2]: 'Pending' } }) });
+    const after = standing({}, { [A1]: agent({ identities: { [ID2]: 'Pending' } }) });
+    assert.equal(detect(was(side({}), before), now(side({}), after), flagged, [], [], AT, [])[0]!.detail, 'Agent identity removed');
+  });
+
+  it('records a flagged agent whose voucher account is frozen or blocked', () => {
+    for (const status of ['Frozen', 'Blocked']) {
+      const result = detect(was(side({}), standing({}, { [A1]: agent() })), now(side({}), standing({}, { [A1]: agent({ voucher: status }) })), flagged, [], [], AT, []);
+      assert.equal(result.length, 1, status);
+      assert.equal(result[0]!.signal, 'excluded');
+      assert.equal(result[0]!.detail, `Voucher account ${status.toLowerCase()}`);
+    }
+  });
+
+  it('gives one takedown that names both when the identity is revoked and the account frozen together', () => {
+    const before = standing({}, { [A1]: agent({ identities: { [ID]: 'Pending' } }) });
+    const after = standing({}, { [A1]: agent({ identities: { [ID]: 'Revoked' }, voucher: 'Frozen' }) });
+    const result = detect(was(side({}), before), now(side({}), after), flagged, [], [], AT, []);
+    assert.equal(result.length, 1);
+    assert.equal(result[0]!.detail, 'Agent identity revoked and voucher account frozen');
+  });
+
+  it('counts an agent flagged through its group', () => {
+    const viaGroup = flags({ ...record(A1, 'amber', T0 + HOUR), group: 'g-00000001', viaGroup: true });
+    const result = detect(was(side({}), standing({}, { [A1]: agent() })), now(side({}), standing({}, { [A1]: agent({ voucher: 'Frozen' }) })), viaGroup, [], [], AT, []);
+    assert.equal(result.length, 1);
+    assert.equal(result[0]!.flaggedSince, T0 + HOUR);
+  });
+
+  it('gives nothing for an unflagged agent', () => {
+    for (const colour of ['none', 'grey'] as const) {
+      const before = standing({}, { [A1]: agent({ identities: { [ID]: 'Active' } }) });
+      const after = standing({}, { [A1]: agent({ identities: { [ID]: 'Revoked' }, voucher: 'Frozen' }) });
+      assert.deepEqual(detect(was(side({}), before), now(side({}), after), flags(record(A1, colour, null)), [], [], AT, []), [], colour);
+    }
+  });
+
+  it('gives nothing for an agent with no identity before and none now', () => {
+    const none = standing({}, { [A1]: agent() });
+    assert.deepEqual(detect(was(side({}), none), now(side({}), none), flagged, [], [], AT, []), []);
+  });
+
+  it('gives nothing for an identity that was already revoked, or a status that is not a revocation', () => {
+    const revoked = standing({}, { [A1]: agent({ identities: { [ID]: 'Revoked' } }) });
+    assert.deepEqual(detect(was(side({}), revoked), now(side({}), standing({}, { [A1]: agent() })), flagged, [], [], AT, []), []);
+    const paused = standing({}, { [A1]: agent({ identities: { [ID]: 'Paused' } }) });
+    assert.deepEqual(detect(was(side({}), standing({}, { [A1]: agent({ identities: { [ID]: 'Active' } }) })), now(side({}), paused), flagged, [], [], AT, []), []);
+    const frozen = standing({}, { [A1]: agent({ voucher: 'Frozen' }) });
+    assert.deepEqual(detect(was(side({}), frozen), now(side({}), standing({}, { [A1]: agent({ voucher: 'Blocked' }) })), flagged, [], [], AT, []), []);
+  });
+
+  it('raises nothing from absence on a first run: no earlier standing, even for a revoked identity or a frozen account', () => {
+    const after = standing({}, { [A1]: agent({ identities: { [ID]: 'Revoked' }, voucher: 'Frozen' }) });
+    assert.deepEqual(detect(side({}), now(side({}), after), flagged, [], [], AT, []), []);
+    assert.deepEqual(detect(was(side({}), standing()), now(side({}), after), flagged, [], [], AT, []), []);
+  });
+
+  it('raises nothing when the reads failed this run', () => {
+    assert.deepEqual(detect(was(side({}), standing({}, { [A1]: agent() })), now(side({})), flagged, [], [], AT, []), []);
   });
 });
 
@@ -450,8 +515,8 @@ describe('detectTakedowns: manual entries and ordering', () => {
   });
 
   it('does not change what it is given', () => {
-    const p = side({ [A1]: '3121.1' }, { [M1]: 'active' });
-    const n = now(side({}, { [M1]: 'unbonding' }), [{ who: M1, at: AT, event: SLASHED, amount: flop('1') }]);
+    const p = was(side({ [A1]: '3121.1' }, { [M1]: 'active' }), standing({ [M1]: miner() }, { [A1]: agent() }));
+    const n = now(side({}, { [M1]: 'unbonding' }), standing({ [M1]: miner({ slashes: 1, slashed: flop('1') }) }, { [A1]: agent({ voucher: 'Frozen' }) }));
     const f = flags(record(A1, 'red'));
     const groups = [group('g-0000aaaa', [A1, A2], [M1])];
     const manualEntries = [manual({ subject: A3 })];

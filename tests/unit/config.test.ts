@@ -75,14 +75,9 @@ describe('config/rules.yaml', () => {
     assert.ok(rules.carryMethod === 'state' || rules.carryMethod === 'explorer', `carryMethod is ${rules.carryMethod}`);
   });
 
-  it('lists the on-chain events that show FLOP acting on a wallet, as section.method names', () => {
-    const events = rules.takedownEvents;
-    assert.ok(Array.isArray(events) && events.length > 0, 'takedownEvents is a non-empty list');
-    for (const name of events) assert.match(name, /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z][A-Za-z0-9]*$/, name);
-    assert.equal(new Set(events).size, events.length, 'no event is listed twice');
-    for (const name of ['minerSlashing.MinerSlashed', 'flopPoui.MinerSlashed', 'minerStaking.SponsorUnbondingStarted']) {
-      assert.ok(events.includes(name), `${name} is watched`);
-    }
+  it('no longer lists takedown events: takedowns are read from chain state, not from block events', () => {
+    assert.equal((rules as unknown as Record<string, unknown>).takedownEvents, undefined);
+    assert.doesNotMatch(readFileSync(RULES_PATH, 'utf8'), /takedownEvents/);
   });
 
   it('sets the drain threshold: a fall of at least pct percent and at least minFlop', () => {
@@ -90,17 +85,6 @@ describe('config/rules.yaml', () => {
     assert.ok(threshold !== undefined, 'drainThreshold is set');
     assert.ok(Number.isInteger(threshold.pct) && threshold.pct >= 1 && threshold.pct <= 100, `pct is ${threshold.pct}`);
     assert.ok(threshold.minFlop > 0n);
-  });
-
-  it('describes the sponsorship events as watched and possibly routine, not as FLOP acting', () => {
-    const header = readFileSync(RULES_PATH, 'utf8').split('takedownEvents:')[0] ?? '';
-    const [slashes = '', sponsorship = ''] = header.split('Sponsorship changes');
-    assert.match(slashes, /show FLOP acting/);
-    assert.doesNotMatch(slashes, /SponsorUnbondingStarted|SponsorRefunded/);
-    assert.match(sponsorship, /watched but not proof that FLOP acted/);
-    assert.match(sponsorship, /may be routine/);
-    assert.match(sponsorship, /SponsorUnbondingStarted/);
-    assert.match(sponsorship, /SponsorRefunded/);
   });
 
   it('keeps the default drain threshold of 50% and 10 FLOP, as the probe found no ordinary falls', () => {
@@ -339,36 +323,25 @@ describe('loadRules validation', () => {
     }
   });
 
-  it('allows takedownEvents and drainThreshold to be absent', () => {
+  it('allows drainThreshold to be absent', () => {
     const rules = loadEdited((doc) => {
-      delete doc.takedownEvents;
       delete doc.drainThreshold;
     });
-    assert.equal(rules.takedownEvents, undefined);
     assert.equal(rules.drainThreshold, undefined);
   });
 
-  it('reads takedownEvents as a list, and drainThreshold with minFlop in planck', () => {
+  it('ignores a takedownEvents list left in an older file, as it ignores any field it does not know', () => {
     const rules = loadEdited((doc) => {
-      doc.takedownEvents = ['balances.Slashed', 'assets.Burned'];
-      doc.drainThreshold = { pct: 75, minFlop: '12.5' };
+      doc.takedownEvents = ['minerSlashing.MinerSlashed', 'not an event'];
     });
-    assert.deepEqual(rules.takedownEvents, ['balances.Slashed', 'assets.Burned']);
-    assert.deepEqual(rules.drainThreshold, { pct: 75, minFlop: parseFlop('12.5') });
-    assert.deepEqual(
-      loadEdited((doc) => {
-        doc.takedownEvents = [];
-      }).takedownEvents,
-      [],
-    );
+    assert.equal((rules as unknown as Record<string, unknown>).takedownEvents, undefined);
   });
 
-  it('throws when takedownEvents is not a list of section.method names, naming the field', () => {
-    for (const bad of ['balances.Slashed', {}, null, 1, [1], [''], ['Slashed'], ['balances.'], ['.Slashed'], ['a.b.c'], ['balances Slashed'], ['balances.Slashed', 'balances.Slashed']]) {
-      rejectsNaming('takedownEvents', (doc) => {
-        doc.takedownEvents = bad;
-      });
-    }
+  it('reads drainThreshold with minFlop in planck', () => {
+    const rules = loadEdited((doc) => {
+      doc.drainThreshold = { pct: 75, minFlop: '12.5' };
+    });
+    assert.deepEqual(rules.drainThreshold, { pct: 75, minFlop: parseFlop('12.5') });
   });
 
   it('throws when drainThreshold is not { pct, minFlop } with a percentage and a FLOP string, naming the field', () => {

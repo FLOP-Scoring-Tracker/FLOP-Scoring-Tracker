@@ -2,40 +2,44 @@ import type { ApiPromise } from '@polkadot/api';
 import type { CarryApi } from '../chain/carry.ts';
 import type { HoldersApi } from '../chain/holders.ts';
 import { storageEntry, type StorageQuery } from '../chain/storage.ts';
-import type { Address } from '../types.ts';
+import type { AgentStanding } from '../analysis/takedowns.ts';
+import type { Address, Planck } from '../types.ts';
 import { normaliseAddress } from '../units.ts';
 
-/** One event, by `section.method`, with its fields by name: booleans as booleans, everything else as text. */
-export interface ChainEvent {
-  name: string;
-  data: Record<string, string | boolean>;
-}
-
-/** The wanted events of one block, with the block's own timestamp in ms. */
-export interface BlockEvents {
-  block: number;
-  at: number;
-  events: ChainEvent[];
+/** A miner's slash records and blacklist entries in chain state, as `minerRecords` reads them. */
+export interface MinerRecords {
+  /** Its `minerSlashing.slashingHistory` records: amount in planck, the block it names, and whether it blacklisted. */
+  slashes: { amount: Planck; block: number; blacklisted: boolean }[];
+  /** The pallets whose blacklist map holds it: `minerSlashing` (`blacklist`) and `flopPoui` (`blacklistedMiners`), sorted. */
+  blacklistedBy: string[];
 }
 
 /**
- * The chain as the indexer reads it: what `fetchHolders` and `carryAtActivation` need, plus the validator set, block
- * times and events. `fromPolkadot` builds it over a connected `ApiPromise`; tests pass a stub.
+ * The chain as the indexer reads it: what `fetchHolders` and `carryAtActivation` need, plus the validator set and the
+ * state the takedown checks read (see src/indexer/standing.ts). `fromPolkadot` builds it over a connected `ApiPromise`;
+ * tests pass a stub. The takedown reads are of the latest state.
  */
 export type IndexerApi = HoldersApi &
   CarryApi & {
     genesisHash: { toHex(): string };
     /** `session.validators()` at the head. */
     validators(): Promise<Address[]>;
-    /** The timestamp (ms) of block `block`. */
-    blockTime(block: number): Promise<number>;
-    /** For each of `blocks`, the events whose `section.method` is in `names`. Blocks with none are left out. */
-    blockEvents(blocks: number[], names: ReadonlySet<string>): Promise<BlockEvents[]>;
+    /**
+     * Every miner with a slash record or a blacklist entry, from the whole of `minerSlashing.slashingHistory`,
+     * `minerSlashing.blacklist` and `flopPoui.blacklistedMiners` (small maps: all empty on 3 Dec 2026).
+     */
+    minerRecords(): Promise<Map<Address, MinerRecords>>;
+    /** Each of `miners`' `minerStaking.miners` `selfStake` plus `minerStaking.sponsoredStakeByMiner`, in planck (absent: 0). */
+    minerStakes(miners: Address[]): Promise<Map<Address, Planck>>;
+    /** Each of `agents`' identity records (`agentIdentity.agentsByOwner`, then `agents`) and voucher account status. */
+    agentStandings(agents: Address[], voucherAsset: string): Promise<Map<Address, AgentStanding>>;
     disconnect(): Promise<void>;
   };
 
 /** The public RPC answers -32999 to more than three requests in flight. */
 export const RPC_PARALLEL = 3;
+/** Keys per `multi` call. */
+const MULTI_CHUNK = 256;
 const RETRIES = 5;
 const RETRY_WAIT_MS = 3000;
 
@@ -68,56 +72,50 @@ export async function pooled<T, R>(items: readonly T[], limit: number, work: (it
   return results;
 }
 
-/** A SCALE-encoded u64 (the raw `timestamp.now` value) as a number. */
-function u64(hex: string): number {
-  const bytes = Buffer.from(hex.replace(/^0x/, ''), 'hex');
-  if (bytes.length < 8) throw new Error(`Not a u64: ${hex}`);
-  const value = bytes.readBigUInt64LE(0);
-  if (value > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error(`Timestamp too large: ${value}`);
-  return Number(value);
-}
-
-interface Provider {
-  send<T>(method: string, params: unknown[]): Promise<T>;
-}
-
-interface Codec {
+interface Printable {
   toString(): string;
-  toRawType(): string;
-  toJSON(): unknown;
 }
 
-interface EventRecord {
-  event: { section: string; method: string; data: Codec[] & { names?: string[] | null } };
+/** A storage map key: its arguments, the account first. */
+interface Key {
+  args: readonly Printable[];
+}
+
+/** The inner value of an `Option` (undefined for None), or the value itself when the map stores no `Option`. */
+function unwrapped<T>(value: unknown): T | undefined {
+  const option = value as { isSome?: unknown; unwrap?: () => T };
+  if (typeof option.isSome === 'boolean' && typeof option.unwrap === 'function') return option.isSome ? option.unwrap() : undefined;
+  return value as T;
+}
+
+const planckOf = (value: Printable | undefined): Planck => (value === undefined ? 0n : BigInt(value.toString()));
+
+interface MapEntry {
+  entries(): Promise<[Key, unknown][]>;
+  keys(): Promise<Key[]>;
+  multi(keys: unknown[]): Promise<unknown[]>;
+}
+
+interface SlashingRecord {
+  amount: Printable;
+  block: Printable;
+  blacklisted: Printable;
 }
 
 /**
- * The `IndexerApi` over a connected polkadot-js api. Every request is retried. Events are read raw
- * (`state_getStorage` of `system.events`, no more than `RPC_PARALLEL` at once) and decoded locally; block hashes come
- * a hundred at a time from one `chain_getBlockHash` call when the provider allows it.
+ * The `IndexerApi` over a connected polkadot-js api. Every request is retried. `multi` reads go `MULTI_CHUNK` keys at a
+ * time, no more than `RPC_PARALLEL` at once.
  */
 export function fromPolkadot(api: ApiPromise, log: Log = console.error): IndexerApi {
   const query = api.query as unknown as StorageQuery;
-  const provider = (api as unknown as { _rpcCore?: { provider?: Provider } })._rpcCore?.provider;
-  const eventsKey = api.query.system.events.key();
-  const timestampKey = api.query.timestamp.now.key();
-
-  const hashes = async (blocks: number[]): Promise<string[]> => {
-    if (provider !== undefined) {
-      const answer = await retry('chain_getBlockHash', () => provider.send<(string | null)[]>('chain_getBlockHash', [blocks]), log);
-      if (Array.isArray(answer) && answer.length === blocks.length && answer.every((h) => typeof h === 'string')) return answer as string[];
-    }
-    return pooled(blocks, RPC_PARALLEL, (n) => retry(`block hash ${n}`, async () => (await api.rpc.chain.getBlockHash(n)).toHex(), log));
+  const map = (pallet: string, item: string): MapEntry => storageEntry<MapEntry>(query, pallet, item);
+  const multi = async (what: string, entry: MapEntry, keys: unknown[]): Promise<unknown[]> => {
+    const chunks: unknown[][] = [];
+    for (let i = 0; i < keys.length; i += MULTI_CHUNK) chunks.push(keys.slice(i, i + MULTI_CHUNK));
+    const parts = await pooled(chunks, RPC_PARALLEL, (chunk) => retry(what, () => entry.multi(chunk), log));
+    return parts.flat();
   };
-  const storage = async (key: string, hash: string): Promise<string | null> => {
-    if (provider !== undefined) return retry(`storage at ${hash}`, () => provider.send<string | null>('state_getStorage', [key, hash]), log);
-    return retry(`storage at ${hash}`, async () => ((await api.rpc.state.getStorage(key, hash)) as { toHex(): string }).toHex(), log);
-  };
-  const timeAt = async (hash: string): Promise<number> => {
-    const raw = await storage(timestampKey, hash);
-    if (raw === null) throw new Error(`No timestamp at ${hash}`);
-    return u64(raw);
-  };
+  const accountOf = (key: Key): Address | undefined => normaliseAddress(key.args[0]?.toString());
 
   return {
     genesisHash: api.genesisHash,
@@ -146,34 +144,61 @@ export function fromPolkadot(api: ApiPromise, log: Log = console.error): Indexer
       const list = await retry('validators', () => read(), log);
       return list.map((v) => normaliseAddress(v.toString())).filter((v): v is Address => v !== undefined);
     },
-    blockTime: async (block: number) => {
-      const [hash] = await hashes([block]);
-      if (hash === undefined) throw new Error(`No block ${block}`);
-      return timeAt(hash);
-    },
-    blockEvents: async (blocks: number[], names: ReadonlySet<string>) => {
-      const blockHashes = await hashes(blocks);
-      const pairs = blocks.map((block, i) => ({ block, hash: blockHashes[i] as string }));
-      const found = await pooled(pairs, RPC_PARALLEL, async ({ block, hash }): Promise<BlockEvents | undefined> => {
-        const raw = await storage(eventsKey, hash);
-        if (raw === null) return undefined;
-        const records = api.registry.createType('Vec<EventRecord>', raw) as unknown as EventRecord[];
-        const events: ChainEvent[] = [];
-        for (const { event } of records) {
-          const name = `${event.section}.${event.method}`;
-          if (!names.has(name)) continue;
-          const data: Record<string, string | boolean> = {};
-          const fieldNames = event.data.names ?? [];
-          event.data.forEach((value, i) => {
-            const key = fieldNames[i] ?? String(i);
-            data[key] = value.toRawType() === 'bool' ? value.toJSON() === true : value.toString();
-          });
-          events.push({ name, data });
+    minerRecords: async () => {
+      const out = new Map<Address, MinerRecords>();
+      const recordsOf = (miner: Address): MinerRecords => {
+        const known = out.get(miner) ?? { slashes: [], blacklistedBy: [] };
+        out.set(miner, known);
+        return known;
+      };
+      const history = await retry('minerSlashing.slashingHistory', () => map('minerSlashing', 'slashingHistory').entries(), log);
+      for (const [key, value] of history) {
+        const miner = accountOf(key);
+        if (miner === undefined) continue;
+        for (const record of (unwrapped<SlashingRecord[]>(value) ?? [])) {
+          recordsOf(miner).slashes.push({ amount: planckOf(record.amount), block: Number(record.block.toString()), blacklisted: record.blacklisted.toString() === 'true' });
         }
-        if (events.length === 0) return undefined;
-        return { block, at: await timeAt(hash), events };
+      }
+      for (const [pallet, item] of [['minerSlashing', 'blacklist'], ['flopPoui', 'blacklistedMiners']] as const) {
+        const keys = await retry(`${pallet}.${item}`, () => map(pallet, item).keys(), log);
+        for (const key of keys) {
+          const miner = accountOf(key);
+          if (miner === undefined) continue;
+          const records = recordsOf(miner);
+          if (!records.blacklistedBy.includes(pallet)) records.blacklistedBy = [...records.blacklistedBy, pallet].sort();
+        }
+      }
+      return out;
+    },
+    minerStakes: async (miners: Address[]) => {
+      const own = await multi('minerStaking.miners', map('minerStaking', 'miners'), miners);
+      const sponsored = await multi('minerStaking.sponsoredStakeByMiner', map('minerStaking', 'sponsoredStakeByMiner'), miners);
+      return new Map(
+        miners.map((miner, i) => [miner, planckOf(unwrapped<{ selfStake: Printable }>(own[i])?.selfStake) + planckOf(unwrapped<Printable>(sponsored[i]))]),
+      );
+    },
+    agentStandings: async (agents: Address[], voucherAsset: string) => {
+      const owned = await multi('agentIdentity.agentsByOwner', map('agentIdentity', 'agentsByOwner'), agents);
+      const idsOf = agents.map((_, i) => (unwrapped<Printable[]>(owned[i]) ?? []).map((id) => id.toString()));
+      const ids = [...new Set(idsOf.flat())].sort();
+      const records = await multi('agentIdentity.agents', map('agentIdentity', 'agents'), ids);
+      const statusOf = new Map<string, string>();
+      ids.forEach((id, i) => {
+        const record = unwrapped<{ status: Printable }>(records[i]);
+        if (record !== undefined) statusOf.set(id, record.status.toString());
       });
-      return found.filter((b): b is BlockEvents => b !== undefined);
+      const accounts = await multi('assets.account', map('assets', 'account'), agents.map((agent) => [voucherAsset, agent]));
+      return new Map(
+        agents.map((agent, i) => {
+          const identities: Record<string, string> = {};
+          for (const id of idsOf[i] ?? []) {
+            const status = statusOf.get(id);
+            if (status !== undefined) identities[id] = status;
+          }
+          const account = unwrapped<{ status: Printable }>(accounts[i]);
+          return [agent, { identities, voucher: account === undefined ? 'none' : account.status.toString() }];
+        }),
+      );
     },
     disconnect: () => api.disconnect(),
   } as unknown as IndexerApi;

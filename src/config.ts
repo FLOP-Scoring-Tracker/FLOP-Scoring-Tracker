@@ -99,24 +99,6 @@ function carryMethod(parent: Obj): Rules['carryMethod'] {
   return method;
 }
 
-const EVENT_NAME = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z][A-Za-z0-9]*$/;
-
-/** `takedownEvents` is optional: absent is allowed, anything present must be a list of distinct `section.method` names. */
-function takedownEvents(parent: Obj): string[] | undefined {
-  const value = parent.takedownEvents;
-  if (value === undefined) return undefined;
-  if (!Array.isArray(value)) fail('takedownEvents', `must be a list of section.method names (got ${describe(value)})`);
-  const names = value.map((entry: unknown, index) => {
-    if (typeof entry !== 'string' || !EVENT_NAME.test(entry)) {
-      fail(`takedownEvents[${index}]`, `must be a section.method name such as "balances.Slashed" (got ${describe(entry)})`);
-    }
-    return entry;
-  });
-  const repeated = names.find((name, index) => names.indexOf(name) !== index);
-  if (repeated !== undefined) fail('takedownEvents', `lists ${repeated} twice`);
-  return names;
-}
-
 /** `drainThreshold` is optional: absent is allowed, anything present needs a `pct` from 1 to 100 and a `minFlop`. */
 function drainThreshold(parent: Obj): Rules['drainThreshold'] {
   if (parent.drainThreshold === undefined) return undefined;
@@ -152,7 +134,6 @@ function validate(raw: unknown): Rules {
   const hubs = section(raw, 'hubs');
 
   const method = carryMethod(raw);
-  const events = takedownEvents(raw);
   const drain = drainThreshold(raw);
 
   const rawAccounts = raw.systemAccounts;
@@ -184,7 +165,6 @@ function validate(raw: unknown): Rules {
     voucherAsset,
     activation: { at: timestamp(activation, 'at', 'activation'), block: integer(activation, 'block', 'activation', 0) },
     ...(method === undefined ? {} : { carryMethod: method }),
-    ...(events === undefined ? {} : { takedownEvents: events }),
     ...(drain === undefined ? {} : { drainThreshold: drain }),
     faucet: { grant: flop(faucet, 'grant', 'faucet'), windowHours: positiveNumber(faucet, 'windowHours', 'faucet') },
     estimate: {

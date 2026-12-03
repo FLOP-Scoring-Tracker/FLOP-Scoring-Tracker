@@ -516,22 +516,30 @@ describe('buildSite: group, takedowns, method and lookup pages', () => {
     assert.ok(rowOf(addr(40), 'FLOP announced').includes('href="https://example.org/announcement"'));
   });
 
-  it('says which blocks the slash scan could not read, when there are any', () => {
-    assert.ok(!read('takedowns.html').includes('could not read blocks'), 'no gaps, no note');
+  it('lists an exclusion under its own label, and says in the lede what it is', () => {
     const s = siteState();
-    s.meta = { ...s.meta!, slashScan: { from: 500, to: 900, method: 'rpc-block-scan', gaps: [{ from: 610, to: 612, reason: 'Unable to decode' }, { from: 700, to: 700, reason: 'Unable to decode' }] } };
+    s.takedowns.push({ subject: DRAINED, kind: 'agent', signal: 'excluded', flaggedSince: NOW - 2 * DAY, actedAt: NOW, detail: 'Agent identity revoked' });
     const html = readFileSync(join(build(s), 'takedowns.html'), 'utf8');
-    assert.ok(html.includes('The slash scan could not read blocks 610–612 and 700'), 'the gaps are listed');
+    const row = html.split('<tr').find((r) => r.includes(DRAINED) && r.includes('Agent identity revoked')) ?? '';
+    assert.ok(row.includes('identity revoked or voucher account frozen'), row);
+    assert.match(row, /<td[^>]*>2\.0<\/td>/);
+    assert.ok(html.includes("an agent's identity revoked or its voucher account frozen"));
   });
 
-  it('says how far the slash scan has read when it is behind the data, and nothing when it has caught up', () => {
+  it('says nothing about a block scan, even for an older meta.json that still has one', () => {
     const s = siteState();
-    s.meta = { ...s.meta!, block: 600_000, slashScan: { from: 500, to: 598_000, method: 'rpc-block-scan' } };
+    s.meta = { ...s.meta!, block: 600_000, slashScan: { from: 500, to: 598_000, method: 'rpc-block-scan', gaps: [{ from: 610, to: 612, reason: 'x' }] } } as typeof s.meta;
     const html = readFileSync(join(build(s), 'takedowns.html'), 'utf8');
-    assert.ok(html.includes('Slash and exclusion events have been read up to block 598,000; the data is from block 600,000.'));
-    const caught = siteState();
-    caught.meta = { ...caught.meta!, block: 600_000, slashScan: { from: 500, to: 600_000, method: 'rpc-block-scan' } };
-    assert.ok(!readFileSync(join(build(caught), 'takedowns.html'), 'utf8').includes('have been read up to block'));
+    assert.doesNotMatch(html, /could not read blocks|have been read up to block|slash scan/i);
+  });
+
+  it('describes the takedown checks on the method page: what is read, for whom, and what counts', () => {
+    const html = read('method.html');
+    const section = html.slice(html.indexOf('<section aria-labelledby="t-h"'), html.indexOf('<section aria-labelledby="s-h"'));
+    for (const text of ['minerSlashing.slashingHistory', 'minerSlashing.blacklist', 'flopPoui.blacklistedMiners', 'minerStaking.sponsoredStakeByMiner', 'agentIdentity.agents', 'assets.account', 'for every flagged agent', 'A fall in stake with no record does not count', 'An agent with no identity record does not count', 'records no slash or exclusion']) {
+      assert.ok(section.includes(text), text);
+    }
+    assert.doesNotMatch(html, /takedownEvents|slash scan/);
   });
 
   it('shows no days to act for a sponsorship ending, as that is not FLOP acting', () => {

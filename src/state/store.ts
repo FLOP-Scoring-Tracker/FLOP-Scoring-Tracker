@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { dirname, join } from 'node:path';
 import type { FlagRecord } from '../analysis/flags.ts';
 import type { Group } from '../analysis/groups.ts';
-import type { Takedown } from '../analysis/takedowns.ts';
+import type { AgentStanding, MinerStanding, Standing, Takedown } from '../analysis/takedowns.ts';
 import type { CarryMethod } from '../chain/carry.ts';
 import type { SponsorPosition } from '../explorer/fetch.ts';
 import type { Cursor } from '../indexer/wallets.ts';
@@ -37,30 +37,6 @@ export interface EstimateInputs {
   ruleVersion: string;
 }
 
-/** Blocks the slash scan could not read and moved past: `from` to `to`, inclusive. */
-export interface SlashScanGap {
-  from: number;
-  to: number;
-  reason: string;
-}
-
-/**
- * The blocks whose events were read for slashes: `from` to `to`, inclusive (`to` is `from - 1` when none could be read
- * yet). A chunk of blocks that fails stops the scan there; after it has failed on 3 runs in a row, the scan reads it
- * block by block and moves past the blocks it still cannot read, recording them in `gaps`.
- */
-export interface SlashScan {
-  from: number;
-  to: number;
-  method: string;
-  /** Blocks the scan moved past unread, oldest first; at most 50, the newest. */
-  gaps?: SlashScanGap[];
-  /** How many older gaps were left out of `gaps` to keep it short. */
-  gapsDropped?: number;
-  /** The block the scan has stopped at on `runs` runs in a row, and why. Left out when the last run did not stop on a failure. */
-  failing?: { block: number; runs: number; reason: string };
-}
-
 /**
  * A flagged agent whose vouchers fell by the drain threshold, but for which the explorer could not say whether the
  * agent moved them itself (ruling R32). It is checked again on each run, and becomes a `vouchers-drained` takedown,
@@ -81,9 +57,9 @@ export interface PendingDrainCheck {
 
 /**
  * How long each phase of the last successful run took, in seconds (to 0.1 s), so drift towards the run's deadline
- * shows. The explorer is read while the slash scan runs, so `slashScan` overlaps `explorerCandidates`; the other
- * phases do not overlap. `analysisAndWrite` runs from the end of the reads to the data written, less the explorer
- * reads made in it (counted in `explorerOther`), and `total` from the start of the run to the data written.
+ * shows. The phases do not overlap. `analysisAndWrite` runs from the end of the reads to the data written, less the
+ * explorer reads made in it (counted in `explorerOther`) and the takedown checks (`takedownChecks`), and `total` from
+ * the start of the run to the data written.
  */
 export interface Timings {
   connect: number;
@@ -92,7 +68,8 @@ export interface Timings {
   explorerCandidates: number;
   /** The sponsors, and the checks of whether a drained agent moved its vouchers. */
   explorerOther: number;
-  slashScan: number;
+  /** The chain state read for the takedown checks: slash and blacklist records, stakes, identities, voucher accounts. */
+  takedownChecks: number;
   /** The starting balances read for wallets that have none on record. */
   carry: number;
   analysisAndWrite: number;
@@ -111,7 +88,6 @@ export interface Meta {
   staleWallets?: Address[];
   counters?: Counters;
   estimate?: EstimateInputs;
-  slashScan?: SlashScan;
   /** Drains waiting for the explorer to say whether the agent moved its vouchers itself. Left out when none. */
   pendingDrainChecks?: PendingDrainCheck[];
   timings?: Timings;
@@ -161,6 +137,11 @@ export interface State {
   carry: Map<Address, { carry: Planck; method: CarryMethod }>;
   /** Each miner's sponsor position as the last run saw it, for `sponsor-lost`. */
   sponsors: Map<Address, SponsorPosition>;
+  /**
+   * `takedown-state.json`: the standing of the miners that matter and of the flagged agents as the last run that could
+   * read it saw it, for `slashed` and `excluded`. Undefined until a run has read it.
+   */
+  standing?: Standing;
   /** The UTC dates (YYYY-MM-DD) that already have a snapshot. */
   snapshotDates: string[];
   /** A snapshot to add on write (the first successful run of its day). Existing snapshots are never rewritten. */
@@ -247,6 +228,14 @@ function transfersJson(transfers: Map<string, Transfer>): Record<string, { from:
   return Object.fromEntries(sortedEntries(transfers).map(([id, t]) => [id, { from: t.from, to: t.to, amount: t.amount, at: t.at }]));
 }
 
+/** The standing as `takedown-state.json` holds it: by address, amounts as planck strings, one entry a line. */
+function standingJson(standing: Standing): unknown {
+  return {
+    agents: Object.fromEntries(sortedEntries(standing.agents)),
+    miners: Object.fromEntries(sortedEntries(standing.miners)),
+  };
+}
+
 /** Every file of `s` as it is written, by path relative to the data directory. Snapshots other than `newSnapshot` are not included. */
 export function stateFiles(s: State): Map<string, string> {
   const files = new Map<string, string>();
@@ -259,6 +248,7 @@ export function stateFiles(s: State): Map<string, string> {
   files.set('transfers.json', stableJson(transfersJson(s.transfers), 1));
   files.set('carry.json', stableJson(Object.fromEntries(sortedEntries(s.carry)), 1));
   files.set('sponsors.json', stableJson(Object.fromEntries(sortedEntries(s.sponsors)), 1));
+  if (s.standing !== undefined) files.set(TAKEDOWN_STATE_FILE, stableJson(standingJson(s.standing), 2));
   for (const [address, record] of s.wallets) files.set(`wallets/${address}.json`, stableJson(record));
   for (const [id, record] of s.groupLoops) files.set(`groups/${id}.json`, stableJson(record));
   if (s.newSnapshot !== undefined) {
@@ -270,6 +260,7 @@ export function stateFiles(s: State): Map<string, string> {
 }
 
 const STAGING = '.staging';
+export const TAKEDOWN_STATE_FILE = 'takedown-state.json';
 
 /** Write `text` to `path` through a temporary file and a rename, so the file is never half-written. */
 function writeAtomic(path: string, text: string): void {
@@ -468,6 +459,33 @@ function transfersOf(raw: unknown, what: string): Map<string, Transfer> {
   return out;
 }
 
+function strings(value: unknown, what: string): string[] {
+  return list(value, what).map(String);
+}
+
+/** The standing as `takedown-state.json` holds it. Throws when it is not valid. */
+function standingOf(raw: unknown, what: string): Standing {
+  const file = obj(raw, what);
+  const miners = new Map<Address, MinerStanding>();
+  for (const [miner, value] of Object.entries(obj(file.miners, `${what} miners`))) {
+    const m = obj(value, `${what} ${miner}`);
+    miners.set(miner, {
+      stake: big(m.stake, `${what} ${miner}.stake`),
+      slashes: Number(m.slashes),
+      lastSlashBlock: Number(m.lastSlashBlock),
+      slashed: big(m.slashed, `${what} ${miner}.slashed`),
+      blacklistedBy: strings(m.blacklistedBy, `${what} ${miner}.blacklistedBy`),
+    });
+  }
+  const agents = new Map<Address, AgentStanding>();
+  for (const [agent, value] of Object.entries(obj(file.agents, `${what} agents`))) {
+    const a = obj(value, `${what} ${agent}`);
+    const identities = Object.fromEntries(Object.entries(obj(a.identities, `${what} ${agent}.identities`)).map(([id, status]) => [id, String(status)]));
+    agents.set(agent, { identities, voucher: String(a.voucher) });
+  }
+  return { miners, agents };
+}
+
 /** `progress.json` in `dir`, or undefined if there is none. Throws when it is not valid. */
 export function readProgress(dir = 'data'): Progress | undefined {
   const raw = optional(dir, PROGRESS_FILE);
@@ -480,7 +498,11 @@ export function readProgress(dir = 'data'): Progress | undefined {
 export function readState(dir = 'data'): State {
   const s = emptyState();
   const meta = optional(dir, 'meta.json');
-  if (meta !== undefined) s.meta = obj(meta, 'meta.json') as unknown as Meta;
+  if (meta !== undefined) {
+    // `slashScan` is what the block-by-block slash scan of older runs left; it is no longer read or written.
+    const { slashScan: _scan, ...rest } = obj(meta, 'meta.json');
+    s.meta = rest as unknown as Meta;
+  }
 
   const holders = optional(dir, 'holders.json');
   if (holders !== undefined) s.holders = holdersOf(holders, 'holders.json');
@@ -537,6 +559,9 @@ export function readState(dir = 'data'): State {
       s.sponsors.set(miner, { sponsor: String(entry.sponsor), amount: big(entry.amount, `sponsors.json ${miner}`), status: String(entry.status) });
     }
   }
+
+  const standing = optional(dir, TAKEDOWN_STATE_FILE);
+  if (standing !== undefined) s.standing = standingOf(standing, TAKEDOWN_STATE_FILE);
 
   const walletsDir = join(dir, 'wallets');
   if (existsSync(walletsDir)) {

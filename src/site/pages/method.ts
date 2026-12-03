@@ -17,7 +17,6 @@ function settingRows(d: SiteData): { name: string; value: string; source?: strin
     { name: 'activation.at', value: r.activation.at, source: 'activation' },
     { name: 'activation.block', value: String(r.activation.block), source: 'activation' },
     { name: 'carryMethod', value: r.carryMethod ?? 'state', note: "How starting balances are read: from the node's state at the activation block, or from the explorer." },
-    { name: 'takedownEvents', value: (r.takedownEvents ?? []).join(', '), note: 'Chain events about a miner linked to a flagged wallet.' },
     {
       name: 'drainThreshold',
       value: r.drainThreshold === undefined ? 'not set' : `${r.drainThreshold.pct}% and ${flop(r.drainThreshold.minFlop)}`,
@@ -80,6 +79,7 @@ export function methodPage(d: SiteData): string {
     ],
     [pill('red'), `Above the estimate, with unexplained FLOP, and a loop: a miner it (or its group) paid sent back at least ${esc(flop(r.loops.dust))}.`, `<a href="${RULES_URL}">${esc(WORDING.red)}</a>`],
   ];
+  const drain = r.drainThreshold === undefined ? 'the drain threshold' : `${r.drainThreshold.pct}% and at least ${flop(r.drainThreshold.minFlop)}`;
   const activation = `the on-chain <span class="mono">campaign.Activated</span> event in block <a href="${blockUrl(r.activation.block)}" class="mono">${r.activation.block}</a> (${mono(r.activation.at)})`;
 
   const body = `<section aria-labelledby="m-h" class="intro">
@@ -112,6 +112,19 @@ base     = carryAllowance + grant × (whole windows since activation + 1)</pre>
   <p>Each flag keeps when it was first raised, every change of colour, and the rule version in force. When the rules change, every wallet is checked again, and a wallet that keeps its colour gets a re-check entry naming both versions. For wallets already above the estimate on the first run, “flagged since” was worked out from chain history.</p>
 </section>
 
+<section aria-labelledby="t-h" class="section">
+  <h2 id="t-h">Takedowns</h2>
+  <p>A takedown is a sign that FLOP acted on a flagged wallet or on a miner linked to one. Each update compares what it reads with what the last update read, and dates a takedown by the update that first saw it. A subject has at most one takedown per signal.</p>
+  <ul>
+    <li><strong>Vouchers drained</strong>: a flagged agent's vouchers fell by at least ${esc(drain)} since the last update, and the explorer shows that the agent did not move them itself.</li>
+    <li><strong>Identity revoked or voucher account frozen</strong>: for every flagged agent (amber or red, its own flag or its group's), each update reads its agent identity records (${mono('agentIdentity.agentsByOwner')} and ${mono('agentIdentity.agents')}) and the status of its voucher account (${mono('assets.account')}). It counts when an identity the agent held at the last update is now revoked or gone, or when its voucher account is now frozen or blocked. An agent with no identity record does not count, as many agents never register one.</li>
+    <li><strong>Slashed</strong>: for every miner linked to a flagged agent or group (a miner of the group, or of one of the agent's loops), each update reads FLOP's slash and blacklist records (${mono('minerSlashing.slashingHistory')}, ${mono('minerSlashing.blacklist')} and ${mono('flopPoui.blacklistedMiners')}) and the miner's stake (its own stake in ${mono('minerStaking.miners')} plus ${mono('minerStaking.sponsoredStakeByMiner')}). It counts when the miner has a slash or blacklist record it did not have at the last update, or when its stake fell while such a record exists. A fall in stake with no record does not count, as a sponsor unbonding lowers it too.</li>
+    <li><strong>Sponsorship ended</strong>: a miner's sponsor position, as the explorer lists it, was active at the last update and is not now. A sponsor may leave for its own reasons, so this is listed but not counted as FLOP acting.</li>
+    <li><strong>FLOP announced</strong>: an exclusion FLOP announced off chain, recorded by hand with a link to the announcement.</li>
+  </ul>
+  <p>The state is read for these accounts only, a few requests per update, and what was read is kept in ${mono('data/takedown-state.json')} for the next comparison. When the reads fail, the update keeps what the last one read and records no slash or exclusion until a later update can read them.</p>
+</section>
+
 <section aria-labelledby="s-h" class="section">
   <h2 id="s-h">Every setting</h2>
   <p>From <a href="${REPOSITORY}/blob/main/config/rules.yaml"><span class="mono">config/rules.yaml</span></a>, version ${mono(r.version)}. A value with a source is quoted word for word from it; a tracker setting is this tracker's own choice.</p>
@@ -130,7 +143,7 @@ base     = carryAllowance + grant × (whole windows since activation + 1)</pre>
 <section aria-labelledby="src-h" class="section">
   <h2 id="src-h">Data sources</h2>
   <ul>
-    <li>The FLOP testnet chain, at ${mono(r.rpc)}: voucher balances, starting balances at block ${a(blockUrl(r.activation.block), String(r.activation.block), 'mono')}, validators and the events in <span class="mono">takedownEvents</span>.</li>
+    <li>The FLOP testnet chain, at ${mono(r.rpc)}: voucher balances, starting balances at block ${a(blockUrl(r.activation.block), String(r.activation.block), 'mono')}, validators, and the slash, blacklist, stake, identity and voucher account state the takedown checks read.</li>
     <li>The testnet explorer's API, at ${mono(r.explorer)}: transfers, compute channels and miner sponsors. It is a faster index of the chain's history, and may be wrong or down; a wallet it fails for keeps its previous record.</li>
     <li>Takedowns that FLOP announced off chain, recorded by hand with a link to the announcement.</li>
   </ul>

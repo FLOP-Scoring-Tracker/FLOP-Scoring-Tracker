@@ -23,7 +23,7 @@ import { advanceFlags, backfillSince, classify, clearedOnAppeal, inheritGroupFla
 import { fundingFor, paidMinersFrom, type Funding } from './analysis/funding.ts';
 import { buildGroups, type Group } from './analysis/groups.ts';
 import { findLoops, returnedAfter, type Loop } from './analysis/loops.ts';
-import { detectTakedowns, loadManualTakedowns, type Takedown } from './analysis/takedowns.ts';
+import { detectTakedowns, isFlagged, loadManualTakedowns, mattersMiners, type Standing, type Takedown } from './analysis/takedowns.ts';
 import { loadAppealDecisions } from './appeals/decisions.ts';
 import { carryAtActivation } from './chain/carry.ts';
 import { assertGenesis, connect } from './chain/connect.ts';
@@ -33,9 +33,9 @@ import { ExplorerClient } from './explorer/client.ts';
 import { fetchSponsors, type SponsorPosition } from './explorer/fetch.ts';
 import { fromPolkadot, type IndexerApi } from './indexer/chain.ts';
 import { counterValues, groupLoopsRecord, utcDate, walletRecord, withDayAgo } from './indexer/records.ts';
-import { SCAN_METHOD, firstBlockAtOrAfter, scanSlashes, slashEventsFrom, withGaps } from './indexer/slashes.ts';
+import { readStanding } from './indexer/standing.ts';
 import { DeadlineError, WalletFetcher, type RefreshPolicy, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
-import { applyProgress, filesToRemove, mergeProgress, readProgress, readState, stableJson, stateFiles, writeAttempt, writeMeta, writeProgress, writeState, type Hub, type Progress, type Json, type PendingDrainCheck, type SlashScan, type State, type Timings } from './state/store.ts';
+import { applyProgress, filesToRemove, mergeProgress, readProgress, readState, stableJson, stateFiles, writeAttempt, writeMeta, writeProgress, writeState, type Hub, type Progress, type Json, type PendingDrainCheck, type State, type Timings } from './state/store.ts';
 import type { Address, AppealDecision, Colour, Rules, Transfer } from './types.ts';
 
 export interface IndexerDeps {
@@ -60,10 +60,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const CONNECT_TIMEOUT_MS = 8 * MINUTE;
 const DEFAULT_DEADLINE_MS = 28 * MINUTE;
-/** The slash scan stops this long before the deadline, to leave time for the analysis and the write. */
-const SCAN_RESERVE_MS = 4 * MINUTE;
-/** With no previous scan, the slash scan reads the blocks of the last 2 h. */
-const FIRST_SCAN_MS = 2 * HOUR;
+/** With no previous successful run, a drain check looks for the agent's own moves in the last 2 h. */
+const FIRST_DRAIN_CHECK_MS = 2 * HOUR;
 
 const isFlag = (colour: Colour): boolean => colour === 'amber' || colour === 'red';
 const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -155,7 +153,7 @@ export async function runIndex(deps: IndexerDeps): Promise<{ ok: boolean; change
   const log = deps.log ?? console.error;
   const now = deps.now();
   const deadline = now + (deps.deadlineMs ?? DEFAULT_DEADLINE_MS);
-  const spent: Run['spent'] = { connect: 0, holders: 0, explorerCandidates: 0, explorerOther: 0, slashScan: 0, carry: 0 };
+  const spent: Run['spent'] = { connect: 0, holders: 0, explorerCandidates: 0, explorerOther: 0, takedownChecks: 0, carry: 0 };
   const run: Run = {
     deps,
     now,
@@ -214,9 +212,9 @@ export async function runIndex(deps: IndexerDeps): Promise<{ ok: boolean; change
       holders: seconds(spent.holders),
       explorerCandidates: seconds(spent.explorerCandidates),
       explorerOther: seconds(spent.explorerOther),
-      slashScan: seconds(spent.slashScan),
+      takedownChecks: seconds(spent.takedownChecks),
       carry: seconds(spent.carry),
-      analysisAndWrite: seconds(end - (run.readsDoneAt ?? end) - run.analysisExplorerMs),
+      analysisAndWrite: seconds(end - (run.readsDoneAt ?? end) - run.analysisExplorerMs - spent.takedownChecks),
       total: seconds(end - now),
     };
     if (next.meta !== undefined) writeMeta({ ...next.meta, timings }, deps.dir);
@@ -261,76 +259,38 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const validators = new Set(await api.validators());
   checkDeadline();
 
-  // Slash events, read from the chain while the explorer is read.
-  const names = new Set(rules.takedownEvents ?? []);
-  const scanFrom =
-    prev.meta?.slashScan !== undefined ? prev.meta.slashScan.to + 1 : await firstBlockAtOrAfter(api, now - FIRST_SCAN_MS, 0, head.block);
-  let stopScan = false;
-  const scanning = deps.now();
-  const scan = scanSlashes(api, scanFrom, head.block, names, () => stopScan || deps.now() > run.deadline - SCAN_RESERVE_MS, log, prev.meta?.slashScan ?? {}).finally(() =>
-    mark('slashScan', scanning),
-  );
-
   // 4. Per candidate: transfers, channels, and the transfers of its counterparties.
   const fetcher = new WalletFetcher(explorer, prev, log, checkDeadline, now, deps.refresh, rules.hubs.maxTransactions);
   run.fetcher = fetcher;
-  let stale: Set<Address>;
   const staleGroups = new Set<string>();
-  let groups: Group[];
-  let hubs: Hub[];
   const readingCandidates = deps.now();
-  try {
-    log(`explorer: reading ${candidates.length} candidates (estimate ${estimate} planck)`);
-    stale = await fetchCandidates(fetcher, candidates, system, log, rules.hubs.maxCounterparties);
+  log(`explorer: reading ${candidates.length} candidates (estimate ${estimate} planck)`);
+  const stale = await fetchCandidates(fetcher, candidates, system, log, rules.hubs.maxCounterparties);
 
-    // Groups, then the transfers and channels of members that are not candidates, for their funding and loops.
-    // An account too large to read counts as a hub: its transfers are left out of the links. A member found to be too
-    // large only when its group is read is made a hub the same way, and the groups are built again without it.
-    const unread = fetcher.oversized();
-    let built: { groups: Group[]; hubs: Address[] };
-    for (;;) {
-      const linkable = fetcher.allTransfers().filter((t) => !unread.has(t.from) && !unread.has(t.to));
-      built = buildGroups(new Set(vouchers.keys()), linkable, runRules, prev.groups);
-      const before = unread.size;
-      staleGroups.clear();
-      for (const group of built.groups) {
-        for (const member of group.agents) {
-          const transfers = await fetcher.transfers(member, 'reuse');
-          const channels = await fetcher.channels(member);
-          if (!transfers.ok || !channels.ok) staleGroups.add(group.id);
-        }
+  // Groups, then the transfers and channels of members that are not candidates, for their funding and loops.
+  // An account too large to read counts as a hub: its transfers are left out of the links. A member found to be too
+  // large only when its group is read is made a hub the same way, and the groups are built again without it.
+  const unread = fetcher.oversized();
+  let built: { groups: Group[]; hubs: Address[] };
+  for (;;) {
+    const linkable = fetcher.allTransfers().filter((t) => !unread.has(t.from) && !unread.has(t.to));
+    built = buildGroups(new Set(vouchers.keys()), linkable, runRules, prev.groups);
+    const before = unread.size;
+    staleGroups.clear();
+    for (const group of built.groups) {
+      for (const member of group.agents) {
+        const transfers = await fetcher.transfers(member, 'reuse');
+        const channels = await fetcher.channels(member);
+        if (!transfers.ok || !channels.ok) staleGroups.add(group.id);
       }
-      if (unread.size === before) break;
     }
-    groups = built.groups;
-    const degreeHubs = new Set(built.hubs);
-    hubs = sorted(new Set([...built.hubs, ...unread])).map((address) => ({ address, reason: degreeHubs.has(address) ? 'degree' : 'too-large' }));
-  } catch (error) {
-    stopScan = true;
-    await scan.catch(() => {});
-    throw error;
+    if (unread.size === before) break;
   }
+  const groups = built.groups;
+  const degreeHubs = new Set(built.hubs);
+  const hubs: Hub[] = sorted(new Set([...built.hubs, ...unread])).map((address) => ({ address, reason: degreeHubs.has(address) ? 'degree' : 'too-large' }));
   mark('explorerCandidates', readingCandidates);
-  // The data never waits for the scan: it stops at its next chunk now that the wallet reads are done (it always reads
-  // at least one chunk a run), and the next run carries on from where it stopped.
-  stopScan = true;
-  const { scanned, blocks, gaps, failing } = await scan;
-  const { slashes, sponsorship } = slashEventsFrom(blocks, log);
   checkDeadline();
-  // The window read this run (else the last one, or an empty one at scanFrom when a failure must be counted), the
-  // gaps on record, and the failing chunk when the scan stopped at one.
-  const lastScan = prev.meta?.slashScan;
-  const window = scanned ?? (lastScan !== undefined ? { from: lastScan.from, to: lastScan.to, method: lastScan.method } : failing !== undefined ? { from: scanFrom, to: scanFrom - 1, method: SCAN_METHOD } : undefined);
-  const recorded = withGaps(lastScan, gaps);
-  const slashScan: SlashScan | undefined =
-    window === undefined
-      ? undefined
-      : {
-          ...window,
-          ...(recorded.gaps.length === 0 ? {} : { gaps: recorded.gaps }),
-          ...(recorded.gapsDropped === 0 ? {} : { gapsDropped: recorded.gapsDropped }),
-          ...(failing === undefined ? {} : { failing }),
-        };
 
   // 6. Carry, for wallets that have none on record.
   const groupOf = new Map<Address, Group>();
@@ -436,13 +396,28 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   for (const [a, loops] of ownLoops) {
     if (loops.length > 0) watched.push({ id: `wallet-${a}`, agents: [a], miners: sorted(new Set(loops.map((l) => l.miner))), links: [] });
   }
+  // The takedown checks read the standing of the miners that matter and of every agent flagged at the last run or
+  // this one, so that an agent first flagged now has a standing to compare with on the next run. A failed read keeps
+  // the previous standing and raises no slash or exclusion this run.
+  const mattering = sorted(mattersMiners(flagged, watched, now).keys());
+  const flaggedAgents = sorted(new Set([...flagged.keys(), ...flags.keys()].filter((a) => isFlagged(flagged.get(a)) || isFlagged(flags.get(a)))));
+  let standing: Standing | undefined;
+  const checking = deps.now();
+  try {
+    standing = await readStanding(api, mattering, flaggedAgents, rules.voucherAsset);
+  } catch (error) {
+    log(`takedowns: cannot read the slash, blacklist and identity state, so the previous one is kept and no slash or exclusion is recorded this run: ${reason(error)}`);
+  } finally {
+    mark('takedownChecks', checking);
+  }
+  checkDeadline();
   const manual = loadManualTakedowns(deps.manualTakedownsPath ?? 'decisions/takedowns.yaml');
   for (const error of manual.errors) log(`takedowns: ${error}`);
   const threshold = rules.drainThreshold;
   if (threshold === undefined) throw new Error('rules.drainThreshold is missing');
   const detected = detectTakedowns(
-    { holders: new Map(prev.holders.map((h) => [h.address, h.vouchers])), sponsors: prev.sponsors },
-    { holders: vouchers, sponsors, slashEvents: slashes },
+    { holders: new Map(prev.holders.map((h) => [h.address, h.vouchers])), sponsors: prev.sponsors, standing: prev.standing },
+    { holders: vouchers, sponsors, standing },
     flagged,
     watched,
     manual.entries,
@@ -497,7 +472,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
       if (takedown.signal === 'vouchers-drained') {
         const before = prev.flags.get(takedown.subject);
         if (before === undefined || !isFlag(before.colour) || waiting.has(takedown.subject)) continue;
-        const checkFrom = prev.meta?.lastSuccess ?? now - FIRST_SCAN_MS;
+        const checkFrom = prev.meta?.lastSuccess ?? now - FIRST_DRAIN_CHECK_MS;
         let moved: { to: Address | undefined } | undefined;
         try {
           moved = await checkMoved(takedown.subject, checkFrom, now);
@@ -511,10 +486,6 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
           addNote(takedown.subject, movedNote(moved.to));
           continue;
         }
-      }
-      if (takedown.signal === 'sponsor-lost') {
-        const seen = sponsorship.filter((e) => e.who === takedown.subject).map((e) => `${e.event} at ${new Date(e.at).toISOString()}`);
-        if (seen.length > 0) takedown.detail = `${takedown.detail} (${seen.join(', ')})`;
       }
     }
     takedowns.push(takedown);
@@ -604,7 +575,6 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
         bufferFlat: rules.estimate.bufferFlat.toString(),
         ruleVersion: rules.version,
       },
-      ...(slashScan === undefined ? {} : { slashScan }),
       ...(pendingDrainChecks.length === 0 ? {} : { pendingDrainChecks }),
     },
     holders,
@@ -618,6 +588,7 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     transfers,
     carry,
     sponsors,
+    ...(standing === undefined ? (prev.standing === undefined ? {} : { standing: prev.standing }) : { standing }),
     snapshotDates: prev.snapshotDates,
     ...(prev.snapshotDates.includes(date) ? {} : { newSnapshot: { date, snapshot: { block: head.block, at: now, counters } } }),
   };

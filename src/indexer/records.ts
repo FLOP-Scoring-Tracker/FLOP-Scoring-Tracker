@@ -96,7 +96,7 @@ export function groupLoopsRecord(id: string, loops: Loop[]): Json {
   return toJson({ id, loops });
 }
 
-const DEALT_AGENT = new Set(['vouchers-drained', 'flop-announced']);
+const DEALT_AGENT = new Set(['vouchers-drained', 'excluded', 'flop-announced']);
 const DEALT_MINER = new Set(['slashed', 'flop-announced']);
 
 /**
