@@ -113,8 +113,8 @@ systemAccounts:
   - address: "5E1zCVL5CXLoqM2R8ara1ZG96yeMbchNHTeRnKdTgtgVShD3"
     label: "FLOP synthetic-task operator"
 
-# The site warns when the last successful run is older than this. Tracker setting.
-staleAfterHours: 2
+# The site warns when the last successful run is older than this: two missed 6-hourly runs. Tracker setting.
+staleAfterHours: 13
 
 # Text copied word for word from the pages (line breaks in the page source shown as single spaces).
 # The `activation` and `voucherAsset` entries describe on-chain events, not page text. The events are listed at

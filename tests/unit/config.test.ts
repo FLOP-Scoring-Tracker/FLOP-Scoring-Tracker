@@ -63,7 +63,7 @@ describe('config/rules.yaml', () => {
     assert.equal(rules.links.minTransfer, parseFlop('0.4'));
     assert.equal(rules.links.hubDegree, 20);
     assert.deepEqual(rules.hubs, { maxTransactions: 2000, maxCounterparties: 500 });
-    assert.equal(rules.staleAfterHours, 2);
+    assert.equal(rules.staleAfterHours, 13);
   });
 
   it('sets the activation time and a non-negative integer block', () => {

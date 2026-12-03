@@ -51,6 +51,18 @@ export function a(href: string, text: string, cls?: string): string {
 export const mono = (text: string): string => `<span class="mono">${esc(text)}</span>`;
 
 /** An epoch-ms time as UTC, to the second: 2026-12-01T12:00:00Z. */
+/** The update workflow's schedule: minute 7 of every 6th hour, UTC (the cron line in `.github/workflows/update.yml`). */
+export const REFRESH_EVERY_HOURS = 6;
+export const REFRESH_MINUTE = 7;
+
+/** The first scheduled refresh strictly after `after` (ms). GitHub may start a scheduled run some minutes late. */
+export function nextRefresh(after: number): number {
+  const d = new Date(after);
+  let slot = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Math.floor(d.getUTCHours() / REFRESH_EVERY_HOURS) * REFRESH_EVERY_HOURS, REFRESH_MINUTE);
+  while (slot <= after) slot += REFRESH_EVERY_HOURS * 3_600_000;
+  return slot;
+}
+
 export function utc(ms: number): string {
   return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
@@ -137,7 +149,7 @@ export function page(p: PageInput): string {
           ${nav}
       </nav>
     </div>
-    <p class="updated">Last updated <span class="mono strong">${esc(updated)}</span></p>
+    <p class="updated">Data last refreshed <span class="mono strong">${esc(updated)}</span><br>Next refresh about <span id="next-refresh" class="mono strong">${p.lastSuccess === undefined ? 'soon' : esc(utc(nextRefresh(p.lastSuccess)))}</span> <span class="muted">(every ${REFRESH_EVERY_HOURS} hours)</span></p>
   </div>
 </header>
 <div class="wrap">

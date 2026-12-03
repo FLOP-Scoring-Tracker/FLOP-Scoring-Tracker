@@ -1,6 +1,6 @@
 name: Update
 
-# Every 30 minutes, on request, and when a decision or the rules change, this
+# Every 6 hours, on request, and when a decision or the rules change, this
 #   1. reads the chain and the explorer into data/ (`npm run index`),
 #   2. commits changed data to main as the Actions bot,
 #   3. builds the site from whatever data/ holds and publishes it to GitHub Pages, and
@@ -21,7 +21,7 @@ name: Update
 
 on:
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '7 */6 * * *'
   workflow_dispatch:
   push:
     branches: [main]

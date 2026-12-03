@@ -105,6 +105,30 @@ export function estimateParts(e, at) {
   };
 }
 
+// --- the next refresh -------------------------------------------------------------------------------------------
+
+/** The update workflow's schedule: minute 7 of every 6th hour, UTC. Keep in step with src/site/html.ts. */
+const REFRESH_EVERY_HOURS = 6;
+const REFRESH_MINUTE = 7;
+
+/** The first scheduled refresh strictly after `after` (ms). */
+export function nextRefresh(after) {
+  const d = new Date(after);
+  let slot = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Math.floor(d.getUTCHours() / REFRESH_EVERY_HOURS) * REFRESH_EVERY_HOURS, REFRESH_MINUTE);
+  while (slot <= after) slot += REFRESH_EVERY_HOURS * HOUR_MS;
+  return slot;
+}
+
+function nextRefreshNote() {
+  const el = document.getElementById('next-refresh');
+  if (!el) return;
+  const show = () => {
+    el.textContent = utc(nextRefresh(Date.now()));
+  };
+  show();
+  setInterval(show, 60_000);
+}
+
 // --- the stale banner --------------------------------------------------------------------------------------------
 
 /** The banner's text when the last success is more than `hours` old (or there is none), otherwise null. */
@@ -399,6 +423,7 @@ function start() {
   const body = document.body;
   const root = body.dataset.root ?? '';
   staleBanner(body);
+  nextRefreshNote();
   copyButtons();
   if (body.dataset.page === 'home') {
     ticker(root);

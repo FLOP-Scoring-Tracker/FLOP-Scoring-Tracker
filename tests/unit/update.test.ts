@@ -60,7 +60,7 @@ const allSteps = Object.values(workflow.jobs).flatMap((j) => j.steps);
 describe('update.yml triggers and settings', () => {
   it('runs at 7 and 37 past each hour, on request, and when decisions or config change on main', () => {
     assert.deepEqual(Object.keys(workflow.on).sort(), ['push', 'schedule', 'workflow_dispatch']);
-    assert.deepEqual(workflow.on.schedule, [{ cron: '7,37 * * * *' }]);
+    assert.deepEqual(workflow.on.schedule, [{ cron: '7 */6 * * *' }]);
     assert.deepEqual(workflow.on.push.paths, ['decisions/**', 'config/**']);
     assert.deepEqual(workflow.on.push.branches, ['main']);
   });
@@ -230,7 +230,7 @@ describe('wording', () => {
     const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
     const section = readme.slice(readme.indexOf('## How the site updates'), readme.indexOf('## How appeals work'));
     assert.ok(section.length > 0 && readme.indexOf('## How the site updates') < readme.indexOf('## How appeals work'));
-    for (const part of ['update.yml', '30 minutes', 'github-actions[bot]', 'data/', 'GitHub Pages', 'out-of-date banner', '60 days']) assert.ok(section.includes(part), part);
+    for (const part of ['update.yml', 'every 6 hours', 'github-actions[bot]', 'data/', 'GitHub Pages', 'out-of-date banner', '60 days']) assert.ok(section.includes(part), part);
     assert.ok(!section.includes('PLACEHOLDER'), 'the 60-day sentence is written');
     assert.ok(section.replace(/\s+/g, ' ').includes('To be certain, a maintainer also pushes a small commit to main at least once a month'), 'the monthly commit');
     assert.match(section, /^Last checked: \d{4}-\d{2}-\d{2}$/m, 'the last-checked date the monthly commit updates');

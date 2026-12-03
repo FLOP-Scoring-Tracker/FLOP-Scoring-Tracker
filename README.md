@@ -18,8 +18,9 @@ The design is in [docs/design.md](docs/design.md).
 
 ## How the site updates
 
-A GitHub Actions workflow, [`update.yml`](.github/workflows/update.yml), runs every 30 minutes (at 7 and 37
-minutes past the hour). It also runs on request, and when a file under `decisions/` or `config/` changes on
+A GitHub Actions workflow, [`update.yml`](.github/workflows/update.yml), runs every 6 hours (at 00:07, 06:07,
+12:07 and 18:07 UTC; GitHub may start a scheduled run some minutes late). The site's header shows when the data was
+last refreshed and when the next refresh is due. It also runs on request, and when a file under `decisions/` or `config/` changes on
 `main`. Runs queue one at a time, and a run that is already running is never cancelled. Each run:
 
 1. Reads the chain and the public explorer and writes the results to the [`data/`](data) folder.

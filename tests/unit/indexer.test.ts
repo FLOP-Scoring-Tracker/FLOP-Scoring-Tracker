@@ -588,7 +588,7 @@ describe('runIndex: later runs', () => {
     const home = readFileSync(join(site, 'index.html'), 'utf8');
     assert.ok(home.includes('data-last-success=""'));
     assert.match(home, /<div id="stale-banner" class="stale" role="status">Data may be out of date: there has been no successful update yet\.<\/div>/);
-    assert.ok(home.includes('Last updated <span class="mono strong">never</span>'));
+    assert.ok(home.includes('Data last refreshed <span class="mono strong">never</span>'));
     assert.ok(!home.includes('data-est="value"'), 'no estimate panel values');
     assert.ok(home.includes('Not available until the first successful update.'));
     const counters = home.slice(home.indexOf('aria-label="Headline counts"'), home.indexOf('id="lb-h"'));

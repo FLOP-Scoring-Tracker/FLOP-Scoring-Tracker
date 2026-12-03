@@ -47,7 +47,7 @@ The owner wants:
 - **Using FLOP inference** (for example, summaries of flagged accounts written by a model on FLOP miners).
   It is a later phase, once there is a way to fund it: the site's wallet would get only 10 FLOP a day,
   and each session costs the miner about 2.6 FLOP in fees (FLOP issue #163).
-- Truly live, block-by-block data. Updates every 30 minutes are enough for v1.
+- Truly live, block-by-block data. Updates every 6 hours are enough for v1.
 - Tracing beyond what is needed to show where the extra FLOP came from (deep multi-hop forensics).
 - Miner or validator leaderboards in their own right. Miners appear only as counterparties of agents.
 
@@ -88,7 +88,7 @@ The owner wants:
 
 | Approach | What it is | Trade-off | Decision |
 | --- | --- | --- | --- |
-| **A. All on GitHub** | A scheduled GitHub Actions job every 30 min reads the chain and explorer, recomputes balances, flags and groups, commits the data and publishes a static site on GitHub Pages. | Free, no server, bot identity, auditable history. Data up to ~30 min old (cron can slip 10 to 20 min); each run reconnects to the chain (~5 min today). | **Chosen for v1.** |
+| **A. All on GitHub** | A scheduled GitHub Actions job every 6 hours reads the chain and explorer, recomputes balances, flags and groups, commits the data and publishes a static site on GitHub Pages. | Free, no server, bot identity, auditable history. Data up to ~6 hours old (cron can slip 10 to 20 min); each run reconnects to the chain (~5 min today). | **Chosen for v1.** |
 | **B. Small rented server** | A long-running indexer following every block, with a database and a web server (~£5 a month). | Live data and heavier tracing, but a bill in the owner's name, a server to secure for 90 days, and history that has to be trusted. | **Later**, only if tracing outgrows 30-minute runs. |
 | C. Cloudflare Workers | Cron worker plus a database. | CPU time limits too tight for chain code. | Rejected. |
 
