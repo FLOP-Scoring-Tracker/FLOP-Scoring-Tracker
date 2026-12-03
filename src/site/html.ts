@@ -51,9 +51,9 @@ export function a(href: string, text: string, cls?: string): string {
 export const mono = (text: string): string => `<span class="mono">${esc(text)}</span>`;
 
 /** An epoch-ms time as UTC, to the second: 2026-12-01T12:00:00Z. */
-/** The update workflow's schedule: minute 7 of every 6th hour, UTC (the cron line in `.github/workflows/update.yml`). */
+/** The update workflow's schedule: on the hour, every 6th hour, UTC (the cron line in `.github/workflows/update.yml`). */
 export const REFRESH_EVERY_HOURS = 6;
-export const REFRESH_MINUTE = 7;
+export const REFRESH_MINUTE = 0;
 
 /** The first scheduled refresh strictly after `after` (ms). GitHub may start a scheduled run some minutes late. */
 export function nextRefresh(after: number): number {

@@ -574,7 +574,7 @@ describe('buildSite: every page and file', () => {
       const html = read(page);
       const root = page.includes('/') ? '../' : '';
       assert.ok(html.includes('Data last refreshed'), page);
-      assert.ok(html.includes('Next refresh about <span id="next-refresh" class="mono strong">2026-12-02T12:07:00Z</span>'), page);
+      assert.ok(html.includes('Next refresh about <span id="next-refresh" class="mono strong">2026-12-02T18:00:00Z</span>'), page);
       assert.ok(html.includes('2026-12-02T12:00:00Z'), page);
       assert.ok(html.includes(`<script type="module" src="${root}app.js"></script>`), page);
       assert.ok(html.includes('id="stale-banner"'), page);
@@ -760,14 +760,14 @@ describe('site-assets/app.js', () => {
 });
 
 describe('the next-refresh note', () => {
-  it('names the first 6-hourly slot (minute 7 UTC) after a time, the same in the page builder, app.js and update.yml', async () => {
+  it('names the first 6-hourly slot (on the hour, UTC) after a time, the same in the page builder, app.js and update.yml', async () => {
     const { nextRefresh, REFRESH_EVERY_HOURS, REFRESH_MINUTE } = await import('../../src/site/html.ts');
     const app = await import(new URL('../../site-assets/app.js', import.meta.url).href);
     const cases: [string, string][] = [
-      ['2026-12-02T20:22:52Z', '2026-12-03T00:07:00Z'],
-      ['2026-12-02T00:06:59Z', '2026-12-02T00:07:00Z'],
-      ['2026-12-02T00:07:00Z', '2026-12-02T06:07:00Z'],
-      ['2026-12-31T23:59:00Z', '2027-01-01T00:07:00Z'],
+      ['2026-12-02T20:22:52Z', '2026-12-03T00:00:00Z'],
+      ['2026-12-01T23:59:59Z', '2026-12-02T00:00:00Z'],
+      ['2026-12-02T00:00:00Z', '2026-12-02T06:00:00Z'],
+      ['2026-12-31T23:59:00Z', '2027-01-01T00:00:00Z'],
     ];
     for (const [at, next] of cases) {
       assert.equal(new Date(nextRefresh(Date.parse(at))).toISOString(), new Date(next).toISOString(), at);

@@ -60,7 +60,7 @@ const allSteps = Object.values(workflow.jobs).flatMap((j) => j.steps);
 describe('update.yml triggers and settings', () => {
   it('runs at 7 and 37 past each hour, on request, and when decisions or config change on main', () => {
     assert.deepEqual(Object.keys(workflow.on).sort(), ['push', 'schedule', 'workflow_dispatch']);
-    assert.deepEqual(workflow.on.schedule, [{ cron: '7 */6 * * *' }]);
+    assert.deepEqual(workflow.on.schedule, [{ cron: '0 */6 * * *' }]);
     assert.deepEqual(workflow.on.push.paths, ['decisions/**', 'config/**']);
     assert.deepEqual(workflow.on.push.branches, ['main']);
   });

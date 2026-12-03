@@ -107,9 +107,9 @@ export function estimateParts(e, at) {
 
 // --- the next refresh -------------------------------------------------------------------------------------------
 
-/** The update workflow's schedule: minute 7 of every 6th hour, UTC. Keep in step with src/site/html.ts. */
+/** The update workflow's schedule: on the hour, every 6th hour, UTC. Keep in step with src/site/html.ts. */
 const REFRESH_EVERY_HOURS = 6;
-const REFRESH_MINUTE = 7;
+const REFRESH_MINUTE = 0;
 
 /** The first scheduled refresh strictly after `after` (ms). */
 export function nextRefresh(after) {
