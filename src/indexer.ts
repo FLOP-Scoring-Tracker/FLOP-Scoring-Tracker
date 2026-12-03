@@ -311,7 +311,9 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     throw error;
   }
   mark('explorerCandidates', readingCandidates);
-  // The scan carries on until it is done or its own budget ends (SCAN_RESERVE_MS before the deadline).
+  // The data never waits for the scan: it stops at its next chunk now that the wallet reads are done (it always reads
+  // at least one chunk a run), and the next run carries on from where it stopped.
+  stopScan = true;
   const { scanned, blocks, gaps, failing } = await scan;
   const { slashes, sponsorship } = slashEventsFrom(blocks, log);
   checkDeadline();

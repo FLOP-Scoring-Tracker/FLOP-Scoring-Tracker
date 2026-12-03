@@ -524,6 +524,16 @@ describe('buildSite: group, takedowns, method and lookup pages', () => {
     assert.ok(html.includes('The slash scan could not read blocks 610–612 and 700'), 'the gaps are listed');
   });
 
+  it('says how far the slash scan has read when it is behind the data, and nothing when it has caught up', () => {
+    const s = siteState();
+    s.meta = { ...s.meta!, block: 600_000, slashScan: { from: 500, to: 598_000, method: 'rpc-block-scan' } };
+    const html = readFileSync(join(build(s), 'takedowns.html'), 'utf8');
+    assert.ok(html.includes('Slash and exclusion events have been read up to block 598,000; the data is from block 600,000.'));
+    const caught = siteState();
+    caught.meta = { ...caught.meta!, block: 600_000, slashScan: { from: 500, to: 600_000, method: 'rpc-block-scan' } };
+    assert.ok(!readFileSync(join(build(caught), 'takedowns.html'), 'utf8').includes('have been read up to block'));
+  });
+
   it('shows no days to act for a sponsorship ending, as that is not FLOP acting', () => {
     const rows = read('takedowns.html').split('<tr').filter((row) => row.includes('<td'));
     const row = rows.find((r) => r.includes(MINER2) && r.includes('sponsorship ended')) ?? '';

@@ -108,7 +108,8 @@ export async function scanSlashes(
   const gaps: SlashScanGap[] = [];
   let failing: ScanResult['failing'];
   let last = from - 1;
-  while (last < to && !stop()) {
+  // At least one chunk a run, so the scan always moves forward.
+  while (last < to && (last < from || !stop())) {
     const chunk = Array.from({ length: Math.min(CHUNK, to - last) }, (_, i) => last + 1 + i);
     const start = chunk[0] as number;
     try {

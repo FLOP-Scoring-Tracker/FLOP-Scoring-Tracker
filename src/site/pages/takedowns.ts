@@ -38,6 +38,11 @@ export function takedownsPage(d: SiteData): string {
   const scan = d.meta?.slashScan;
   const gaps = scan?.gaps ?? [];
   const dropped = scan?.gapsDropped ?? 0;
+  const head = d.meta?.block;
+  const reachNote =
+    scan !== undefined && head !== undefined && scan.to < head
+      ? `<p class="note">Slash and exclusion events have been read up to block ${esc(scan.to.toLocaleString('en-GB'))}; the data is from block ${esc(head.toLocaleString('en-GB'))}. Events in the blocks between are not shown here yet, and later updates read them.</p>`
+      : '';
   const gapNote =
     gaps.length === 0 && dropped === 0
       ? ''
@@ -52,6 +57,7 @@ ${counterCards(d, root)}
 <section aria-labelledby="list-h" class="section">
   <h2 id="list-h">Every takedown</h2>
   ${table(['Subject', 'Kind', 'Flagged since', 'Acted at', 'Signal', 'Detail', 'Days to act'], rows, { numeric: [6] })}
+  ${reachNote}
   ${gapNote}
   <p class="small muted">Days to act counts from when the tracker first flagged the subject. It is left blank when the tracker had not flagged the subject, or flagged it only after FLOP acted, and for a sponsorship ending, which is not FLOP acting.</p>
 </section>`;

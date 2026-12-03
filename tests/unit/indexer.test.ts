@@ -1043,15 +1043,21 @@ describe('runIndex: takedowns', () => {
     assert.equal(readJson(dir, 'meta.json').counters.dealtWithMiners.value, 1);
   });
 
-  it('lets the slash scan finish after the explorer is read, rather than stopping it there', async () => {
+  it('does not hold the data back for a slow slash scan: it stops once the explorer is read, after at least one chunk', async () => {
     const dir = freshDir();
     const connect = fakeConnect();
     const slow: IndexerDeps['connect'] = async (url, ms) => {
       const api = await connect(url, ms);
       return { ...api, blockEvents: async () => new Promise<BlockEvents[]>((resolve) => setTimeout(() => resolve([]), 5)) } as IndexerApi;
     };
-    await runIndex(deps(dir, { connect: slow }));
-    assert.equal(readJson(dir, 'meta.json').slashScan.to, BLOCK);
+    const result = await runIndex(deps(dir, { connect: slow }));
+    assert.equal(result.ok, true);
+    const scan = readJson(dir, 'meta.json').slashScan;
+    assert.ok(scan.to < BLOCK, 'stopped before the head');
+    assert.ok(scan.to >= scan.from + 99, 'read at least one chunk of 100 blocks');
+    // The next run carries on from there.
+    await runIndex(deps(dir, { connect: slow, now: () => NOW + HOUR }));
+    assert.equal(readJson(dir, 'meta.json').slashScan.from, scan.to + 1);
   });
 
   it('moves past a block it cannot decode after failing on it three runs in a row, and records the gap', async () => {
