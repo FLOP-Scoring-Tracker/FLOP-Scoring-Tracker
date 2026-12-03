@@ -49,7 +49,7 @@ jobs:
     # The code that runs, and the branch that is pushed to, are always main's.
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 330
     permissions:
       contents: write
     outputs:
@@ -68,15 +68,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      # The indexer keeps its own 28-minute deadline and, when it fails or runs out of time, writes only the time of
-      # the attempt and the explorer reads it completed (data/progress.json). The step's 35 minutes leave room past
+      # The indexer gets a 300-minute deadline: runs are 6 hours apart, so a run has time to read everything it needs
+      # and finish. If it fails or still runs out of time, it writes only the time of the attempt and the explorer
+      # reads it completed (data/progress.json). The step's 310 minutes leave room past
       # the deadline for a read in flight to end and for those files to be written. The step may fail without failing
       # the job: the site still has to be published.
       - name: Read the chain into data/
         id: index
         continue-on-error: true
-        timeout-minutes: 35
-        run: npm run index
+        timeout-minutes: 310
+        run: npm run index -- --deadline 300
       - name: Commit the data
         id: commit
         if: ${{ !cancelled() }}

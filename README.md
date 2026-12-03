@@ -30,7 +30,8 @@ last refreshed and when the next refresh is due. It also runs on request, and wh
 4. Posts the public comment for any appeal decision that has none yet, and closes the issue. The comment is posted
    after the site that shows the decision has been published.
 
-The indexer gives a run 28 minutes. If it cannot finish, because the chain or the explorer did not answer in time,
+The workflow gives the indexer up to 300 minutes, well inside the 6 hours between runs, so a run normally reads
+everything it needs and finishes. If it cannot finish, because the chain or the explorer did not answer in time,
 it keeps the data from the last good run and writes only the time of the attempt, so a flag is never raised or
 cleared on partial data. The one thing it also keeps is the explorer reads it completed, in `data/progress.json`;
 the next run carries on from them instead of reading everything again, and a successful run removes the file. A run

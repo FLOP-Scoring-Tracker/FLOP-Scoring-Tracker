@@ -78,13 +78,12 @@ describe('update.yml triggers and settings', () => {
     assert.deepEqual([...granted].sort(), ['contents: write', 'id-token: write', 'issues: write', 'pages: write']);
   });
 
-  it('gives the index job 40 minutes and the index step 35, past the 28-minute deadline, and does not stretch it', () => {
-    assert.equal(job('index')['timeout-minutes'], 40);
+  it('gives the indexer a 300-minute deadline, the index step 310 minutes and the job 330, inside the 6-hour schedule', () => {
+    assert.equal(job('index')['timeout-minutes'], 330);
     const index = stepOf('index', 'index');
-    assert.equal(index.run, 'npm run index');
+    assert.equal(index.run, 'npm run index -- --deadline 300');
     assert.equal(index['continue-on-error'], true);
-    assert.equal(index['timeout-minutes'], 35);
-    assert.ok(!/--deadline/.test(text));
+    assert.equal(index['timeout-minutes'], 310);
   });
 
   it('only runs from the main branch', () => {
