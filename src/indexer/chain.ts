@@ -2,7 +2,7 @@ import type { ApiPromise } from '@polkadot/api';
 import type { CarryApi } from '../chain/carry.ts';
 import type { HoldersApi } from '../chain/holders.ts';
 import { storageEntry, type StorageQuery } from '../chain/storage.ts';
-import type { AgentStanding } from '../analysis/takedowns.ts';
+import type { AgentStanding, SlashCounters } from '../analysis/takedowns.ts';
 import type { Address, Planck } from '../types.ts';
 import { normaliseAddress } from '../units.ts';
 
@@ -12,6 +12,20 @@ export interface MinerRecords {
   slashes: { amount: Planck; block: number; blacklisted: boolean }[];
   /** The pallets whose blacklist map holds it: `minerSlashing` (`blacklist`) and `flopPoui` (`blacklistedMiners`), sorted. */
   blacklistedBy: string[];
+}
+
+/** One of a miner's sponsor positions (`minerStaking.sponsorPositions`): its id, status, principal and what is left. */
+export interface SponsorPositionState {
+  id: string;
+  status: string;
+  amount: Planck;
+  remaining: Planck;
+}
+
+/** A `flopPoui.MinerSlashed` event: the miner it names and its `slash_percentage`. */
+export interface PouiSlashEvent {
+  miner: Address;
+  percentage: number;
 }
 
 /**
@@ -31,8 +45,14 @@ export type IndexerApi = HoldersApi &
     minerRecords(): Promise<Map<Address, MinerRecords>>;
     /** Each of `miners`' `minerStaking.miners` `selfStake` plus `minerStaking.sponsoredStakeByMiner`, in planck (absent: 0). */
     minerStakes(miners: Address[]): Promise<Map<Address, Planck>>;
+    /** Each of `miners`' sponsor positions (`minerStaking.sponsorPositionsByMiner`, then `sponsorPositions`). */
+    sponsorPositions(miners: Address[]): Promise<Map<Address, SponsorPositionState[]>>;
     /** Each of `agents`' identity records (`agentIdentity.agentsByOwner`, then `agents`) and voucher account status. */
     agentStandings(agents: Address[], voucherAsset: string): Promise<Map<Address, AgentStanding>>;
+    /** The plain counters `flopPoui.slashingStats` and `minerSlashing.totalMinersSlashed`. */
+    slashCounters(): Promise<SlashCounters>;
+    /** The `flopPoui.MinerSlashed` events of block `block` alone (its `system.events`). */
+    pouiSlashEvents(block: number): Promise<PouiSlashEvent[]>;
     disconnect(): Promise<void>;
   };
 
@@ -94,6 +114,14 @@ interface MapEntry {
   entries(): Promise<[Key, unknown][]>;
   keys(): Promise<Key[]>;
   multi(keys: unknown[]): Promise<unknown[]>;
+}
+
+interface Plain {
+  (): Promise<unknown>;
+}
+
+interface EventRecord {
+  event: { section: Printable; method: Printable; data: Printable[] & { names?: readonly string[] | null } };
 }
 
 interface SlashingRecord {
@@ -176,6 +204,52 @@ export function fromPolkadot(api: ApiPromise, log: Log = console.error): Indexer
       return new Map(
         miners.map((miner, i) => [miner, planckOf(unwrapped<{ selfStake: Printable }>(own[i])?.selfStake) + planckOf(unwrapped<Printable>(sponsored[i]))]),
       );
+    },
+    sponsorPositions: async (miners: Address[]) => {
+      const byMiner = await multi('minerStaking.sponsorPositionsByMiner', map('minerStaking', 'sponsorPositionsByMiner'), miners);
+      const idsOf = miners.map((_, i) => (unwrapped<Printable[]>(byMiner[i]) ?? []).map((id) => id.toString()));
+      const ids = [...new Set(idsOf.flat())].sort((a, b) => Number(a) - Number(b));
+      const positions = await multi('minerStaking.sponsorPositions', map('minerStaking', 'sponsorPositions'), ids);
+      const byId = new Map<string, SponsorPositionState>();
+      ids.forEach((id, i) => {
+        const position = unwrapped<{ status: Printable; amount: Printable; remainingPrincipal: Printable }>(positions[i]);
+        if (position !== undefined) {
+          byId.set(id, { id, status: position.status.toString(), amount: planckOf(position.amount), remaining: planckOf(position.remainingPrincipal) });
+        }
+      });
+      return new Map(miners.map((miner, i) => [miner, (idsOf[i] ?? []).map((id) => byId.get(id)).filter((p): p is SponsorPositionState => p !== undefined)]));
+    },
+    slashCounters: async () => {
+      const stats = unwrapped<{ totalMinersSlashed: Printable; lastSlashBlock: Printable }>(
+        await retry('flopPoui.slashingStats', () => storageEntry<Plain>(query, 'flopPoui', 'slashingStats')(), log),
+      );
+      const total = unwrapped<Printable>(await retry('minerSlashing.totalMinersSlashed', () => storageEntry<Plain>(query, 'minerSlashing', 'totalMinersSlashed')(), log));
+      return {
+        pouiTotalMinersSlashed: Number(stats?.totalMinersSlashed.toString() ?? 0),
+        pouiLastSlashBlock: Number(stats?.lastSlashBlock.toString() ?? 0),
+        minerSlashingTotalMinersSlashed: Number(total?.toString() ?? 0),
+      };
+    },
+    pouiSlashEvents: async (block: number) => {
+      const hash = (await retry(`block hash ${block}`, () => api.rpc.chain.getBlockHash(block), log)).toHex();
+      const at = (await retry(`api.at ${block}`, () => api.at(hash), log)).query as unknown as StorageQuery;
+      const records = await retry(`events of block ${block}`, () => storageEntry<Plain>(at, 'system', 'events')(), log);
+      const found: PouiSlashEvent[] = [];
+      for (const { event } of records as EventRecord[]) {
+        if (event.section.toString() !== 'flopPoui' || event.method.toString() !== 'MinerSlashed') continue;
+        const names = event.data.names ?? [];
+        const field = (wanted: string[], fallback: number): Printable | undefined => {
+          const index = names.findIndex((n) => wanted.includes(n));
+          return event.data[index >= 0 ? index : fallback];
+        };
+        const miner = normaliseAddress(field(['miner'], 0)?.toString());
+        if (miner === undefined) {
+          log(`takedowns: skipped a flopPoui.MinerSlashed in block ${block}: it names no miner`);
+          continue;
+        }
+        found.push({ miner, percentage: Number(field(['slash_percentage', 'slashPercentage'], 3)?.toString() ?? 0) });
+      }
+      return found;
     },
     agentStandings: async (agents: Address[], voucherAsset: string) => {
       const owned = await multi('agentIdentity.agentsByOwner', map('agentIdentity', 'agentsByOwner'), agents);

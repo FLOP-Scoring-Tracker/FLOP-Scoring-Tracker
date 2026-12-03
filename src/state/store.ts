@@ -233,6 +233,7 @@ function standingJson(standing: Standing): unknown {
   return {
     agents: Object.fromEntries(sortedEntries(standing.agents)),
     miners: Object.fromEntries(sortedEntries(standing.miners)),
+    ...(standing.counters === undefined ? {} : { counters: standing.counters }),
   };
 }
 
@@ -475,6 +476,16 @@ function standingOf(raw: unknown, what: string): Standing {
       lastSlashBlock: Number(m.lastSlashBlock),
       slashed: big(m.slashed, `${what} ${miner}.slashed`),
       blacklistedBy: strings(m.blacklistedBy, `${what} ${miner}.blacklistedBy`),
+      sponsorSlashed: Object.fromEntries(
+        Object.entries(m.sponsorSlashed === undefined ? {} : obj(m.sponsorSlashed, `${what} ${miner}.sponsorSlashed`)).map(([id, raw]) => {
+          const p = obj(raw, `${what} ${miner}.sponsorSlashed.${id}`);
+          return [id, { amount: big(p.amount, `${what} ${miner}.sponsorSlashed.${id}.amount`), remaining: big(p.remaining, `${what} ${miner}.sponsorSlashed.${id}.remaining`) }];
+        }),
+      ),
+      pouiSlashes: (m.pouiSlashes === undefined ? [] : list(m.pouiSlashes, `${what} ${miner}.pouiSlashes`)).map((raw, i) => {
+        const e = obj(raw, `${what} ${miner}.pouiSlashes[${i}]`);
+        return { block: Number(e.block), percentage: Number(e.percentage) };
+      }),
     });
   }
   const agents = new Map<Address, AgentStanding>();
@@ -483,7 +494,14 @@ function standingOf(raw: unknown, what: string): Standing {
     const identities = Object.fromEntries(Object.entries(obj(a.identities, `${what} ${agent}.identities`)).map(([id, status]) => [id, String(status)]));
     agents.set(agent, { identities, voucher: String(a.voucher) });
   }
-  return { miners, agents };
+  if (file.counters === undefined) return { miners, agents };
+  const c = obj(file.counters, `${what} counters`);
+  const counters = {
+    pouiTotalMinersSlashed: Number(c.pouiTotalMinersSlashed),
+    pouiLastSlashBlock: Number(c.pouiLastSlashBlock),
+    minerSlashingTotalMinersSlashed: Number(c.minerSlashingTotalMinersSlashed),
+  };
+  return { miners, agents, counters };
 }
 
 /** `progress.json` in `dir`, or undefined if there is none. Throws when it is not valid. */

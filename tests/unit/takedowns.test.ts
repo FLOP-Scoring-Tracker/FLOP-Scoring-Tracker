@@ -80,6 +80,8 @@ const miner = (overrides: Partial<MinerStanding> = {}): MinerStanding => ({
   lastSlashBlock: 0,
   slashed: 0n,
   blacklistedBy: [],
+  sponsorSlashed: {},
+  pouiSlashes: [],
   ...overrides,
 });
 
@@ -296,12 +298,39 @@ describe('detectTakedowns: miner signals', () => {
     assert.equal(result[0]!.detail, 'Slashed 12.5 FLOP (minerSlashing)');
   });
 
-  it('counts a record the miner already has when there is no earlier standing to compare with (a first run)', () => {
+  it('counts a record the miner already has when no standing was ever read (a first run)', () => {
     const result = detect(side({}), now(side({}), standing({ [M1]: SLASH })), both, [g], [], AT, []);
     assert.equal(result.length, 1);
     assert.equal(result[0]!.signal, 'slashed');
-    // The same when the last run read the standing but this miner did not matter then.
-    assert.equal(detect(was(side({}), standing()), now(side({}), standing({ [M1]: SLASH })), both, [g], [], AT, []).length, 1);
+  });
+
+  it('takes a miner missing from the last standing as a baseline: an old record is not a change', () => {
+    assert.deepEqual(detect(was(side({}), standing()), now(side({}), standing({ [M1]: SLASH })), both, [g], [], AT, []), []);
+    assert.deepEqual(detect(was(side({}), standing({ [M2]: miner() })), now(side({}), standing({ [M1]: SLASH })), both, [g], [], AT, []), []);
+  });
+
+  it('records a sponsor position newly in the Slashed status, with how far its principal fell', () => {
+    const hit = miner({ sponsorSlashed: { '3057': { amount: flop('1000'), remaining: flop('400') } } });
+    const result = detect(was(side({}), standing({ [M1]: miner() })), now(side({}), standing({ [M1]: hit })), both, [g], [], AT, []);
+    assert.deepEqual(result, [
+      { subject: M1, kind: 'miner', signal: 'slashed', flaggedSince: T0, actedAt: AT, detail: 'Sponsor stake slashed (principal fell from 1,000.0 to 400.0 FLOP)' },
+    ]);
+    // The same position next run is not new.
+    assert.deepEqual(detect(was(side({}), standing({ [M1]: hit })), now(side({}), standing({ [M1]: hit })), both, [g], [], AT, []), []);
+    // A position slashed to the same principal it started with says no amount.
+    const flat = miner({ sponsorSlashed: { '9': { amount: flop('5'), remaining: flop('5') } } });
+    assert.equal(detect(was(side({}), standing({ [M1]: miner() })), now(side({}), standing({ [M1]: flat })), both, [g], [], AT, [])[0]!.detail, 'Sponsor stake slashed');
+  });
+
+  it('records a flopPoui slash event found for the miner, with its slash percentage, and not again', () => {
+    const hit = miner({ pouiSlashes: [{ block: 700_000, percentage: 50 }] });
+    const result = detect(was(side({}), standing({ [M1]: miner() })), now(side({}), standing({ [M1]: hit })), both, [g], [], AT, []);
+    assert.equal(result.length, 1);
+    assert.equal(result[0]!.detail, 'Slashed by flopPoui (slash_percentage 50)');
+    assert.deepEqual(detect(was(side({}), standing({ [M1]: hit })), now(side({}), standing({ [M1]: hit })), both, [g], [], AT, []), []);
+    const again = miner({ pouiSlashes: [{ block: 700_000, percentage: 50 }, { block: 710_000, percentage: 20 }] });
+    const second = detect(was(side({}), standing({ [M1]: hit })), now(side({}), standing({ [M1]: again })), both, [g], [], AT, []);
+    assert.equal(second[0]!.detail, 'Slashed by flopPoui (slash_percentage 50, 20)');
   });
 
   it('records a new slash record found by its block, when the count of records stays the same', () => {

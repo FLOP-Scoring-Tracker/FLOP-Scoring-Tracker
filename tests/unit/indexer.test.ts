@@ -9,7 +9,8 @@ import { buildGroups } from '../../src/analysis/groups.ts';
 import { findLoops } from '../../src/analysis/loops.ts';
 import { ExplorerClient } from '../../src/explorer/client.ts';
 import type { AgentStanding } from '../../src/analysis/takedowns.ts';
-import type { IndexerApi, MinerRecords } from '../../src/indexer/chain.ts';
+import type { IndexerApi, MinerRecords, PouiSlashEvent, SponsorPositionState } from '../../src/indexer/chain.ts';
+import type { SlashCounters } from '../../src/analysis/takedowns.ts';
 import { runIndex, type IndexerDeps } from '../../src/indexer.ts';
 import { DEFAULT_REFRESH, ExplorerDownError, WalletFetcher, movedVouchersTo } from '../../src/indexer/wallets.ts';
 import { buildSite } from '../../src/site/build.ts';
@@ -84,8 +85,16 @@ interface FakeChain {
   stakes?: Map<Address, bigint>;
   /** Agents' identities and voucher accounts (default no identity and a liquid account). */
   standings?: Map<Address, AgentStanding>;
+  /** Miners' sponsor positions (default none). */
+  positions?: Map<Address, SponsorPositionState[]>;
+  /** The plain slash counters (default all 0). */
+  counters?: SlashCounters;
+  /** flopPoui.MinerSlashed events by block. */
+  pouiEvents?: Map<number, PouiSlashEvent[]>;
   /** The takedown-check reads fail, as after their retries. */
   standingFails?: boolean;
+  /** The takedown-check reads never answer. */
+  standingHangs?: boolean;
   /** Each takedown-check read made, with the accounts it asked about. */
   reads?: { read: string; accounts: Address[] }[];
 }
@@ -125,6 +134,7 @@ function fakeConnect(chain: FakeChain = {}): IndexerDeps['connect'] {
       validators: async () => [],
       minerRecords: async () => {
         chain.reads?.push({ read: 'minerRecords', accounts: [] });
+        if (chain.standingHangs === true) return new Promise<never>(() => {});
         if (chain.standingFails === true) throw new Error('RPC-CORE: queryStorageAt: -32999 too many requests');
         return chain.records ?? new Map();
       },
@@ -132,6 +142,18 @@ function fakeConnect(chain: FakeChain = {}): IndexerDeps['connect'] {
         chain.reads?.push({ read: 'minerStakes', accounts: miners });
         if (chain.standingFails === true) throw new Error('RPC-CORE: queryStorageAt: -32999 too many requests');
         return new Map(miners.map((m) => [m, chain.stakes?.get(m) ?? flop('1000')]));
+      },
+      sponsorPositions: async (miners: Address[]) => {
+        chain.reads?.push({ read: 'sponsorPositions', accounts: miners });
+        return new Map(miners.map((m) => [m, chain.positions?.get(m) ?? []]));
+      },
+      slashCounters: async () => {
+        chain.reads?.push({ read: 'slashCounters', accounts: [] });
+        return chain.counters ?? { pouiTotalMinersSlashed: 0, pouiLastSlashBlock: 0, minerSlashingTotalMinersSlashed: 0 };
+      },
+      pouiSlashEvents: async (block: number) => {
+        chain.reads?.push({ read: `pouiSlashEvents ${block}`, accounts: [] });
+        return chain.pouiEvents?.get(block) ?? [];
       },
       agentStandings: async (agents: Address[]) => {
         chain.reads?.push({ read: 'agentStandings', accounts: agents });
@@ -477,8 +499,10 @@ describe('runIndex: a full first run over the recorded fixtures', () => {
   it('writes no slash scan in meta, and keeps the standing of the agents it flagged in takedown-state.json', () => {
     assert.equal(readJson(dir, 'meta.json').slashScan, undefined);
     const state = readJson(dir, 'takedown-state.json');
-    // A first run has no earlier flags, so no miner matters yet; the agents it flags are read for the next run.
-    assert.deepEqual(state.miners, {});
+    // The miners of the groups it flags, and the agents it flags, are read as a baseline for the next run.
+    assert.ok(state.miners[AGENTS[0]!.miner] !== undefined);
+    assert.ok(state.miners[STRAY_MINER] === undefined);
+    assert.deepEqual(state.counters, { minerSlashingTotalMinersSlashed: 0, pouiLastSlashBlock: 0, pouiTotalMinersSlashed: 0 });
     const flags = readJson(dir, 'flags.json') as Record<string, { colour: string }>;
     const flagged = Object.keys(flags).filter((a) => flags[a]!.colour === 'amber' || flags[a]!.colour === 'red').sort();
     assert.ok(flagged.length > 0);
@@ -515,12 +539,10 @@ describe('runIndex: later runs', () => {
   it('gives changed: false for a run with no new data, and leaves every file as it was', async () => {
     const dir = freshDir();
     await runIndex(deps(dir));
-    // The second run reads the standing of the miners of the groups the first run flagged: new data.
-    assert.deepEqual(await runIndex(deps(dir)), { ok: true, changed: true });
-    const second = snapshotFiles(dir);
-    const third = await runIndex(deps(dir));
-    assert.deepEqual(third, { ok: true, changed: false });
-    assert.deepEqual(snapshotFiles(dir), second);
+    const first = snapshotFiles(dir);
+    const second = await runIndex(deps(dir));
+    assert.deepEqual(second, { ok: true, changed: false });
+    assert.deepEqual(snapshotFiles(dir), first);
   });
 
   it('measures the phases with the run clock, logs them, and leaves them out of whether the data changed', async () => {
@@ -1064,7 +1086,9 @@ describe('runIndex: takedowns', () => {
       blacklistedBy: ['minerSlashing'],
       lastSlashBlock: BLOCK + 50,
       slashed: flop('12.5').toString(),
+      pouiSlashes: [],
       slashes: 1,
+      sponsorSlashed: {},
       stake: flop('1000').toString(),
     });
     // The same record on the next run adds nothing.
@@ -1137,11 +1161,73 @@ describe('runIndex: takedowns', () => {
     await runIndex(deps(dir));
     const reads: { read: string; accounts: Address[] }[] = [];
     await runIndex(deps(dir, { connect: fakeConnect({ reads }), now: later(1) }));
-    assert.deepEqual(reads.map((r) => r.read), ['minerRecords', 'minerStakes', 'agentStandings']);
+    assert.deepEqual(reads.map((r) => r.read), ['minerRecords', 'minerStakes', 'sponsorPositions', 'agentStandings', 'slashCounters']);
     assert.ok(reads[1]!.accounts.includes(MINER));
     assert.ok(!reads[1]!.accounts.includes(STRAY_MINER));
-    assert.ok(reads[2]!.accounts.includes(AGENTS[0]!.address));
-    assert.ok(!reads[2]!.accounts.includes(HONEST));
+    assert.deepEqual(reads[2]!.accounts, reads[1]!.accounts);
+    assert.ok(reads[3]!.accounts.includes(AGENTS[0]!.address));
+    assert.ok(!reads[3]!.accounts.includes(HONEST));
+  });
+
+  it('reads the miners of a group in the run that first flags it, so they have a baseline', async () => {
+    const dir = freshDir();
+    const reads: { read: string; accounts: Address[] }[] = [];
+    await runIndex(deps(dir, { connect: fakeConnect({ reads }) }));
+    assert.ok(reads.find((r) => r.read === 'minerStakes')?.accounts.includes(MINER));
+    assert.ok(readJson(dir, 'takedown-state.json').miners[MINER] !== undefined);
+  });
+
+  it('raises nothing for a miner whose group is first flagged on run 2 when its record was there since run 1', async () => {
+    const dir = freshDir();
+    const quiet = defaultHolders();
+    for (const a of AGENTS) quiet.set(a.address, flop('1'));
+    const records = slashRecord('40');
+    await runIndex(deps(dir, { connect: fakeConnect({ holders: quiet, records }) }));
+    assert.ok(!(Object.values(readJson(dir, 'flags.json')) as { colour: string; group?: string }[]).some((r) => r.colour === 'red' && r.group !== undefined), 'no group is flagged on run 1');
+    assert.equal(readJson(dir, 'takedown-state.json').miners[MINER], undefined, 'the miner does not matter on run 1');
+    await runIndex(deps(dir, { connect: fakeConnect({ records }), now: later(1) }));
+    assert.equal(readJson(dir, 'takedown-state.json').miners[MINER]?.slashes, 1, 'run 2 flags the group and keeps a baseline');
+    await runIndex(deps(dir, { connect: fakeConnect({ records }), now: later(2) }));
+    assert.deepEqual(signals(dir, MINER), []);
+  });
+
+  it('records a sponsor position of a miner that matters turning Slashed', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    await runIndex(deps(dir, { now: later(1) }));
+    const positions = new Map([[MINER, [{ id: '3057', status: 'Slashed', amount: flop('35000'), remaining: flop('17500') }]]]);
+    await runIndex(deps(dir, { connect: fakeConnect({ positions }), now: later(2) }));
+    const takedown = (readJson(dir, 'takedowns.json') as { subject: string; detail: string }[]).find((t) => t.subject === MINER);
+    assert.equal(takedown?.detail, 'Sponsor stake slashed (principal fell from 35,000.0 to 17,500.0 FLOP)');
+  });
+
+  it('records a flopPoui slash of a miner that matters, read from the one block the slash counters name', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    await runIndex(deps(dir, { now: later(1) }));
+    const reads: { read: string; accounts: Address[] }[] = [];
+    const counters = { pouiTotalMinersSlashed: 1, pouiLastSlashBlock: BLOCK + 7, minerSlashingTotalMinersSlashed: 0 };
+    const pouiEvents = new Map([[BLOCK + 7, [{ miner: MINER, percentage: 50 }]]]);
+    await runIndex(deps(dir, { connect: fakeConnect({ counters, pouiEvents, reads }), now: later(2) }));
+    assert.deepEqual(reads.filter((r) => r.read.startsWith('pouiSlashEvents')).map((r) => r.read), [`pouiSlashEvents ${BLOCK + 7}`]);
+    const takedown = (readJson(dir, 'takedowns.json') as { subject: string; detail: string }[]).find((t) => t.subject === MINER);
+    assert.equal(takedown?.detail, 'Slashed by flopPoui (slash_percentage 50)');
+    assert.deepEqual(readJson(dir, 'takedown-state.json').counters, counters);
+    // The next run reads no block, as the counters have not moved.
+    const again: { read: string; accounts: Address[] }[] = [];
+    await runIndex(deps(dir, { connect: fakeConnect({ counters, pouiEvents, reads: again }), now: later(3) }));
+    assert.ok(!again.some((r) => r.read.startsWith('pouiSlashEvents')));
+  });
+
+  it('gives up on reads that would run into the deadline reserve, keeps the previous state, and still succeeds', async () => {
+    const dir = freshDir();
+    await runIndex(deps(dir));
+    const state = readFileSync(join(dir, 'takedown-state.json'), 'utf8');
+    const lines: string[] = [];
+    const result = await runIndex(deps(dir, { connect: fakeConnect({ standingHangs: true }), deadlineMs: 4 * 60_000 + 50, now: later(1), log: (m) => lines.push(m) }));
+    assert.equal(result.ok, true);
+    assert.equal(readFileSync(join(dir, 'takedown-state.json'), 'utf8'), state);
+    assert.ok(lines.some((l) => l.startsWith('takedowns: cannot read the slash, blacklist and identity state') && l.includes('deadline')), lines.join('\n'));
   });
 
   it('on a failed read: still succeeds, records nothing new, keeps the previous takedown state, and logs it', async () => {

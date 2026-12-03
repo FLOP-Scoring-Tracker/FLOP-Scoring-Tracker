@@ -60,6 +60,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const CONNECT_TIMEOUT_MS = 8 * MINUTE;
 const DEFAULT_DEADLINE_MS = 28 * MINUTE;
+/** The takedown checks give up this long before the run's deadline, to leave time for the analysis and the write. */
+const CHECKS_RESERVE_MS = 4 * MINUTE;
 /** With no previous successful run, a drain check looks for the agent's own moves in the last 2 h. */
 const FIRST_DRAIN_CHECK_MS = 2 * HOUR;
 
@@ -396,15 +398,30 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   for (const [a, loops] of ownLoops) {
     if (loops.length > 0) watched.push({ id: `wallet-${a}`, agents: [a], miners: sorted(new Set(loops.map((l) => l.miner))), links: [] });
   }
-  // The takedown checks read the standing of the miners that matter and of every agent flagged at the last run or
-  // this one, so that an agent first flagged now has a standing to compare with on the next run. A failed read keeps
-  // the previous standing and raises no slash or exclusion this run.
-  const mattering = sorted(mattersMiners(flagged, watched, now).keys());
+  // The takedown checks read the standing of the miners that matter and of the flagged agents, by the last run's flags
+  // or this one's, so that a miner or agent that starts to matter now has a baseline to compare with on the next run.
+  // A failed read, or one that would run into the deadline reserve, keeps the previous standing and raises no slash or
+  // exclusion this run.
+  const mattering = sorted(new Set([...mattersMiners(flagged, watched, now).keys(), ...mattersMiners(flags, watched, now).keys()]));
   const flaggedAgents = sorted(new Set([...flagged.keys(), ...flags.keys()].filter((a) => isFlagged(flagged.get(a)) || isFlagged(flags.get(a)))));
   let standing: Standing | undefined;
   const checking = deps.now();
   try {
-    standing = await readStanding(api, mattering, flaggedAgents, rules.voucherAsset);
+    const budget = run.deadline - CHECKS_RESERVE_MS - checking;
+    if (budget <= 0) throw new Error('no time is left before the deadline reserve');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reading = readStanding(api, mattering, flaggedAgents, rules.voucherAsset, prev.standing, log);
+    reading.catch(() => {});
+    try {
+      standing = await Promise.race([
+        reading,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`the reads did not finish within ${Math.round(budget / 1000)} s, before the deadline reserve`)), budget);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
   } catch (error) {
     log(`takedowns: cannot read the slash, blacklist and identity state, so the previous one is kept and no slash or exclusion is recorded this run: ${reason(error)}`);
   } finally {
