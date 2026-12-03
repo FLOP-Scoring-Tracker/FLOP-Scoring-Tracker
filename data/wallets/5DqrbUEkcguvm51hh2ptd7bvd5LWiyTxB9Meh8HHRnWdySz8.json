@@ -1,0 +1,100 @@
+{
+  "address": "5DqrbUEkcguvm51hh2ptd7bvd5LWiyTxB9Meh8HHRnWdySz8",
+  "channelsByMiner": [
+    {
+      "channels": 1,
+      "escrow": "50086956811686625280",
+      "miner": "5Ci3UGNgFLWBSYLYKZ5vv6t1KzeUfDYS9yJeT42Bh9UBaeNb",
+      "minerPaid": "42573913289933631488",
+      "settled": 1,
+      "settledEscrow": "50086956811686625280"
+    },
+    {
+      "channels": 1,
+      "escrow": "5000000000000000",
+      "miner": "5HEcct9aVtd6yY5WXH5QGYhaziKJJxFqTYe74d8Hg9ngUJih",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "red",
+  "estimate": "47100000000000000000",
+  "evidence": [
+    {
+      "amount": "2000000000000000000",
+      "at": 1796056199000,
+      "from": "5DA6bUaRWtfYPZD4N7PtFynnkdG31hMEgYzhPxuHskKAHkdn",
+      "id": "0xa95c680b92a313d24b32dba0bbd1920a497fa82eeb58b099e0be5c05870897ec#3",
+      "to": "5DqrbUEkcguvm51hh2ptd7bvd5LWiyTxB9Meh8HHRnWdySz8"
+    },
+    {
+      "amount": "54086956811686625280",
+      "at": 1796065482000,
+      "from": "5Ci3UGNgFLWBSYLYKZ5vv6t1KzeUfDYS9yJeT42Bh9UBaeNb",
+      "id": "0x03df63b41c9c7cba6ef4cbe4ac8e17a47da406ba1abc4e0e1674154d884d2b4b",
+      "to": "5DqrbUEkcguvm51hh2ptd7bvd5LWiyTxB9Meh8HHRnWdySz8"
+    }
+  ],
+  "flag": {
+    "address": "5DqrbUEkcguvm51hh2ptd7bvd5LWiyTxB9Meh8HHRnWdySz8",
+    "colour": "red",
+    "history": [
+      {
+        "at": 1796239276044,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5Ci3UG…: 54.0 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796065527000,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "0",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "0",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "54086956811686625280",
+        "before": false,
+        "from": "5Ci3UGNgFLWBSYLYKZ5vv6t1KzeUfDYS9yJeT42Bh9UBaeNb",
+        "kind": "miner-paid"
+      },
+      {
+        "amount": "2000000000000000000",
+        "before": false,
+        "from": "5DA6bUaRWtfYPZD4N7PtFynnkdG31hMEgYzhPxuHskKAHkdn",
+        "kind": "miner"
+      }
+    ],
+    "unexplained": "50086956811686625280",
+    "vouchers": "50086956811686625280"
+  },
+  "loops": [
+    {
+      "firstReturnAt": 1796065482000,
+      "miner": "5Ci3UGNgFLWBSYLYKZ5vv6t1KzeUfDYS9yJeT42Bh9UBaeNb",
+      "paid": "50086956811686625280",
+      "reachedDustAt": 1796065482000,
+      "returned": "54086956811686625280",
+      "returnedBefore": "0",
+      "transfers": [
+        {
+          "amount": "54086956811686625280",
+          "at": 1796065482000,
+          "from": "5Ci3UGNgFLWBSYLYKZ5vv6t1KzeUfDYS9yJeT42Bh9UBaeNb",
+          "id": "0x03df63b41c9c7cba6ef4cbe4ac8e17a47da406ba1abc4e0e1674154d884d2b4b",
+          "to": "5DqrbUEkcguvm51hh2ptd7bvd5LWiyTxB9Meh8HHRnWdySz8"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5Ci3UG…: 54.0 FLOP returned.",
+  "viaGroup": false,
+  "vouchers": "50086956811686625280"
+}

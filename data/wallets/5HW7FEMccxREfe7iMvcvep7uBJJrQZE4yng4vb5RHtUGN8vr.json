@@ -1,0 +1,79 @@
+{
+  "address": "5HW7FEMccxREfe7iMvcvep7uBJJrQZE4yng4vb5RHtUGN8vr",
+  "channelsByMiner": [
+    {
+      "channels": 1,
+      "escrow": "51357028928987496448",
+      "miner": "5FWo562RkCPAyXsgwL4pxLqJsUs4buNxbWiybDcqa7vD9PV1",
+      "minerPaid": "43653474589639371981",
+      "settled": 1,
+      "settledEscrow": "51357028928987496448"
+    }
+  ],
+  "colour": "red",
+  "estimate": "47100000000000000000",
+  "evidence": [
+    {
+      "amount": "61628434714784995328",
+      "at": 1796137336000,
+      "from": "5FWo562RkCPAyXsgwL4pxLqJsUs4buNxbWiybDcqa7vD9PV1",
+      "id": "0x2945e8d48d2fe7d350c5320db363493c863c703aa6fff1a613b07d0b530fd94f",
+      "to": "5HW7FEMccxREfe7iMvcvep7uBJJrQZE4yng4vb5RHtUGN8vr"
+    }
+  ],
+  "flag": {
+    "address": "5HW7FEMccxREfe7iMvcvep7uBJJrQZE4yng4vb5RHtUGN8vr",
+    "colour": "red",
+    "history": [
+      {
+        "at": 1796239276044,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5FWo56…: 61.6 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796137569001,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "0",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "0",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "61628434714784995328",
+        "before": false,
+        "from": "5FWo562RkCPAyXsgwL4pxLqJsUs4buNxbWiybDcqa7vD9PV1",
+        "kind": "miner-paid"
+      }
+    ],
+    "unexplained": "51357028928987496448",
+    "vouchers": "51357028928987496448"
+  },
+  "loops": [
+    {
+      "firstReturnAt": 1796137336000,
+      "miner": "5FWo562RkCPAyXsgwL4pxLqJsUs4buNxbWiybDcqa7vD9PV1",
+      "paid": "51357028928987496448",
+      "reachedDustAt": 1796137336000,
+      "returned": "61628434714784995328",
+      "returnedBefore": "0",
+      "transfers": [
+        {
+          "amount": "61628434714784995328",
+          "at": 1796137336000,
+          "from": "5FWo562RkCPAyXsgwL4pxLqJsUs4buNxbWiybDcqa7vD9PV1",
+          "id": "0x2945e8d48d2fe7d350c5320db363493c863c703aa6fff1a613b07d0b530fd94f",
+          "to": "5HW7FEMccxREfe7iMvcvep7uBJJrQZE4yng4vb5RHtUGN8vr"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5FWo56…: 61.6 FLOP returned.",
+  "viaGroup": false,
+  "vouchers": "51357028928987496448"
+}

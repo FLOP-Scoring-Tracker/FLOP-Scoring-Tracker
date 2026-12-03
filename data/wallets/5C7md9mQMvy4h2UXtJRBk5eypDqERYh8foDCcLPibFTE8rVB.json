@@ -1,0 +1,154 @@
+{
+  "address": "5C7md9mQMvy4h2UXtJRBk5eypDqERYh8foDCcLPibFTE8rVB",
+  "channelsByMiner": [
+    {
+      "channels": 2,
+      "escrow": "28000000000000000000",
+      "miner": "5H4KCvVWZQzuhcWbfTyiAE3YREb2XH6CXms6vWYJEA9XnmGW",
+      "minerPaid": "23800000000000000000",
+      "settled": 2,
+      "settledEscrow": "28000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "10000000000000000000",
+      "miner": "5Eeo7nKcUPoZ8nEmTUL7uGbDijPud6M8zmJDp9YY8WQnZoq5",
+      "minerPaid": "8500000000000000000",
+      "settled": 1,
+      "settledEscrow": "10000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "10000000000000000000",
+      "miner": "5FgWgg1joYdPqYuK8CsetwkQ9ymVyYuQ7A4nsbYiXS3Sqrqa",
+      "minerPaid": "8500000000000000000",
+      "settled": 1,
+      "settledEscrow": "10000000000000000000"
+    },
+    {
+      "channels": 3,
+      "escrow": "25000000000000000000",
+      "miner": "5GYQqhXAwQ4JZEAC5ZKgyjbzFxzT2ycSE5DhHjPL4MzKC3r3",
+      "minerPaid": "4250000000000000000",
+      "settled": 1,
+      "settledEscrow": "5000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "10000000000000000000",
+      "miner": "5CD2biTNt2kaPhmg3YSf3rgq4b8Ma9P7RUBrHTafMzKi2NWq",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "3500000000000000000",
+      "miner": "5CJYbp8DC2MBFX1FWNR9x3GnJGDeQ1Jx9Ej4jgT2dj9pCeZp",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "10000000000000000000",
+      "miner": "5CMTALmcubWJgTfnCQddSqgkurPb7ujgBqubQ2rdvKC7DZFo",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 2,
+      "escrow": "8500000000000000000",
+      "miner": "5CSBkmuPXpYj1rvr2mLaqogwsgSgBmP6NFyBSXbQ3TYta6nq",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "10000000000000000000",
+      "miner": "5DLMZtB5it7s6DZRmd98ABzfY8zPx9JBAAcvCtgXTL4ttSkC",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "10000000000000000000",
+      "miner": "5HYwBRwKeksYYkcz29zn1daa7dHWjQ9g94RfWZt445LAhvws",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "14000000000000000000",
+      "miner": "5Hn5wbTUgV9aHdR8t5o9fpSVFJL8ApooUeqLpp9jq97QCxtM",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "grey",
+  "estimate": "47100000000000000000",
+  "evidence": [
+    {
+      "amount": "1",
+      "at": 1795842118000,
+      "from": "5FWdYu5FRcLeHZ6rgSkpMDtTkZG6KmQ4qDWxcyAzyhBxaVTz",
+      "id": "0x60425494cc103a9681dbb0244d5ae57fb769ee84a883ddec98cba1396c8eeaff#3",
+      "to": "5C7md9mQMvy4h2UXtJRBk5eypDqERYh8foDCcLPibFTE8rVB"
+    },
+    {
+      "amount": "1",
+      "at": 1796034218001,
+      "from": "5FWdYu5FRcLeHZ6rgSkpMDtTkZG6KmQ4qDWxcyAzyhBxaVTz",
+      "id": "0x28028002c731ca53a47096d47c7c115175f7bfd0b8b5622dbf221ce4cabaf190#15",
+      "to": "5C7md9mQMvy4h2UXtJRBk5eypDqERYh8foDCcLPibFTE8rVB"
+    }
+  ],
+  "flag": {
+    "address": "5C7md9mQMvy4h2UXtJRBk5eypDqERYh8foDCcLPibFTE8rVB",
+    "colour": "grey",
+    "history": [
+      {
+        "at": 1796239276044,
+        "from": "none",
+        "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "grey"
+      }
+    ],
+    "since": null,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "259981276474150000001",
+    "carryMethod": "state",
+    "carryOther": "1",
+    "faucetBefore": "10000000000000000000",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "1",
+        "before": false,
+        "from": "5FWdYu5FRcLeHZ6rgSkpMDtTkZG6KmQ4qDWxcyAzyhBxaVTz",
+        "kind": "wallet"
+      },
+      {
+        "amount": "1",
+        "before": true,
+        "from": "5FWdYu5FRcLeHZ6rgSkpMDtTkZG6KmQ4qDWxcyAzyhBxaVTz",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "0",
+    "vouchers": "53000000000000000000"
+  },
+  "loops": [],
+  "notes": [],
+  "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
+  "viaGroup": false,
+  "vouchers": "53000000000000000000"
+}

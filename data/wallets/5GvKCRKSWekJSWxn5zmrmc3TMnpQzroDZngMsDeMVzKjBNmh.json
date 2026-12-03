@@ -1,0 +1,85 @@
+{
+  "address": "5GvKCRKSWekJSWxn5zmrmc3TMnpQzroDZngMsDeMVzKjBNmh",
+  "channelsByMiner": [
+    {
+      "channels": 2,
+      "escrow": "16400000000000000000",
+      "miner": "5CSqTjfsAhr1GgLMNkej3eCfPXsH2sfTNgmFRkVUArTQH4c2",
+      "minerPaid": "13940000000000000000",
+      "settled": 2,
+      "settledEscrow": "16400000000000000000"
+    },
+    {
+      "channels": 2,
+      "escrow": "16400000000000000000",
+      "miner": "5EUcb5ejvWTyq5tbomzUTLaXDXgzGNZ8FEVYBCKDdNRFLLY3",
+      "minerPaid": "13940000000000000000",
+      "settled": 2,
+      "settledEscrow": "16400000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "8300000000000000000",
+      "miner": "5HYuT94zqfypyJft8Ns5o8FMtRTqMwRTMqdrSDyp3kCjT5Ti",
+      "minerPaid": "7055000000000000000",
+      "settled": 1,
+      "settledEscrow": "8300000000000000000"
+    },
+    {
+      "channels": 2,
+      "escrow": "16400000000000000000",
+      "miner": "5Enc3Sk8M48JozoDyncdi6tSydKBwiBfAWjfLRGgzAJT9HYN",
+      "minerPaid": "6970000000000000000",
+      "settled": 1,
+      "settledEscrow": "8200000000000000000"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "47100000000000000000",
+  "evidence": [
+    {
+      "amount": "50000000000000000000",
+      "at": 1796026196000,
+      "from": "5GeLCDCkEJFpsSprKtaeh8JLmoWPkSTRXRjPGG3Xj8eRRim4",
+      "id": "0x51ab99d03990a67c00e9cf635ff9ce0724620ab0550a442ab4277d1f1c4b188c",
+      "to": "5GvKCRKSWekJSWxn5zmrmc3TMnpQzroDZngMsDeMVzKjBNmh"
+    }
+  ],
+  "flag": {
+    "address": "5GvKCRKSWekJSWxn5zmrmc3TMnpQzroDZngMsDeMVzKjBNmh",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796239276044,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796030102000,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "0",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "0",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "50000000000000000000",
+        "before": false,
+        "from": "5GeLCDCkEJFpsSprKtaeh8JLmoWPkSTRXRjPGG3Xj8eRRim4",
+        "kind": "miner"
+      }
+    ],
+    "unexplained": "49300000000000000000",
+    "vouchers": "49300000000000000000"
+  },
+  "loops": [],
+  "notes": [],
+  "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
+  "viaGroup": false,
+  "vouchers": "49300000000000000000"
+}

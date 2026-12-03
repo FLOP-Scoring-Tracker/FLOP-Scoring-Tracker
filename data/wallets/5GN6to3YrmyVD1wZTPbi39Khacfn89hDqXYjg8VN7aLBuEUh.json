@@ -1,0 +1,77 @@
+{
+  "address": "5GN6to3YrmyVD1wZTPbi39Khacfn89hDqXYjg8VN7aLBuEUh",
+  "channelsByMiner": [
+    {
+      "channels": 3,
+      "escrow": "542000000000000000000",
+      "miner": "5Cvhrz6pndk9y4HiBCDgxDhPdrNgfn34wDpUjtdLaKcckbd8",
+      "minerPaid": "460700000000000000000",
+      "settled": 3,
+      "settledEscrow": "542000000000000000000"
+    }
+  ],
+  "colour": "red",
+  "estimate": "47100000000000000000",
+  "evidence": [
+    {
+      "amount": "224000000000000000000",
+      "at": 1796206286001,
+      "from": "5Cvhrz6pndk9y4HiBCDgxDhPdrNgfn34wDpUjtdLaKcckbd8",
+      "id": "0x3b25a054ccfbf2c3d24237edde9a3c492cc64d17f8821d5113d81562187a0b80",
+      "to": "5GN6to3YrmyVD1wZTPbi39Khacfn89hDqXYjg8VN7aLBuEUh"
+    },
+    {
+      "amount": "179000000000000000000",
+      "at": 1796206462000,
+      "from": "5Cvhrz6pndk9y4HiBCDgxDhPdrNgfn34wDpUjtdLaKcckbd8",
+      "id": "0x1ae9eed8a450f11403ff4e61f6da05c1f25744fa495d9dfc08359b0e5051226c",
+      "to": "5GN6to3YrmyVD1wZTPbi39Khacfn89hDqXYjg8VN7aLBuEUh"
+    },
+    {
+      "amount": "141000000000000000000",
+      "at": 1796206693000,
+      "from": "5Cvhrz6pndk9y4HiBCDgxDhPdrNgfn34wDpUjtdLaKcckbd8",
+      "id": "0xc87652026a9a3e7ecc312d5dfdd3eb4a7d0ee85c142ca5fbc8eac47a8da2e4e3",
+      "to": "5GN6to3YrmyVD1wZTPbi39Khacfn89hDqXYjg8VN7aLBuEUh"
+    }
+  ],
+  "flag": {
+    "address": "5GN6to3YrmyVD1wZTPbi39Khacfn89hDqXYjg8VN7aLBuEUh",
+    "colour": "red",
+    "group": "g-eef28a8d",
+    "history": [
+      {
+        "at": 1796239276044,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loops with 3 miners, the largest 5FC3TK…: 1,276.0 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796206427001,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "0",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "0",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "544000000000000000000",
+        "before": false,
+        "from": "5Cvhrz6pndk9y4HiBCDgxDhPdrNgfn34wDpUjtdLaKcckbd8",
+        "kind": "miner-paid"
+      }
+    ],
+    "unexplained": "542000000000000000000",
+    "vouchers": "542000000000000000000"
+  },
+  "group": "g-eef28a8d",
+  "loopsGroup": "g-eef28a8d",
+  "notes": [],
+  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 3 miners, the largest 5FC3TK…: 1,276.0 FLOP returned.",
+  "viaGroup": false,
+  "vouchers": "542000000000000000000"
+}

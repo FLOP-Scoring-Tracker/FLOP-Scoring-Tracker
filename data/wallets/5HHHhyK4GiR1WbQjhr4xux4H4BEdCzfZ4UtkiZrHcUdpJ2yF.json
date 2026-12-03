@@ -1,0 +1,150 @@
+{
+  "address": "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF",
+  "channelsByMiner": [
+    {
+      "channels": 1,
+      "escrow": "20000000000000000000",
+      "miner": "5GbVtBWN86giCBq16H7GVSCAcs6xXJfqjA5NADiZyNDmxCzX",
+      "minerPaid": "17000000000000000000",
+      "settled": 1,
+      "settledEscrow": "20000000000000000000"
+    },
+    {
+      "channels": 3,
+      "escrow": "3000000000000000000",
+      "miner": "5DMKf8ra2HZZEEZrCqgCiJPFVcPsmAeVDdXVKQjy4bdiVhH7",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "47100000000000000000",
+  "evidence": [
+    {
+      "amount": "9475389988717993984",
+      "at": 1796222074000,
+      "from": "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF",
+      "id": "0x489cb6af924cab7d23e5514299bd1289c1607a952c7dd6bd318a0a4a67f892c9",
+      "to": "5CSXaVRoPBhb1ucwZWRau1mQYsfHpK64JweZgwmRZtv1hJJs"
+    },
+    {
+      "amount": "15565076028613101568",
+      "at": 1796223665000,
+      "from": "5Et4sJsFYbQoKm5TmVx99j4emouwSjC3qD6wHVMQtnaSdsQ4",
+      "id": "0x1dd2677f2b1e13af44b7c21dbbc227cdd4807a92a72658ad21727ec91ec916d1",
+      "to": "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF"
+    },
+    {
+      "amount": "4067699258245244928",
+      "at": 1796224947000,
+      "from": "5HY8f9gz4ppeS7e8GQDzq1CJxCnVeheGmo8LJaXGMQweFWkB",
+      "id": "0xda72f67231a64f6169236be319417b960dd9372f7d031844d6a8cb4ecfa0ee3f",
+      "to": "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF"
+    },
+    {
+      "amount": "9420556514428567552",
+      "at": 1796224959000,
+      "from": "5DhAGqQYvESuaGLn6DyxYRifFjFaeKMG24EkJXUomhx2RUPP",
+      "id": "0xafccff976f7507852045b6e9e6fddb8933630b07513d1c1e5c020d5138b078e5",
+      "to": "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF"
+    },
+    {
+      "amount": "9359702116060248064",
+      "at": 1796224971000,
+      "from": "5Dm2vwVNBFkBGVwyQgaZ13yEuDuXMy7sM3DjT8GnRxwRF8Dk",
+      "id": "0x8051101be3fef01f6208f0e8824c439301b11068a645b7094983776c04c1f9bc",
+      "to": "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF"
+    },
+    {
+      "amount": "9330075051655510016",
+      "at": 1796225003000,
+      "from": "5Gv21b9dhqDZXDHgojwwGHANYYpYjZmtngRbsWo4QwHTss3g",
+      "id": "0x948f7e015571b34539974b51d4dc7f6389e90c87442d9785d5e3da63b97fc252",
+      "to": "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF"
+    },
+    {
+      "amount": "6882765015793310720",
+      "at": 1796225573000,
+      "from": "5ERxD7McorZ3d7xszTXZKTorQW8XgRakkVzMv9Pj4U8d5EJ2",
+      "id": "0x7ad5da3b4d172e0b32ac6ed400660d38a08abed617c6bf7054548e534dcf228b",
+      "to": "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF"
+    },
+    {
+      "amount": "34569744352848027648",
+      "at": 1796225887000,
+      "from": "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF",
+      "id": "0x75c7a150a5c8bccf3eb196c5eb880ff0d4f5e684a4443faca2416d16777a10b0",
+      "to": "5DRwrW3QHr9HfzhpAH8X7bh9RF3ru71v3ENPwvqy5L3nmk8L"
+    }
+  ],
+  "flag": {
+    "address": "5HHHhyK4GiR1WbQjhr4xux4H4BEdCzfZ4UtkiZrHcUdpJ2yF",
+    "colour": "amber",
+    "group": "g-de1eaef9",
+    "history": [
+      {
+        "at": 1796239276044,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows. (via group g-de1eaef9)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796239276044,
+    "viaGroup": true
+  },
+  "funding": {
+    "carry": "10000000000000000000",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "10000000000000000000",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "15565076028613101568",
+        "before": false,
+        "from": "5Et4sJsFYbQoKm5TmVx99j4emouwSjC3qD6wHVMQtnaSdsQ4",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9420556514428567552",
+        "before": false,
+        "from": "5DhAGqQYvESuaGLn6DyxYRifFjFaeKMG24EkJXUomhx2RUPP",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9359702116060248064",
+        "before": false,
+        "from": "5Dm2vwVNBFkBGVwyQgaZ13yEuDuXMy7sM3DjT8GnRxwRF8Dk",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9330075051655510016",
+        "before": false,
+        "from": "5Gv21b9dhqDZXDHgojwwGHANYYpYjZmtngRbsWo4QwHTss3g",
+        "kind": "wallet"
+      },
+      {
+        "amount": "6882765015793310720",
+        "before": false,
+        "from": "5ERxD7McorZ3d7xszTXZKTorQW8XgRakkVzMv9Pj4U8d5EJ2",
+        "kind": "wallet"
+      },
+      {
+        "amount": "4067699258245244928",
+        "before": false,
+        "from": "5HY8f9gz4ppeS7e8GQDzq1CJxCnVeheGmo8LJaXGMQweFWkB",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "10000000000000000000",
+    "vouchers": "20000000000000000000"
+  },
+  "group": "g-de1eaef9",
+  "loopsGroup": "g-de1eaef9",
+  "notes": [],
+  "reason": "Sent FLOP to wallets in group g-de1eaef9, which holds more vouchers than the faucet allows.",
+  "viaGroup": true,
+  "vouchers": "20000000000000000000"
+}

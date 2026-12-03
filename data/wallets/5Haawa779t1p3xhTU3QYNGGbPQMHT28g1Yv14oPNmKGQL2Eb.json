@@ -1,0 +1,69 @@
+{
+  "address": "5Haawa779t1p3xhTU3QYNGGbPQMHT28g1Yv14oPNmKGQL2Eb",
+  "channelsByMiner": [
+    {
+      "channels": 22,
+      "escrow": "110000000000000000000",
+      "miner": "5D4byzrspo3WvYbc6nH1c4oUpM39KrNeGwr4FKF6QnZRFkVn",
+      "minerPaid": "89250000000000000000",
+      "settled": 21,
+      "settledEscrow": "105000000000000000000"
+    },
+    {
+      "channels": 25,
+      "escrow": "125000000000000000000",
+      "miner": "5G4XExk2LQynGpNWEpCit6bVrLLbM91314LBwva7oupVpEgG",
+      "minerPaid": "89250000000000000000",
+      "settled": 21,
+      "settledEscrow": "105000000000000000000"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "47100000000000000000",
+  "evidence": [
+    {
+      "amount": "242000000000000000000",
+      "at": 1796136151001,
+      "from": "5DcP4hxhBVcthkHQRBkGGCWr9AA1R9LMeK4vQV5F8SkB5RE4",
+      "id": "0xb1cd23a3068f976f506a693e5ff00a9a54604c08c63a87c06dbbf9ca6d41d273",
+      "to": "5Haawa779t1p3xhTU3QYNGGbPQMHT28g1Yv14oPNmKGQL2Eb"
+    }
+  ],
+  "flag": {
+    "address": "5Haawa779t1p3xhTU3QYNGGbPQMHT28g1Yv14oPNmKGQL2Eb",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796239276044,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796148265000,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "0",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "0",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "242000000000000000000",
+        "before": false,
+        "from": "5DcP4hxhBVcthkHQRBkGGCWr9AA1R9LMeK4vQV5F8SkB5RE4",
+        "kind": "miner"
+      }
+    ],
+    "unexplained": "210000000000000000000",
+    "vouchers": "210000000000000000000"
+  },
+  "loops": [],
+  "notes": [],
+  "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
+  "viaGroup": false,
+  "vouchers": "210000000000000000000"
+}

@@ -1,0 +1,76 @@
+{
+  "address": "5CyAMXjiSYMcvdtY369pPTTPyoV5BnLQgAW4HRYpzjZ6bd9i",
+  "channelsByMiner": [
+    {
+      "channels": 1,
+      "escrow": "470000000000000000000",
+      "miner": "5CDVRmHE91aFq3DXCf1nevqAxfDrNsSHXk7acxH1TGskPQtj",
+      "minerPaid": "399500000000000000000",
+      "settled": 1,
+      "settledEscrow": "470000000000000000000"
+    }
+  ],
+  "colour": "red",
+  "estimate": "47100000000000000000",
+  "evidence": [
+    {
+      "amount": "248000000000000000000",
+      "at": 1796206473000,
+      "from": "5DyeGDeqSxGfcAJoypMt9rrGioaZdDtsm1Erx6XfJuZQ8pHW",
+      "id": "0xb7d92bf6eda37eb10bc4de3712bae061ec1b9feba89ef0dd056e0b411b2b2e61",
+      "to": "5CyAMXjiSYMcvdtY369pPTTPyoV5BnLQgAW4HRYpzjZ6bd9i"
+    },
+    {
+      "amount": "224000000000000000000",
+      "at": 1796207673000,
+      "from": "5CDVRmHE91aFq3DXCf1nevqAxfDrNsSHXk7acxH1TGskPQtj",
+      "id": "0xcfc5fbc19cf4301cd91c58a828e4dd09775f51c38143712bd0ae996953363c38",
+      "to": "5CyAMXjiSYMcvdtY369pPTTPyoV5BnLQgAW4HRYpzjZ6bd9i"
+    }
+  ],
+  "flag": {
+    "address": "5CyAMXjiSYMcvdtY369pPTTPyoV5BnLQgAW4HRYpzjZ6bd9i",
+    "colour": "red",
+    "group": "g-e27ec53d",
+    "history": [
+      {
+        "at": 1796239276044,
+        "from": "none",
+        "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5CDVRm…: 634.0 FLOP returned.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "red"
+      }
+    ],
+    "since": 1796211387000,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "0",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "0",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "248000000000000000000",
+        "before": false,
+        "from": "5DyeGDeqSxGfcAJoypMt9rrGioaZdDtsm1Erx6XfJuZQ8pHW",
+        "kind": "miner"
+      },
+      {
+        "amount": "224000000000000000000",
+        "before": false,
+        "from": "5CDVRmHE91aFq3DXCf1nevqAxfDrNsSHXk7acxH1TGskPQtj",
+        "kind": "miner-paid"
+      }
+    ],
+    "unexplained": "470000000000000000000",
+    "vouchers": "470000000000000000000"
+  },
+  "group": "g-e27ec53d",
+  "loopsGroup": "g-e27ec53d",
+  "notes": [],
+  "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5CDVRm…: 634.0 FLOP returned.",
+  "viaGroup": false,
+  "vouchers": "470000000000000000000"
+}
