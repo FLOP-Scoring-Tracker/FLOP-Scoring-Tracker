@@ -536,7 +536,7 @@ describe('buildSite: group, takedowns, method and lookup pages', () => {
   it('describes the takedown checks on the method page: what is read, for whom, and what counts', () => {
     const html = read('method.html');
     const section = html.slice(html.indexOf('<section aria-labelledby="t-h"'), html.indexOf('<section aria-labelledby="s-h"'));
-    for (const text of ['minerSlashing.slashingHistory', 'minerSlashing.blacklist', 'flopPoui.blacklistedMiners', 'minerStaking.sponsoredStakeByMiner', 'agentIdentity.agents', 'assets.account', 'for every flagged agent', 'A fall in stake with no record does not count', 'An agent with no identity record does not count', 'records no slash or exclusion', 'minerStaking.sponsorPositions', 'flopPoui.slashingStats', 'system.events', 'could not be attributed', 'already had when it started to matter']) {
+    for (const text of ['minerSlashing.slashingHistory', 'minerSlashing.blacklist', 'flopPoui.blacklistedMiners', 'minerStaking.sponsoredStakeByMiner', 'agentIdentity.agents', 'assets.account', 'for every flagged agent', 'A fall in stake never counts on its own', 'An agent with no identity record does not count', 'records no slash or exclusion', 'minerStaking.sponsorPositions', 'flopPoui.slashingStats', 'system.events', 'could not be attributed', 'already had when it started to matter']) {
       assert.ok(section.includes(text), text);
     }
     assert.doesNotMatch(html, /takedownEvents|slash scan/);

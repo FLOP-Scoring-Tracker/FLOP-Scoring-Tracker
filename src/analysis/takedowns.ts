@@ -29,8 +29,8 @@ export interface Takedown {
  * records and the pallets that blacklist it.
  *
  * - `stake`: `minerStaking.miners` `selfStake` plus `minerStaking.sponsoredStakeByMiner`, in planck (absent counts as
- *   0). A slash takes from both; the sponsored part also falls when a sponsor unbonds, which is routine, so a fall in
- *   stake counts only together with a slash or blacklist record.
+ *   0). A slash takes from both, but the sponsored part also falls when a sponsor unbonds, which is routine, so a fall
+ *   in stake never raises a takedown: it is only named in the detail of one that a new record raises.
  * - `slashes`, `lastSlashBlock`, `slashed`: the number of `minerSlashing.slashingHistory` records, the highest block
  *   they name (0 for none) and the sum of their amounts, in planck.
  * - `blacklistedBy`: the pallets that blacklist it, sorted: `minerSlashing` (its `blacklist` map, or a slash record
@@ -154,8 +154,8 @@ const hasRecord = (s: MinerStanding): boolean =>
 
 /**
  * Whether the miner's standing now is a takedown: it has a slash, blacklist, slashed sponsor position or flopPoui slash
- * record it did not have in `before`, or its stake fell since `before` and it has such a record. A fall in stake with
- * no record is not one: a sponsor unbonding, or any other routine change, lowers it too.
+ * record it did not have in `before`. A fall in stake never is, with or without an old record: a sponsor unbonding, or
+ * any other routine change, lowers it too.
  *
  * With no `before`, a record counts only when no standing was ever read (`firstRun`). A miner missing from a standing
  * that was read only starts to matter now, so what it has is its baseline, not a change.
@@ -163,20 +163,21 @@ const hasRecord = (s: MinerStanding): boolean =>
 function slashedNow(before: MinerStanding | undefined, after: MinerStanding, firstRun: boolean): boolean {
   if (!hasRecord(after)) return false;
   if (before === undefined) return firstRun;
-  const newRecord =
+  return (
     after.slashes > before.slashes ||
     after.lastSlashBlock > before.lastSlashBlock ||
     after.blacklistedBy.some((p) => !before.blacklistedBy.includes(p)) ||
     Object.keys(after.sponsorSlashed).some((id) => before.sponsorSlashed[id] === undefined) ||
-    after.pouiSlashes.some((e) => !before.pouiSlashes.some((b) => b.block === e.block));
-  return newRecord || after.stake < before.stake;
+    after.pouiSlashes.some((e) => !before.pouiSlashes.some((b) => b.block === e.block))
+  );
 }
 
 /**
  * "Blacklisted by flopPoui and slashed 12.5 FLOP (minerSlashing)", "Slashed by flopPoui (slash_percentage 50)", "Sponsor
- * stake slashed (principal fell from 1,000.0 to 400.0 FLOP)". Never "Slashed 0 FLOP".
+ * stake slashed (principal fell from 1,000.0 to 400.0 FLOP)". Never "Slashed 0 FLOP". A fall in stake since `before`,
+ * seen in the same run, is added: "; stake fell from 1,000.0 to 987.5 FLOP".
  */
-function slashDetail(s: MinerStanding): string {
+function slashDetail(s: MinerStanding, before: MinerStanding | undefined): string {
   const parts = s.blacklistedBy.map((pallet) => `Blacklisted by ${pallet}`);
   if (s.slashes > 0) parts.push(s.slashed > 0n ? `Slashed ${flopText(s.slashed)} FLOP (minerSlashing)` : 'Slashed (minerSlashing; amount not recorded)');
   if (s.pouiSlashes.length > 0) parts.push(`Slashed by flopPoui (slash_percentage ${s.pouiSlashes.map((e) => e.percentage).join(', ')})`);
@@ -186,7 +187,8 @@ function slashDetail(s: MinerStanding): string {
     const remaining = positions.reduce((sum, p) => sum + p.remaining, 0n);
     parts.push(amount > remaining ? `Sponsor stake slashed (principal fell from ${flopText(amount)} to ${flopText(remaining)} FLOP)` : 'Sponsor stake slashed');
   }
-  return joined(parts);
+  const fell = before !== undefined && s.stake < before.stake ? `; stake fell from ${flopText(before.stake)} to ${flopText(s.stake)} FLOP` : '';
+  return `${joined(parts)}${fell}`;
 }
 
 /** What changed in an agent's standing since `before` that excludes it, as sentences; empty when nothing did. */
@@ -213,8 +215,7 @@ function exclusions(before: AgentStanding, after: AgentStanding): string[] {
  *   `Revoked`) now revoked or gone, or its voucher account now `Frozen` or `Blocked` when it was not. An agent with no
  *   standing in `prev` (not read before) raises nothing: there is nothing to compare with. At `at`.
  * - **Miner signals:** for each miner that matters (see `mattersMiners`), a slash or blacklist record in its standing
- *   in `now` that it did not have in `prev`, or a fall in its stake while it has such a record, is `slashed` (at
- *   `at`). When `prev` has no standing at all (a first run), a record it has now counts; a miner merely missing from
+ *   in `now` that it did not have in `prev` is `slashed` (at `at`); a fall in its stake never is on its own. When `prev` has no standing at all (a first run), a record it has now counts; a miner merely missing from
  *   `prev`'s standing has its first baseline now, and raises nothing. A sponsor position
  *   that was `active` in `prev` and is anything else, or absent, in `now` is `sponsor-lost` (at `at`); a sponsor may
  *   leave for its own reasons, so this shows a change, not that FLOP acted. Records on any other wallet are not
@@ -286,8 +287,9 @@ export function detectTakedowns(
   // Slashes and sponsorships.
   for (const [miner, flaggedSince] of minerSince) {
     const standing = now.standing?.miners.get(miner);
-    if (standing !== undefined && slashedNow(prev.standing?.miners.get(miner), standing, prev.standing === undefined)) {
-      add({ subject: miner, kind: 'miner', signal: 'slashed', flaggedSince, actedAt: at, detail: slashDetail(standing) });
+    const standingBefore = prev.standing?.miners.get(miner);
+    if (standing !== undefined && slashedNow(standingBefore, standing, prev.standing === undefined)) {
+      add({ subject: miner, kind: 'miner', signal: 'slashed', flaggedSince, actedAt: at, detail: slashDetail(standing, standingBefore) });
     }
 
     const before = prev.sponsors.get(miner)?.status;

@@ -1096,7 +1096,7 @@ describe('runIndex: takedowns', () => {
     assert.deepEqual(readJson(dir, 'takedowns.json'), takedowns);
   });
 
-  it('does not count a miner whose stake fell with no slash record, and counts one that has a record', async () => {
+  it('never counts a fall in stake on its own: not with no record, nor with an old one', async () => {
     const dir = freshDir();
     await runIndex(deps(dir));
     await runIndex(deps(dir, { now: later(1) }));
@@ -1104,6 +1104,13 @@ describe('runIndex: takedowns', () => {
     await runIndex(deps(dir, { connect: fakeConnect({ stakes: fell }), now: later(2) }));
     assert.deepEqual(signals(dir, MINER), []);
     assert.equal(readJson(dir, 'takedown-state.json').miners[MINER].stake, flop('400').toString());
+    // A miner whose record is already in the baseline, and whose stake then falls (a sponsor unbonding), raises nothing.
+    const old = freshDir();
+    const records = slashRecord('40');
+    await runIndex(deps(old, { connect: fakeConnect({ records }) }));
+    await runIndex(deps(old, { connect: fakeConnect({ records }), now: later(1) }));
+    await runIndex(deps(old, { connect: fakeConnect({ records, stakes: fell }), now: later(2) }));
+    assert.deepEqual(signals(old, MINER), []);
   });
 
   it('ignores a slash record on a miner linked to no flagged agent', async () => {

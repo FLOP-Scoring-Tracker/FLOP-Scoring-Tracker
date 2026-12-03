@@ -289,13 +289,21 @@ describe('detectTakedowns: miner signals', () => {
     assert.deepEqual(detect(was(side({}), standing({ [M1]: miner() })), now(side({}), standing({ [M1]: fell })), both, [g], [], AT, []), []);
   });
 
-  it('counts a fall in stake while a slash record exists', () => {
+  it('never counts a fall in stake on its own, even when an old record exists', () => {
     const before = { ...SLASH, stake: flop('1000') };
     const after = { ...SLASH, stake: flop('900') };
-    const result = detect(was(side({}), standing({ [M1]: before })), now(side({}), standing({ [M1]: after })), both, [g], [], AT, []);
-    assert.equal(result.length, 1);
-    assert.equal(result[0]!.signal, 'slashed');
-    assert.equal(result[0]!.detail, 'Slashed 12.5 FLOP (minerSlashing)');
+    assert.deepEqual(detect(was(side({}), standing({ [M1]: before })), now(side({}), standing({ [M1]: after })), both, [g], [], AT, []), []);
+  });
+
+  it('names a fall in stake seen in the same run as a new record, in the detail', () => {
+    const result = detect(was(side({}), standing({ [M1]: miner() })), now(side({}), standing({ [M1]: { ...SLASH, stake: flop('987.5') } })), both, [g], [], AT, []);
+    assert.equal(result[0]!.detail, 'Slashed 12.5 FLOP (minerSlashing); stake fell from 1,000.0 to 987.5 FLOP');
+  });
+
+  it('raises nothing for a miner with an old record and a routine fall in stake (a sponsor unbonding)', () => {
+    const old = miner({ slashes: 2, lastSlashBlock: 600_000, slashed: flop('3'), blacklistedBy: ['flopPoui'], sponsorSlashed: { '1': { amount: flop('10'), remaining: 0n } }, pouiSlashes: [{ block: 600_100, percentage: 10 }] });
+    const unbonded = { ...old, stake: flop('100') };
+    assert.deepEqual(detect(was(side({}), standing({ [M1]: old })), now(side({}), standing({ [M1]: unbonded })), both, [g], [], AT, []), []);
   });
 
   it('counts a record the miner already has when no standing was ever read (a first run)', () => {
