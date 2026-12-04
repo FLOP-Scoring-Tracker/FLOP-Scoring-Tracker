@@ -60,20 +60,27 @@ export type IndexerApi = HoldersApi &
 export const RPC_PARALLEL = 3;
 /** Keys per `multi` call. */
 const MULTI_CHUNK = 256;
-const RETRIES = 5;
-const RETRY_WAIT_MS = 3000;
+/**
+ * The waits between tries of one chain request: about 5½ minutes in all. The public RPC drops connections now and then
+ * and has stayed away for over 30 seconds (the provider reconnects every 2.5 s on its own once it is back), so a
+ * request keeps trying well past that before the run gives up.
+ */
+export const RETRY_WAITS_MS: readonly number[] = [3_000, 6_000, 12_000, 24_000, 48_000, 60_000, 60_000, 60_000, 60_000];
 
 type Log = (message: string) => void;
 
-/** Run `request`, trying again after a pause when it fails: the public RPC drops long sessions now and then. */
-async function retry<T>(what: string, request: () => Promise<T>, log: Log): Promise<T> {
+const realSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Run `request`, trying again after each wait in `RETRY_WAITS_MS` while it fails, then failing with its last error. */
+export async function retry<T>(what: string, request: () => Promise<T>, log: Log, sleep: (ms: number) => Promise<void> = realSleep): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await request();
     } catch (error) {
-      if (attempt >= RETRIES) throw error;
+      const wait = RETRY_WAITS_MS[attempt - 1];
+      if (wait === undefined) throw error;
       log(`chain: ${what} failed (attempt ${attempt}): ${error instanceof Error ? error.message : String(error)}`);
-      await new Promise((resolve) => setTimeout(resolve, RETRY_WAIT_MS * attempt));
+      await sleep(wait);
     }
   }
 }

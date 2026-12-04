@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { ApiPromise } from '@polkadot/api';
 import { encodeAddress } from '@polkadot/util-crypto';
-import { fromPolkadot } from '../../src/indexer/chain.ts';
+import { RETRY_WAITS_MS, fromPolkadot, retry } from '../../src/indexer/chain.ts';
 import type { Address } from '../../src/types.ts';
 import { parseFlop } from '../../src/units.ts';
 
@@ -154,5 +154,49 @@ describe('fromPolkadot: decoding the takedown-check reads', () => {
     assert.deepEqual(calls.multi.filter((c) => c.item === 'miners').map((c) => c.keys.length), [256, 256, 88]);
     assert.deepEqual([...stakes.keys()], many);
     assert.equal(stakes.get(M1), flop('35100'));
+  });
+});
+
+describe('retry: riding out a chain RPC that drops for a few minutes', () => {
+  const dropped = (): Error => new Error('disconnected from wss://testnet.flop.network: 1006:: Abnormal Closure');
+
+  it('keeps trying for several minutes, waiting longer each time, and returns the first answer', async () => {
+    const waits: number[] = [];
+    const lines: string[] = [];
+    let calls = 0;
+    const answer = await retry(
+      'holders page',
+      async () => {
+        calls += 1;
+        if (calls <= RETRY_WAITS_MS.length) throw dropped();
+        return 'page';
+      },
+      (m) => lines.push(m),
+      async (ms) => {
+        waits.push(ms);
+      },
+    );
+    assert.equal(answer, 'page');
+    assert.deepEqual(waits, [...RETRY_WAITS_MS]);
+    assert.ok(waits.reduce((a, b) => a + b, 0) >= 5 * 60_000, 'at least 5 minutes in all');
+    assert.equal(lines.length, RETRY_WAITS_MS.length);
+    assert.match(lines[0]!, /^chain: holders page failed \(attempt 1\): disconnected/);
+  });
+
+  it('gives up with the last error once every wait is used', async () => {
+    let calls = 0;
+    await assert.rejects(
+      retry(
+        'header',
+        async () => {
+          calls += 1;
+          throw dropped();
+        },
+        () => {},
+        async () => {},
+      ),
+      /Abnormal Closure/,
+    );
+    assert.equal(calls, RETRY_WAITS_MS.length + 1);
   });
 });
