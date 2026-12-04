@@ -18,8 +18,8 @@
       "settledEscrow": "86843000000000000000"
     },
     {
-      "channels": 2,
-      "escrow": "61078000000000000000",
+      "channels": 3,
+      "escrow": "64421526785635111000",
       "miner": "5EJTyp6HBJaCLYHfsWX1UVifM8DdwW6fQukvW3U8YHAeM6jN",
       "minerPaid": "51916300000000000000",
       "settled": 2,
@@ -139,7 +139,7 @@
     }
   ],
   "colour": "red",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [
     {
       "amount": "5478000000000000000",
@@ -215,7 +215,7 @@
   "flag": {
     "address": "5DQXXeYNpH6BuwAvjtgz38JpBxNHdiCiyAxtQG5AnRdNoaf2",
     "colour": "red",
-    "group": "g-7de8d047",
+    "group": "g-0668334e",
     "history": [
       {
         "at": 1796288988256,
@@ -233,7 +233,7 @@
     "carryMethod": "state",
     "carryOther": "0",
     "faucetBefore": "10000000000000000000",
-    "faucetSince": "0",
+    "faucetSince": "10000000000000000000",
     "sources": [
       {
         "amount": "340000000000000000000",
@@ -260,13 +260,13 @@
         "kind": "miner-paid"
       }
     ],
-    "unexplained": "529506000000000000000",
+    "unexplained": "519506000000000000000",
     "vouchers": "539506000000000000000"
   },
-  "group": "g-7de8d047",
-  "loopsGroup": "g-7de8d047",
+  "group": "g-0668334e",
+  "loopsGroup": "g-0668334e",
   "notes": [],
-  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 12 miners, the largest 5Cwakf…: 550.0 FLOP returned.",
+  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 14 miners, the largest 5GsYWt…: 500.0 FLOP returned.",
   "viaGroup": false,
   "vouchers": "539506000000000000000"
 }

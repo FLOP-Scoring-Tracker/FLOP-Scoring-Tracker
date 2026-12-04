@@ -1,0 +1,94 @@
+{
+  "address": "5F4vMpc2ZvpchyxNA6y5Hj7urpkZnpZTvUuGPtMq5XMLWUUi",
+  "channelsByMiner": [
+    {
+      "channels": 1,
+      "escrow": "4600000000000000000",
+      "miner": "5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG",
+      "minerPaid": "3910000000000000000",
+      "settled": 1,
+      "settledEscrow": "4600000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "4600000000000000000",
+      "miner": "5CSBkmuPXpYj1rvr2mLaqogwsgSgBmP6NFyBSXbQ3TYta6nq",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "4600000000000000000",
+      "miner": "5GeETa4td4R6mpsgaMZo8yEX6BVQ465axdkhPjv6VSM9A8CZ",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "4600000000000000000",
+      "miner": "5HQ9T2C6LhMLZXcyL5Ka24pnJxKruq8FDkjEUFagqunhezBr",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "69100000000000000000",
+  "evidence": [
+    {
+      "amount": "5632100000000000000",
+      "at": 1796212619000,
+      "from": "5F4vMpc2ZvpchyxNA6y5Hj7urpkZnpZTvUuGPtMq5XMLWUUi",
+      "id": "0x431d41cf83c855982e8fb7a09e43e5215e55bd103e91f57b5e41e7cad0fe1c7c",
+      "to": "5HVpVjDck4xLV7H5eMducxL9Mq3xQsdA4r8UvY5ue59L4eiT"
+    },
+    {
+      "amount": "11364481036852476511",
+      "at": 1796404901000,
+      "from": "5GBVCNCxy6i27hbeU6r1xfctnNTWw7ztDU8BJnrFYE6N9aRv",
+      "id": "0xe6c48b010cee6f34004f0b1e7c6e2adfce3e0565a6b5d702264168dc7df83ec8",
+      "to": "5F4vMpc2ZvpchyxNA6y5Hj7urpkZnpZTvUuGPtMq5XMLWUUi"
+    }
+  ],
+  "flag": {
+    "address": "5F4vMpc2ZvpchyxNA6y5Hj7urpkZnpZTvUuGPtMq5XMLWUUi",
+    "colour": "amber",
+    "group": "g-85ab02ab",
+    "history": [
+      {
+        "at": 1796406277033,
+        "from": "none",
+        "reason": "Sent FLOP to wallets in group g-85ab02ab, which holds more vouchers than the faucet allows. (via group g-85ab02ab)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796406277033,
+    "viaGroup": true
+  },
+  "funding": {
+    "carry": "0",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "0",
+    "faucetSince": "1000000000000000000",
+    "sources": [
+      {
+        "amount": "11364481036852476511",
+        "before": false,
+        "from": "5GBVCNCxy6i27hbeU6r1xfctnNTWw7ztDU8BJnrFYE6N9aRv",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "3600000000000000000",
+    "vouchers": "4600000000000000000"
+  },
+  "group": "g-85ab02ab",
+  "loopsGroup": "g-85ab02ab",
+  "notes": [],
+  "reason": "Sent FLOP to wallets in group g-85ab02ab, which holds more vouchers than the faucet allows.",
+  "viaGroup": true,
+  "vouchers": "4600000000000000000"
+}

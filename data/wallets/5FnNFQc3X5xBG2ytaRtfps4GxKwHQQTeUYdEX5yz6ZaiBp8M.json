@@ -11,7 +11,7 @@
     }
   ],
   "colour": "red",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [
     {
       "amount": "209692561098363775398",
@@ -306,6 +306,20 @@
       "from": "5EEe2NZ7bKz6Q5yrgF5tpYPVNyfyreJBYfYfoNompStjmx82",
       "id": "0xb1d2cee178060e661b8ccc8134d4c941b3e6770b6aa70eae0106dbcb16edd1c9",
       "to": "5FnNFQc3X5xBG2ytaRtfps4GxKwHQQTeUYdEX5yz6ZaiBp8M"
+    },
+    {
+      "amount": "14522664217524755735",
+      "at": 1796351153000,
+      "from": "5Dw2dMGPZcxKCNxkFL8o6qRYNdzqMfx3RGzAaTzkEXdr7PfY",
+      "id": "0xd1b08f8d7b165162f850dd1c280199094b23778ffb83f857e05280ce016ea434",
+      "to": "5FnNFQc3X5xBG2ytaRtfps4GxKwHQQTeUYdEX5yz6ZaiBp8M"
+    },
+    {
+      "amount": "14522664217524755735",
+      "at": 1796351175000,
+      "from": "5CdDHeYSBBEkRAVoZFnpEBseX38UUW25FqboCu2gvUH9LJz1",
+      "id": "0xbe20fa47407160687707c0d8d98b4389d8bfb7b2249ceb570d1c678dd1aaae6a",
+      "to": "5FnNFQc3X5xBG2ytaRtfps4GxKwHQQTeUYdEX5yz6ZaiBp8M"
     }
   ],
   "flag": {
@@ -343,9 +357,15 @@
         "kind": "miner-paid"
       },
       {
-        "amount": "29838144864990857900",
+        "amount": "44360809082515613635",
         "before": false,
         "from": "5CdDHeYSBBEkRAVoZFnpEBseX38UUW25FqboCu2gvUH9LJz1",
+        "kind": "wallet"
+      },
+      {
+        "amount": "14522664217524755735",
+        "before": false,
+        "from": "5Dw2dMGPZcxKCNxkFL8o6qRYNdzqMfx3RGzAaTzkEXdr7PfY",
         "kind": "wallet"
       },
       {

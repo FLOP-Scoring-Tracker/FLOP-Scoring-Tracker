@@ -2,12 +2,12 @@
   "address": "5ENv1NEveSWQHnvxgrcNJKHHKJsXxCT347LwEnq1JSueYFQB",
   "channelsByMiner": [
     {
-      "channels": 8,
-      "escrow": "325716395832779283000",
+      "channels": 16,
+      "escrow": "352456276784527035000",
       "miner": "5CwakfeRj29Z8HYcZEuaTnmWqqEYoTTJqhuFucLmVDXKaKYS",
-      "minerPaid": "276858936457862390550",
-      "settled": 8,
-      "settledEscrow": "325716395832779283000"
+      "minerPaid": "293905610564601582450",
+      "settled": 14,
+      "settledEscrow": "345771306546590097000"
     },
     {
       "channels": 2,
@@ -155,7 +155,7 @@
     }
   ],
   "colour": "red",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [
     {
       "amount": "3565000000000000000",
@@ -226,12 +226,19 @@
       "from": "5CwakfeRj29Z8HYcZEuaTnmWqqEYoTTJqhuFucLmVDXKaKYS",
       "id": "0xccf56743b8b726822fdf524d700aeea09716e6f50b771e17cf8d78db04cb99a2",
       "to": "5ENv1NEveSWQHnvxgrcNJKHHKJsXxCT347LwEnq1JSueYFQB"
+    },
+    {
+      "amount": "60443900000000000000",
+      "at": 1796317102001,
+      "from": "5EocDvmVHrqoegTRLYbjgU14ftLmnPKMARx69EmFVF53S9FA",
+      "id": "0x81d1a6d7b6ecb839be94f27b5d3998aa1322094dc3b6f9abb9e928e8ee209ccb",
+      "to": "5ENv1NEveSWQHnvxgrcNJKHHKJsXxCT347LwEnq1JSueYFQB"
     }
   ],
   "flag": {
     "address": "5ENv1NEveSWQHnvxgrcNJKHHKJsXxCT347LwEnq1JSueYFQB",
     "colour": "red",
-    "group": "g-7de8d047",
+    "group": "g-0668334e",
     "history": [
       {
         "at": 1796288988256,
@@ -264,6 +271,12 @@
         "kind": "miner-paid"
       },
       {
+        "amount": "60443900000000000000",
+        "before": false,
+        "from": "5EocDvmVHrqoegTRLYbjgU14ftLmnPKMARx69EmFVF53S9FA",
+        "kind": "wallet"
+      },
+      {
         "amount": "30000000000000000000",
         "before": false,
         "from": "5DAg5Hve9P8oSPGaJZUewdkeZvRTM7TK763t4bMN6dJUTzci",
@@ -276,13 +289,13 @@
         "kind": "wallet"
       }
     ],
-    "unexplained": "396615395832779283000",
-    "vouchers": "416615395832779283000"
+    "unexplained": "416670306546590097000",
+    "vouchers": "436670306546590097000"
   },
-  "group": "g-7de8d047",
-  "loopsGroup": "g-7de8d047",
+  "group": "g-0668334e",
+  "loopsGroup": "g-0668334e",
   "notes": [],
-  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 12 miners, the largest 5Cwakf…: 550.0 FLOP returned.",
+  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 14 miners, the largest 5GsYWt…: 500.0 FLOP returned.",
   "viaGroup": false,
-  "vouchers": "416615395832779283000"
+  "vouchers": "436670306546590097000"
 }

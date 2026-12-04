@@ -2,24 +2,24 @@
   "address": "5HmGvsbxpYwpmpGngdFvcctmsmn7CejFgtzLAZHx4Kp3b3ay",
   "channelsByMiner": [
     {
-      "channels": 41,
-      "escrow": "402000000000000000000",
+      "channels": 54,
+      "escrow": "532000000000000000000",
       "miner": "5DFXhphe81gqaorybS3iKA4VTVLFqBJvrs8QeGK52NXfm9JQ",
       "minerPaid": "35700000000000000000",
       "settled": 5,
       "settledEscrow": "42000000000000000000"
     },
     {
-      "channels": 37,
-      "escrow": "370000000000000000000",
+      "channels": 51,
+      "escrow": "510000000000000000000",
       "miner": "5GeVBuys6RPFED34XjiF2brn4aE6Rphnxu6PVm5N25zysdWh",
-      "minerPaid": "17000000000000000000",
-      "settled": 2,
-      "settledEscrow": "20000000000000000000"
+      "minerPaid": "25500000000000000000",
+      "settled": 3,
+      "settledEscrow": "30000000000000000000"
     },
     {
-      "channels": 32,
-      "escrow": "320000000000000000000",
+      "channels": 48,
+      "escrow": "480000000000000000000",
       "miner": "5D5LGDTuwBDgpYTpTikk6v6xmUYrmMr5cvRHJff6Ezm1HVYP",
       "minerPaid": "0",
       "settled": 0,
@@ -27,7 +27,7 @@
     }
   ],
   "colour": "amber",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [
     {
       "amount": "100000000000000000000",
@@ -93,13 +93,13 @@
         "kind": "wallet"
       }
     ],
-    "unexplained": "62000000000000000000",
-    "vouchers": "62000000000000000000"
+    "unexplained": "72000000000000000000",
+    "vouchers": "72000000000000000000"
   },
   "group": "g-541a1598",
   "loopsGroup": "g-541a1598",
   "notes": [],
   "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
   "viaGroup": false,
-  "vouchers": "62000000000000000000"
+  "vouchers": "72000000000000000000"
 }

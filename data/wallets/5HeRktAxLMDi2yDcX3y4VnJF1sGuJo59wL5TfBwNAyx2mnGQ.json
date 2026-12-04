@@ -2,20 +2,20 @@
   "address": "5HeRktAxLMDi2yDcX3y4VnJF1sGuJo59wL5TfBwNAyx2mnGQ",
   "channelsByMiner": [
     {
+      "channels": 2,
+      "escrow": "19000000000000000000",
+      "miner": "5HHGMQ3rFK2yDTHtgm7LYuF8TRhseTHFLvzMtNCbMnUmbUxV",
+      "minerPaid": "16150000000000000000",
+      "settled": 2,
+      "settledEscrow": "19000000000000000000"
+    },
+    {
       "channels": 1,
       "escrow": "10000000000000000000",
       "miner": "5Dm3BJEBxKu9jNu8cRJJb4hQfejLjVV2F7fYuGz9q9ReJL7Z",
       "minerPaid": "8500000000000000000",
       "settled": 1,
       "settledEscrow": "10000000000000000000"
-    },
-    {
-      "channels": 1,
-      "escrow": "9000000000000000000",
-      "miner": "5HHGMQ3rFK2yDTHtgm7LYuF8TRhseTHFLvzMtNCbMnUmbUxV",
-      "minerPaid": "7650000000000000000",
-      "settled": 1,
-      "settledEscrow": "9000000000000000000"
     },
     {
       "channels": 2,
@@ -179,7 +179,7 @@
     }
   ],
   "colour": "grey",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [],
   "flag": {
     "address": "5HeRktAxLMDi2yDcX3y4VnJF1sGuJo59wL5TfBwNAyx2mnGQ",
@@ -201,14 +201,14 @@
     "carryMethod": "state",
     "carryOther": "0",
     "faucetBefore": "10000000000000000000",
-    "faucetSince": "30000000000000000000",
+    "faucetSince": "40000000000000000000",
     "sources": [],
     "unexplained": "0",
-    "vouchers": "71650000000000000000"
+    "vouchers": "81650000000000000000"
   },
   "loops": [],
   "notes": [],
   "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
   "viaGroup": false,
-  "vouchers": "71650000000000000000"
+  "vouchers": "81650000000000000000"
 }

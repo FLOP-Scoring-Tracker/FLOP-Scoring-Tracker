@@ -11,7 +11,7 @@
     }
   ],
   "colour": "red",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [
     {
       "amount": "219987420227770000001",
@@ -145,6 +145,20 @@
       "from": "5G6m5T9QRGWmWQJfc2mxMRhXJADWRszRaqj581PzMs7QfpUy",
       "id": "0x2b4fd22d350958155f8cd6ddc23494c6fd7c8388a3e2b5bd07a59ee4d018fbb8",
       "to": "5Esr51mstMgQRMpbE4cNFiXDCLFytMbqALXdxnKk5XSYjtv3"
+    },
+    {
+      "amount": "14522707150283643154",
+      "at": 1796351132000,
+      "from": "5Dw2dMGPZcxKCNxkFL8o6qRYNdzqMfx3RGzAaTzkEXdr7PfY",
+      "id": "0xf850139c0bb37eb4f8e384617249ea8b373ce38af603f4db99f0cabcfcb8db83",
+      "to": "5Esr51mstMgQRMpbE4cNFiXDCLFytMbqALXdxnKk5XSYjtv3"
+    },
+    {
+      "amount": "14522707150283643154",
+      "at": 1796351153000,
+      "from": "5CdDHeYSBBEkRAVoZFnpEBseX38UUW25FqboCu2gvUH9LJz1",
+      "id": "0xfa4906e14af62f169d2378d121c1cc7000bc098d0c1e45ba75203afb64a813c3",
+      "to": "5Esr51mstMgQRMpbE4cNFiXDCLFytMbqALXdxnKk5XSYjtv3"
     }
   ],
   "flag": {
@@ -183,9 +197,15 @@
         "kind": "miner-paid"
       },
       {
-        "amount": "16890279656729834590",
+        "amount": "31412986807013477744",
         "before": false,
         "from": "5CdDHeYSBBEkRAVoZFnpEBseX38UUW25FqboCu2gvUH9LJz1",
+        "kind": "wallet"
+      },
+      {
+        "amount": "14522707150283643154",
+        "before": false,
+        "from": "5Dw2dMGPZcxKCNxkFL8o6qRYNdzqMfx3RGzAaTzkEXdr7PfY",
         "kind": "wallet"
       },
       {
@@ -213,7 +233,7 @@
   "group": "g-b9cd2a28",
   "loopsGroup": "g-b9cd2a28",
   "notes": [],
-  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 4 miners, the largest 5E22Aa…: 1,634.6 FLOP returned.",
+  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 3 miners, the largest 5E22Aa…: 1,634.6 FLOP returned.",
   "viaGroup": false,
   "vouchers": "317148152873932139997"
 }

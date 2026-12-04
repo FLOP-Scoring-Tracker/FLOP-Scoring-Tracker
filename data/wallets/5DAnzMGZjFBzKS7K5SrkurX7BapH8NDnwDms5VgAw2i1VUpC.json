@@ -123,7 +123,7 @@
     }
   ],
   "colour": "red",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [
     {
       "amount": "1890000000000000000",
@@ -138,12 +138,19 @@
       "from": "5DAnzMGZjFBzKS7K5SrkurX7BapH8NDnwDms5VgAw2i1VUpC",
       "id": "0x2f9a3c77612d0db3cf84bac388fe2fb96ae944c50ef51001c2a16e7be134b1e0",
       "to": "5Et1g2yYzbRiSX9DUSu1udCyNXtuFMuBZJRnWHjWVZkq2v7H"
+    },
+    {
+      "amount": "9886380000000000000",
+      "at": 1796391312000,
+      "from": "5DAnzMGZjFBzKS7K5SrkurX7BapH8NDnwDms5VgAw2i1VUpC",
+      "id": "0x69555335e1d1902748a282736b9322b5b47475b61647f7d397d633d6ba51e4f3",
+      "to": "5EnUUaqggm5ueSeoXEPhkPRSKRPNYiGTpK3NQyj1EnFks7Gg"
     }
   ],
   "flag": {
     "address": "5DAnzMGZjFBzKS7K5SrkurX7BapH8NDnwDms5VgAw2i1VUpC",
     "colour": "red",
-    "group": "g-7de8d047",
+    "group": "g-0668334e",
     "history": [
       {
         "at": 1796288988256,
@@ -161,7 +168,7 @@
     "carryMethod": "state",
     "carryOther": "0",
     "faucetBefore": "10000000000000000000",
-    "faucetSince": "0",
+    "faucetSince": "10000000000000000000",
     "sources": [
       {
         "amount": "1890000000000000000",
@@ -173,10 +180,10 @@
     "unexplained": "0",
     "vouchers": "2050000000000000000"
   },
-  "group": "g-7de8d047",
-  "loopsGroup": "g-7de8d047",
+  "group": "g-0668334e",
+  "loopsGroup": "g-0668334e",
   "notes": [],
-  "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules.",
+  "reason": "Sent FLOP to wallets in group g-0668334e, which is likely acting against FLOP testnet scoring rules.",
   "viaGroup": true,
   "vouchers": "2050000000000000000"
 }

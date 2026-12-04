@@ -1,0 +1,71 @@
+{
+  "address": "5FUonmiKZWEPxNTuhn2cAan86vUZ2xPrBDo7ckqkm6XpduS4",
+  "channelsByMiner": [
+    {
+      "channels": 4,
+      "escrow": "349650000000000000000",
+      "miner": "5ELExwcBf15VdmdKR3e84jU8P3HxTugpaJ4nUDwBjkGEfJRn",
+      "minerPaid": "297202500000000000000",
+      "settled": 4,
+      "settledEscrow": "349650000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "18390000000000000000",
+      "miner": "5EcfXcmvyjTLbnkhTyHSr3Wfr6mcPY1ond2ndzhTEdtTrqgp",
+      "minerPaid": "15631500000000000000",
+      "settled": 1,
+      "settledEscrow": "18390000000000000000"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "69100000000000000000",
+  "evidence": [
+    {
+      "amount": "398000000000000000000",
+      "at": 1796350171000,
+      "from": "5F1pg3tzThCBAUAXdgj1L82K2XTXskvNerXxE6WqDKmN7MUw",
+      "id": "0x1f3110977ac3075bfffff609ffdeb2ecb18f898e2416bd8317ad994918a08aa6",
+      "to": "5FUonmiKZWEPxNTuhn2cAan86vUZ2xPrBDo7ckqkm6XpduS4"
+    }
+  ],
+  "flag": {
+    "address": "5FUonmiKZWEPxNTuhn2cAan86vUZ2xPrBDo7ckqkm6XpduS4",
+    "colour": "amber",
+    "group": "g-e8efc94e",
+    "history": [
+      {
+        "at": 1796406277033,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796406277033,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "1000000000000000000",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "1000000000000000000",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "398000000000000000000",
+        "before": false,
+        "from": "5F1pg3tzThCBAUAXdgj1L82K2XTXskvNerXxE6WqDKmN7MUw",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "367040000000000000000",
+    "vouchers": "368040000000000000000"
+  },
+  "group": "g-e8efc94e",
+  "loopsGroup": "g-e8efc94e",
+  "notes": [],
+  "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+  "viaGroup": false,
+  "vouchers": "368040000000000000000"
+}

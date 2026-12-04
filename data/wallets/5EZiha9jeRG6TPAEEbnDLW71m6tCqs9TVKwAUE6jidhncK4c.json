@@ -50,6 +50,30 @@
       "settledEscrow": "0"
     },
     {
+      "channels": 2,
+      "escrow": "6000000000000000000",
+      "miner": "5DP5wLj8K98AshnV1ZGxdB6UhyNSWyh9evpxcWrqKHfEbTLN",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "4500000000000000000",
+      "miner": "5DVGxTrkhFHHXGvW9qrpoYVxLeEVrP5773kLSnyCGWL332AL",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 2,
+      "escrow": "5600000000000000000",
+      "miner": "5DyN5xjCW5f7aWFhJj6ZhcymToXUUWGxvUMjTWYmmXHF3c9X",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
       "channels": 1,
       "escrow": "3600000000000000000",
       "miner": "5E4oVh671nX3nNrETJgFE7ducwJGrMwtApjwCxxpVxFmYz4e",
@@ -82,16 +106,24 @@
       "settledEscrow": "0"
     },
     {
-      "channels": 1,
-      "escrow": "4600000000000000000",
+      "channels": 2,
+      "escrow": "9100000000000000000",
       "miner": "5GWQdnoLnxpDBiCebQQ7EU5sJSmXCKhY4mGiU6Gx3FwQJcRw",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "4500000000000000000",
+      "miner": "5Ge5TsqbkQKP6mULcSmpbgBykjggyJYsX2WgTtjmu4wUHbJK",
       "minerPaid": "0",
       "settled": 0,
       "settledEscrow": "0"
     }
   ],
   "colour": "grey",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [
     {
       "amount": "1",
@@ -135,7 +167,7 @@
     "carryMethod": "state",
     "carryOther": "1000000000000001",
     "faucetBefore": "10000000000000000000",
-    "faucetSince": "10000000000000000000",
+    "faucetSince": "20000000000000000000",
     "sources": [
       {
         "amount": "1000000000000000",

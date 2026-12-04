@@ -107,7 +107,7 @@
     }
   ],
   "colour": "red",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [
     {
       "amount": "3474000000000000000",
@@ -122,12 +122,19 @@
       "from": "5EQ6QK1rgMWiHjZoy3bEDAZxu1Az81wYzteX98jCh9aSWsKJ",
       "id": "0x3b2575d0f66d04c9e93a4d5f6e447edb533a34560ed27e3c33a166442c8a938b",
       "to": "5DAg5Hve9P8oSPGaJZUewdkeZvRTM7TK763t4bMN6dJUTzci"
+    },
+    {
+      "amount": "56710000000000000",
+      "at": 1796342074000,
+      "from": "5FrpmyHntJ9LCVpsgSAuv4zCBUocoDQz5my2EHwdmofCciVQ",
+      "id": "0xe80c68b852a51d79b1142517c71e4e2993d6434ecea9b8017f05160ef955940a",
+      "to": "5EQ6QK1rgMWiHjZoy3bEDAZxu1Az81wYzteX98jCh9aSWsKJ"
     }
   ],
   "flag": {
     "address": "5EQ6QK1rgMWiHjZoy3bEDAZxu1Az81wYzteX98jCh9aSWsKJ",
     "colour": "red",
-    "group": "g-7de8d047",
+    "group": "g-0668334e",
     "history": [
       {
         "at": 1796288988256,
@@ -152,15 +159,21 @@
         "before": false,
         "from": "5DkdFQ57cbePDbH6jvD1r6K1tTLhMpFjWa4eeniRUF2z3jC1",
         "kind": "wallet"
+      },
+      {
+        "amount": "56710000000000000",
+        "before": false,
+        "from": "5FrpmyHntJ9LCVpsgSAuv4zCBUocoDQz5my2EHwdmofCciVQ",
+        "kind": "wallet"
       }
     ],
     "unexplained": "0",
     "vouchers": "5902000000000000000"
   },
-  "group": "g-7de8d047",
-  "loopsGroup": "g-7de8d047",
+  "group": "g-0668334e",
+  "loopsGroup": "g-0668334e",
   "notes": [],
-  "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules.",
+  "reason": "Sent FLOP to wallets in group g-0668334e, which is likely acting against FLOP testnet scoring rules.",
   "viaGroup": true,
   "vouchers": "5902000000000000000"
 }

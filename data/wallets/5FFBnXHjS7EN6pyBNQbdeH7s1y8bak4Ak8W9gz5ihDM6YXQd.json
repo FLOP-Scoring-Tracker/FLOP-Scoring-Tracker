@@ -91,7 +91,7 @@
     }
   ],
   "colour": "red",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [
     {
       "amount": "5973000000000000000",
@@ -106,12 +106,33 @@
       "from": "5FFBnXHjS7EN6pyBNQbdeH7s1y8bak4Ak8W9gz5ihDM6YXQd",
       "id": "0xcecbefc512a23ec4442cfe46e3c77eb71cd2bd45ad910eb086d24752621e16e7",
       "to": "5DAg5Hve9P8oSPGaJZUewdkeZvRTM7TK763t4bMN6dJUTzci"
+    },
+    {
+      "amount": "1817881000000000000",
+      "at": 1796352907000,
+      "from": "5FFBnXHjS7EN6pyBNQbdeH7s1y8bak4Ak8W9gz5ihDM6YXQd",
+      "id": "0xefacbec0eeda7d47e4289511c54646d32d55a92929f6a32ac039be835d28cafa",
+      "to": "5DJBQjerSVKEYx6gneg1kREK8UVJEYoeh3fka2En9cD2M5XN"
+    },
+    {
+      "amount": "1885729000000000000",
+      "at": 1796357612000,
+      "from": "5FFBnXHjS7EN6pyBNQbdeH7s1y8bak4Ak8W9gz5ihDM6YXQd",
+      "id": "0xe863b7a6c9e8cbbe2b9240273f5332f64e48b4ba89e4a9fe5e4e5d0f7f2bb9d1",
+      "to": "5GmYn9a1hZgVG6v6614TCD8aaVixtsikkgNM7KvXZgY54Wyc"
+    },
+    {
+      "amount": "4625727000000000000",
+      "at": 1796387231000,
+      "from": "5FFBnXHjS7EN6pyBNQbdeH7s1y8bak4Ak8W9gz5ihDM6YXQd",
+      "id": "0x1ff6dd5c3ec7a4acbccb916dd2e9e5e7ee4619d1b54d29191dafbcec56d1e2fd",
+      "to": "5DQHx33qaozWLsK3rgRwNqqq3JwERENZBUiR6z7Mytfg56BF"
     }
   ],
   "flag": {
     "address": "5FFBnXHjS7EN6pyBNQbdeH7s1y8bak4Ak8W9gz5ihDM6YXQd",
     "colour": "red",
-    "group": "g-7de8d047",
+    "group": "g-0668334e",
     "history": [
       {
         "at": 1796288988256,
@@ -129,7 +150,7 @@
     "carryMethod": "state",
     "carryOther": "0",
     "faucetBefore": "10000000000000000000",
-    "faucetSince": "0",
+    "faucetSince": "10000000000000000000",
     "sources": [
       {
         "amount": "5973000000000000000",
@@ -141,10 +162,10 @@
     "unexplained": "0",
     "vouchers": "7871000000000000000"
   },
-  "group": "g-7de8d047",
-  "loopsGroup": "g-7de8d047",
+  "group": "g-0668334e",
+  "loopsGroup": "g-0668334e",
   "notes": [],
-  "reason": "Sent FLOP to wallets in group g-7de8d047, which is likely acting against FLOP testnet scoring rules.",
+  "reason": "Sent FLOP to wallets in group g-0668334e, which is likely acting against FLOP testnet scoring rules.",
   "viaGroup": true,
   "vouchers": "7871000000000000000"
 }

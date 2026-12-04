@@ -4,6 +4,22 @@
     {
       "channels": 1,
       "escrow": "50000000000000000000",
+      "miner": "5CAEYxCv2QjiShuRUdf69HgtQLs3Vwd2kvrtQwLjBk6ssyXf",
+      "minerPaid": "42500000000000000000",
+      "settled": 1,
+      "settledEscrow": "50000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "50000000000000000000",
+      "miner": "5EUb4j7icPGg3HQhkmVSEno78kBUC5UZBPi6j5LPxtwJbW8s",
+      "minerPaid": "42500000000000000000",
+      "settled": 1,
+      "settledEscrow": "50000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "50000000000000000000",
       "miner": "5FAHWTg4sSMwFqJpx7kisweCKa8RhnL7gJGsc65FAg8LbUA7",
       "minerPaid": "42500000000000000000",
       "settled": 1,
@@ -16,6 +32,22 @@
       "minerPaid": "42500000000000000000",
       "settled": 1,
       "settledEscrow": "50000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "50000000000000000000",
+      "miner": "5HZBRQ2b1mj9UDRjGxWve2Ewp1yWvgqr9VVswsVvhrZiZdwB",
+      "minerPaid": "42500000000000000000",
+      "settled": 1,
+      "settledEscrow": "50000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "25000000000000000000",
+      "miner": "5DegktgyqcFjEwYZSe9QxSc8rHSz26w9xe3K94yQRoGUmXKG",
+      "minerPaid": "21250000000000000000",
+      "settled": 1,
+      "settledEscrow": "25000000000000000000"
     },
     {
       "channels": 1,
@@ -35,7 +67,7 @@
     }
   ],
   "colour": "amber",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [],
   "flag": {
     "address": "5C5vgXRoA7Acq8yXFVFVzHVoZJnwQZemAxfzM8oUwzp21qEc",
@@ -59,12 +91,12 @@
     "faucetBefore": "10000000000000000000",
     "faucetSince": "0",
     "sources": [],
-    "unexplained": "94503490035865000000",
-    "vouchers": "104500000000000000000"
+    "unexplained": "269503490035865000000",
+    "vouchers": "279500000000000000000"
   },
   "loops": [],
   "notes": [],
   "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
   "viaGroup": false,
-  "vouchers": "104500000000000000000"
+  "vouchers": "279500000000000000000"
 }

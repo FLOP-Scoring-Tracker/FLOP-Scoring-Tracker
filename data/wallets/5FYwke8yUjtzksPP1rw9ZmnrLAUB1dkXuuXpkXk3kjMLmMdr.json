@@ -18,6 +18,14 @@
       "settledEscrow": "17000000000000000000"
     },
     {
+      "channels": 1,
+      "escrow": "12320315000000000000",
+      "miner": "5D4tk9qcyF2Gb9ZmqxeVZMitVixpKc8kRdLnoVzQ8zshgqe2",
+      "minerPaid": "10472267750000000000",
+      "settled": 1,
+      "settledEscrow": "12320315000000000000"
+    },
+    {
       "channels": 4,
       "escrow": "34000000000000000000",
       "miner": "5H4Nqtzcjteuv8rb71gsLux5BmTV4XDn8CG3LMYvkQNrbgt4",
@@ -91,7 +99,7 @@
     }
   ],
   "colour": "amber",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [],
   "flag": {
     "address": "5FYwke8yUjtzksPP1rw9ZmnrLAUB1dkXuuXpkXk3kjMLmMdr",
@@ -113,14 +121,14 @@
     "carryMethod": "state",
     "carryOther": "0",
     "faucetBefore": "10000000000000000000",
-    "faucetSince": "0",
+    "faucetSince": "10000000000000000000",
     "sources": [],
-    "unexplained": "70600000000000000000",
-    "vouchers": "80600000000000000000"
+    "unexplained": "72920315000000000000",
+    "vouchers": "92920315000000000000"
   },
   "loops": [],
   "notes": [],
   "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
   "viaGroup": false,
-  "vouchers": "80600000000000000000"
+  "vouchers": "92920315000000000000"
 }

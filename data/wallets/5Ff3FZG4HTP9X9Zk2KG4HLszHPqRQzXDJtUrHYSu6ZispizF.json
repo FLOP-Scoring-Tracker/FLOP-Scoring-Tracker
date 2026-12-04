@@ -1,0 +1,364 @@
+{
+  "address": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF",
+  "channelsByMiner": [
+    {
+      "channels": 1,
+      "escrow": "28000000000000000000",
+      "miner": "5EcfXcmvyjTLbnkhTyHSr3Wfr6mcPY1ond2ndzhTEdtTrqgp",
+      "minerPaid": "23800000000000000000",
+      "settled": 1,
+      "settledEscrow": "28000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "28000000000000000000",
+      "miner": "5FmtqwcckHnAKMrStn7aeb3KT5pcRSsvfUng4WcxP5CC5jNZ",
+      "minerPaid": "23800000000000000000",
+      "settled": 1,
+      "settledEscrow": "28000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "28000000000000000000",
+      "miner": "5GKgbC2GDq2SA2hNvwP56Pspqgt85fZGM4F4znpyNsSHWcPa",
+      "minerPaid": "23800000000000000000",
+      "settled": 1,
+      "settledEscrow": "28000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "24000000000000000000",
+      "miner": "5CHv6gfhdijG4MpRsDSAEgy6mDd4wAuZuuwKWpEFi6QcvxKP",
+      "minerPaid": "20400000000000000000",
+      "settled": 1,
+      "settledEscrow": "24000000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "9906000000000000000",
+      "miner": "5CaVC1wTW7cUMA7povWfyvVinrLQXFKSRYSTEjCfLjyfqNfP",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "14811000000000000000",
+      "miner": "5CvyVTmsU1igX3c3pnZaxxUhgGvzNzRSfUYNFn6ziTXAsLFw",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "28000000000000000000",
+      "miner": "5DFXhphe81gqaorybS3iKA4VTVLFqBJvrs8QeGK52NXfm9JQ",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "9299000000000000000",
+      "miner": "5FXByG7uV9wqynhbuADUAgo4Tsda539QdojCdBMo8LRBLPDL",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "69100000000000000000",
+  "evidence": [
+    {
+      "amount": "9600000000000000000",
+      "at": 1796286100000,
+      "from": "5Ec6VnXBefTzbA9BCodFJQfECesr7LbNT7rcQUbhBkLGePdW",
+      "id": "0x31c3976756a2fa5c559b06945c0b95a5d08ab3a12c761664feded48b44c45814",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796337074000,
+      "from": "5CFUTS3F3Ugm9YzwrhUEbfVrNKAwzKKhrivY3nLrEK1tzTBR",
+      "id": "0x45c6b173311a640799f172659add1dbe4ea1af7d56d83c2d42239529186cc660",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796337076000,
+      "from": "5GYnHp5Q1gsFrXjNM1eKQTUStSjjUgxHxmbMf5AUwbqWXccA",
+      "id": "0xcab975d81a02d361f6726114ff2647845d798cc4744f971fdcc59dd8a85e7e62",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796337077000,
+      "from": "5C8Smjsk2xB77uDzV8AE92eqGFqZyVy6RYWLbdbuhe2UQdiv",
+      "id": "0x6467fb4f379fb4747d1f56a326a89f1c3382621fa85a289ce848b7424a9f3a4e",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796337079000,
+      "from": "5DLCVwdpc9DH4Ki13UPJd4dP2yGyScjsGf1chd8mZeVmYCUU",
+      "id": "0xae3e8dd583664543237b59af0ba61fabdacf1920bd10084f20f274b186eb0a92",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796341990000,
+      "from": "5G1gQRZrh8zvgQtnvWusGzhMrD3b74kWYCYzK8T7smdXRvx3",
+      "id": "0xbe7bcbc240a5b81889475b47ea091d7d843c33d216245aa0c8de0d1d6d487113",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796341998000,
+      "from": "5G3VQyTq1rKuHbPV8twMFAxNKCQttCRbWm3EgkekjjAvBgRU",
+      "id": "0x78b574fce29107a3cc4e388d5b84d1a019e8275bb51520b49b88b3b9b1ed3efb",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796342005000,
+      "from": "5FpTqwEf2yAiU9pmD9Pepz4LTMvZUAZCuAy8EVqW5vpzw7Zn",
+      "id": "0x7e1edd22d1b834d77a999a6d241ea334457c740539bcaf82d9d34f2ae018566b",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796342013000,
+      "from": "5FQyNDkr5TRA789DEhbxZxqMQQ1MSPyihninu8uhZBV9stV3",
+      "id": "0x870570f716896188e44fd2bd45df0beaa0c1985cf39e28026cda2f8667236f2a",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796342021000,
+      "from": "5DPU98EfSGdHszUFjAq9JhsywUq13EpkfxJxpeVRJBB1zFU3",
+      "id": "0x2567725881cfc405b0172fafa9b11baf90fd61ccdbfb2921f74136f4ac006d27",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796342028000,
+      "from": "5GVuRJTzntCExP3AJMht6REznbFwigzTFFvpxjcVErrcBpns",
+      "id": "0x3d7c19aa1f641f41a64058a101116bb73b5a63aab2817d2f987b85f7b0d276b4",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796342035000,
+      "from": "5FKmmVsu4HprphiLwWJsk2A6ezu1owkBxVv32Fch53JDJkL4",
+      "id": "0x193c18ca20ad4e81810d9029a17594eaeadfa31acace3080373ddc20239066dd",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796342043000,
+      "from": "5FhZHkq1WFGrpRCy1FvQjPtBvZ5CZeVFbVPhrVAcc7TFrvYi",
+      "id": "0xac50883969157daa29376936ca215860efd54d36071b2ddd476b6edadb5fd7d2",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796342050000,
+      "from": "5EqhK1rwQuymSgmV5bJUTBYW2MUb5GRztvtcRXyppsXVwrFo",
+      "id": "0xc166501419c4161b71cf8843a489bb510d4005a39d25d9ea3cf1145f2eca8d54",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796342058000,
+      "from": "5EybtKvBvbr5f4NZE4VuobVwVwEAgrZykBEWrxdANYv2hEc8",
+      "id": "0x765de3dec5b4cdcf5c6afcefbd0fd9c3a280952eab6e708a4765696af05c0afd",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796342066000,
+      "from": "5DnUmkKuGV5phXT7KzCS4hWfs4xudWB5Cyxje2cFaBMmJmAs",
+      "id": "0x162578fea282460613631dc68a30795ae8bf5143a216c4ea1846cedbf37ef344",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796382183000,
+      "from": "5D73JEGR3xhmR1dCLHsDG3gR6URZ9uVYKeNTuN83Hke7beDK",
+      "id": "0xb34a413830d5b40420a6b00a04c4d81bd8230d265ddbea71a6af4f0f0a7c89dc",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796382190000,
+      "from": "5DRks6bsKQcHTBrGKRj9MthjodSmTNAU5yeek3BLFEbTcfgK",
+      "id": "0x2fe145960e40a79e5350409f1a04ddf5d54eb481a9f1953061e9bf99afa7199c",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796382196000,
+      "from": "5Fxjxzst7dHQG7MoKuGidB74DZyQNcnEsbcCXmVdERKeykKf",
+      "id": "0xb51e76c71734259d158d7b59704f3a2fce0e865fc4bbf9c35b82c5458af62495",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    },
+    {
+      "amount": "9500000000000000000",
+      "at": 1796382202000,
+      "from": "5CoWGEvNyCwcCcANT9DEySBypGHHCt812wdnTDD7sRj5Joy9",
+      "id": "0x6d88fa9d609a25b7183ad17bb00368bc84dec4d92caf0e0cfb071e4f58aecdd3",
+      "to": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF"
+    }
+  ],
+  "flag": {
+    "address": "5Ff3FZG4HTP9X9Zk2KG4HLszHPqRQzXDJtUrHYSu6ZispizF",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796406277033,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796406277033,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "0",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "0",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "9600000000000000000",
+        "before": false,
+        "from": "5Ec6VnXBefTzbA9BCodFJQfECesr7LbNT7rcQUbhBkLGePdW",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5C8Smjsk2xB77uDzV8AE92eqGFqZyVy6RYWLbdbuhe2UQdiv",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5CFUTS3F3Ugm9YzwrhUEbfVrNKAwzKKhrivY3nLrEK1tzTBR",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5CoWGEvNyCwcCcANT9DEySBypGHHCt812wdnTDD7sRj5Joy9",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5D73JEGR3xhmR1dCLHsDG3gR6URZ9uVYKeNTuN83Hke7beDK",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5DLCVwdpc9DH4Ki13UPJd4dP2yGyScjsGf1chd8mZeVmYCUU",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5DPU98EfSGdHszUFjAq9JhsywUq13EpkfxJxpeVRJBB1zFU3",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5DRks6bsKQcHTBrGKRj9MthjodSmTNAU5yeek3BLFEbTcfgK",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5DnUmkKuGV5phXT7KzCS4hWfs4xudWB5Cyxje2cFaBMmJmAs",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5EqhK1rwQuymSgmV5bJUTBYW2MUb5GRztvtcRXyppsXVwrFo",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5EybtKvBvbr5f4NZE4VuobVwVwEAgrZykBEWrxdANYv2hEc8",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5FKmmVsu4HprphiLwWJsk2A6ezu1owkBxVv32Fch53JDJkL4",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5FQyNDkr5TRA789DEhbxZxqMQQ1MSPyihninu8uhZBV9stV3",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5FhZHkq1WFGrpRCy1FvQjPtBvZ5CZeVFbVPhrVAcc7TFrvYi",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5FpTqwEf2yAiU9pmD9Pepz4LTMvZUAZCuAy8EVqW5vpzw7Zn",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5Fxjxzst7dHQG7MoKuGidB74DZyQNcnEsbcCXmVdERKeykKf",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5G1gQRZrh8zvgQtnvWusGzhMrD3b74kWYCYzK8T7smdXRvx3",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5G3VQyTq1rKuHbPV8twMFAxNKCQttCRbWm3EgkekjjAvBgRU",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5GVuRJTzntCExP3AJMht6REznbFwigzTFFvpxjcVErrcBpns",
+        "kind": "wallet"
+      },
+      {
+        "amount": "9500000000000000000",
+        "before": false,
+        "from": "5GYnHp5Q1gsFrXjNM1eKQTUStSjjUgxHxmbMf5AUwbqWXccA",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "84000000000000000000",
+    "vouchers": "84000000000000000000"
+  },
+  "loops": [],
+  "notes": [],
+  "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+  "viaGroup": false,
+  "vouchers": "84000000000000000000"
+}

@@ -1,0 +1,143 @@
+{
+  "address": "5E7PypnGdpi6cqEKZYggAkWTyGcFufpDBwez1gbgycEUrBaf",
+  "channelsByMiner": [
+    {
+      "channels": 1,
+      "escrow": "94530000000000000000",
+      "miner": "5H1Mn3p2kqVt3RUcYADgzTtcwRP5GPsQ5icr9jHDiqQWWTbd",
+      "minerPaid": "80350500000000000000",
+      "settled": 1,
+      "settledEscrow": "94530000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "87290000000000000000",
+      "miner": "5D9yQtXBi43nVXRbHCqqhqju9p9L5dhnBgR53Gm5XvuxNhin",
+      "minerPaid": "74196500000000000000",
+      "settled": 1,
+      "settledEscrow": "87290000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "72900000000000000000",
+      "miner": "5ESBP73JpWc1Dov2UusTgNWp285qYP9rdqN6spe7dmp7k5Z1",
+      "minerPaid": "61965000000000000000",
+      "settled": 1,
+      "settledEscrow": "72900000000000000000"
+    },
+    {
+      "channels": 2,
+      "escrow": "129380000000000000000",
+      "miner": "5CXwrWetenPS3Z4mgZrGoKB1NXxtXejC7hMv2HLHPr2E74dD",
+      "minerPaid": "54638000000000000000",
+      "settled": 1,
+      "settledEscrow": "64280000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "24930000000000000000",
+      "miner": "5CahamFLKXZYh6FWz5Pf6H1voZsbAyPNVULMKbFqkGjEq4ms",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "88190000000000000000",
+      "miner": "5Cok1XjtrNotSHmTNEHts1fLN8rN4gSoUxekw3yigKRA8rvz",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "81860000000000000000",
+      "miner": "5DFJGM2vDaAUe5pnhdUz9wUB4kyioBQLhMtBTuHiN2ryyS4w",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "31160000000000000000",
+      "miner": "5DbxDMrDBR7vCwJfZmrxHCGkXbggfq1xBjFRjr6KCejQCYsh",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "93170000000000000000",
+      "miner": "5GR25sirqtkkqErteRnGkWjJscEAranbhz86bFKU25tmdxNK",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "97900000000000000000",
+      "miner": "5Gy9onMtvFMYPsU46Q33PXf7AaDbBoHjVRLuySNSsCDucmVH",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "18570000000000000000",
+      "miner": "5HQXx6BZPheCwznVuPSndrEmrKP4kJnu3o9hQpLr1uQE2k39",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "69100000000000000000",
+  "evidence": [
+    {
+      "amount": "398000000000000000000",
+      "at": 1796350212000,
+      "from": "5GHCNtn6Gg77LbUpYaSw2AMrNF8YhfB7rSE2K5AyxCWyYoSC",
+      "id": "0x2db38e9b9e4ed0aacf295262b4d8e08f3e1b3100d5bdab45776b364854abd2e4",
+      "to": "5E7PypnGdpi6cqEKZYggAkWTyGcFufpDBwez1gbgycEUrBaf"
+    }
+  ],
+  "flag": {
+    "address": "5E7PypnGdpi6cqEKZYggAkWTyGcFufpDBwez1gbgycEUrBaf",
+    "colour": "amber",
+    "group": "g-ed176a7e",
+    "history": [
+      {
+        "at": 1796406277033,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796406277033,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "0",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "0",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "398000000000000000000",
+        "before": false,
+        "from": "5GHCNtn6Gg77LbUpYaSw2AMrNF8YhfB7rSE2K5AyxCWyYoSC",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "319000000000000000000",
+    "vouchers": "319000000000000000000"
+  },
+  "group": "g-ed176a7e",
+  "loopsGroup": "g-ed176a7e",
+  "notes": [],
+  "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+  "viaGroup": false,
+  "vouchers": "319000000000000000000"
+}

@@ -11,7 +11,7 @@
     }
   ],
   "colour": "red",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [
     {
       "amount": "219990825871180000001",
@@ -112,13 +112,6 @@
       "to": "5GnYoe2KvEiWTfL8XKEzWGFR5ESg548Q51XvGSccsZk3Pq9Q"
     },
     {
-      "amount": "4461363528448428935",
-      "at": 1796196587000,
-      "from": "5GnYoe2KvEiWTfL8XKEzWGFR5ESg548Q51XvGSccsZk3Pq9Q",
-      "id": "0x7b1e3902d1b494682381b584164c12b20b8cb1f527e41f7271f7aabe20f29c17",
-      "to": "5EnF7BtTRANt9UFM7awB3G9R4x2h9YW6nhzj6hVqcZSDhZha"
-    },
-    {
       "amount": "507184201768725970",
       "at": 1796196969000,
       "from": "5CdDHeYSBBEkRAVoZFnpEBseX38UUW25FqboCu2gvUH9LJz1",
@@ -166,6 +159,13 @@
       "from": "5HEfCgsZKEPV8SjXP8JSXrrxqAPrwXtLA3eju9RcrzWupKCo",
       "id": "0x4ede5d44369184266e14cfc961d14af5c124d520f4378a08a9eb510f49050c57",
       "to": "5GnYoe2KvEiWTfL8XKEzWGFR5ESg548Q51XvGSccsZk3Pq9Q"
+    },
+    {
+      "amount": "14537754803491569502",
+      "at": 1796351324000,
+      "from": "5DUNXf94mk8DMhFuDnogVK1VqUdLzHtTzrDXxcaHeEjdQMm2",
+      "id": "0x1b029586796cb710b5f1f517e071c4e70668ce82fed83c0cadac0a3a20b9cefd",
+      "to": "5GnYoe2KvEiWTfL8XKEzWGFR5ESg548Q51XvGSccsZk3Pq9Q"
     }
   ],
   "flag": {
@@ -202,6 +202,12 @@
         "before": true,
         "from": "5HEfCgsZKEPV8SjXP8JSXrrxqAPrwXtLA3eju9RcrzWupKCo",
         "kind": "miner-paid"
+      },
+      {
+        "amount": "14537754803491569502",
+        "before": false,
+        "from": "5DUNXf94mk8DMhFuDnogVK1VqUdLzHtTzrDXxcaHeEjdQMm2",
+        "kind": "wallet"
       },
       {
         "amount": "9569461592285432645",
@@ -246,7 +252,7 @@
   "group": "g-b9cd2a28",
   "loopsGroup": "g-b9cd2a28",
   "notes": [],
-  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 4 miners, the largest 5E22Aa…: 1,634.6 FLOP returned.",
+  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 3 miners, the largest 5E22Aa…: 1,634.6 FLOP returned.",
   "viaGroup": false,
   "vouchers": "253760697792167116836"
 }

@@ -18,12 +18,12 @@
       "settledEscrow": "50770000000000000000"
     },
     {
-      "channels": 8,
-      "escrow": "12989285713978128000",
+      "channels": 15,
+      "escrow": "24354910713708990000",
       "miner": "5HpAmePjXu5DBoo9RimRDKB82HuFVwBbW4ADYn3DMC8iAJsE",
-      "minerPaid": "11040892856881408800",
-      "settled": 8,
-      "settledEscrow": "12989285713978128000"
+      "minerPaid": "17941450892432289300",
+      "settled": 13,
+      "settledEscrow": "21107589285214458000"
     },
     {
       "channels": 3,
@@ -123,7 +123,7 @@
     }
   ],
   "colour": "red",
-  "estimate": "58100000000000000000",
+  "estimate": "69100000000000000000",
   "evidence": [
     {
       "amount": "4735000000000000000",
@@ -185,7 +185,6 @@
   "flag": {
     "address": "5GihGdszsanRi6U4MLpCUi2A563nXqT4m92UZTuScrxTVBPj",
     "colour": "red",
-    "group": "g-0f69199f",
     "history": [
       {
         "at": 1796288988256,
@@ -203,7 +202,7 @@
     "carryMethod": "state",
     "carryOther": "0",
     "faucetBefore": "10000000000000000000",
-    "faucetSince": "0",
+    "faucetSince": "10000000000000000000",
     "sources": [
       {
         "amount": "340000000000000000000",
@@ -230,13 +229,47 @@
         "kind": "miner-paid"
       }
     ],
-    "unexplained": "394670285713978128000",
-    "vouchers": "404670285713978128000"
+    "unexplained": "392788589285214458000",
+    "vouchers": "412788589285214458000"
   },
-  "group": "g-0f69199f",
-  "loopsGroup": "g-0f69199f",
+  "loops": [
+    {
+      "firstReturnAt": 1796248642000,
+      "miner": "5HpAmePjXu5DBoo9RimRDKB82HuFVwBbW4ADYn3DMC8iAJsE",
+      "paid": "21107589285214458000",
+      "reachedDustAt": 1796248642000,
+      "returned": "70000000000000000000",
+      "returnedBefore": "0",
+      "transfers": [
+        {
+          "amount": "70000000000000000000",
+          "at": 1796248642000,
+          "from": "5HpAmePjXu5DBoo9RimRDKB82HuFVwBbW4ADYn3DMC8iAJsE",
+          "id": "0xda28acb760339bcb2eaea37406aa86eb30079271d904b1b09becac6d6212554c",
+          "to": "5GihGdszsanRi6U4MLpCUi2A563nXqT4m92UZTuScrxTVBPj"
+        }
+      ]
+    },
+    {
+      "firstReturnAt": 1796239397000,
+      "miner": "5Ekc9EzQRAiBqqwnCGCfkuApXMXdHUFGHdUJyp4LeL8qiBM8",
+      "paid": "2113000000000000000",
+      "reachedDustAt": 1796239397000,
+      "returned": "30000000000000000000",
+      "returnedBefore": "0",
+      "transfers": [
+        {
+          "amount": "30000000000000000000",
+          "at": 1796239397000,
+          "from": "5Ekc9EzQRAiBqqwnCGCfkuApXMXdHUFGHdUJyp4LeL8qiBM8",
+          "id": "0x31e95703d2ffd553f277fd5676023040149d0e0e43734a73ce2c80fe72957859",
+          "to": "5GihGdszsanRi6U4MLpCUi2A563nXqT4m92UZTuScrxTVBPj"
+        }
+      ]
+    }
+  ],
   "notes": [],
-  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 8 miners, the largest 5Ekc9E…: 400.0 FLOP returned.",
+  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 2 miners, the largest 5HpAme…: 70.0 FLOP returned.",
   "viaGroup": false,
-  "vouchers": "404670285713978128000"
+  "vouchers": "412788589285214458000"
 }

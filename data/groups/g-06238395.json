@@ -1,4 +1,22 @@
 {
   "id": "g-06238395",
-  "loops": []
+  "loops": [
+    {
+      "firstReturnAt": 1796349886000,
+      "miner": "5F4R5ZNeJ3C5AXXu8NDpw8kMzJdvcXyh1Djqj1hicquisVEm",
+      "paid": "65823119284412314980",
+      "reachedDustAt": 1796349886000,
+      "returned": "5832000000000000000",
+      "returnedBefore": "0",
+      "transfers": [
+        {
+          "amount": "5832000000000000000",
+          "at": 1796349886000,
+          "from": "5F4R5ZNeJ3C5AXXu8NDpw8kMzJdvcXyh1Djqj1hicquisVEm",
+          "id": "0xde7f03aa5e3277b69cfcfda4d3dc4e407690d498741dcd5f3eb27b81d835a410",
+          "to": "5GTeMkbZLizKAMK1vzHnyxTkV4oDgwSR7BzzTwVaGLEtJ5ar"
+        }
+      ]
+    }
+  ]
 }

@@ -1,0 +1,46 @@
+{
+  "address": "5FbCnWKubTvL8PSgMoN64M67W8m1dDiMrWGF7VZv8o9fzW78",
+  "channelsByMiner": [
+    {
+      "channels": 1,
+      "escrow": "96490000000000000000",
+      "miner": "5CoqW8nTc8xEWAmYmpUS1xh2qs6UiyYfDbGi4ct971zstS5e",
+      "minerPaid": "82016500000000000000",
+      "settled": 1,
+      "settledEscrow": "96490000000000000000"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "69100000000000000000",
+  "evidence": [],
+  "flag": {
+    "address": "5FbCnWKubTvL8PSgMoN64M67W8m1dDiMrWGF7VZv8o9fzW78",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796406277033,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796406277033,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "1000000000000000000",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "1000000000000000000",
+    "faucetSince": "0",
+    "sources": [],
+    "unexplained": "95490000000000000000",
+    "vouchers": "96490000000000000000"
+  },
+  "loops": [],
+  "notes": [],
+  "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+  "viaGroup": false,
+  "vouchers": "96490000000000000000"
+}
