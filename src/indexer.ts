@@ -34,7 +34,7 @@ import { fetchSponsors, type SponsorPosition } from './explorer/fetch.ts';
 import { fromPolkadot, type IndexerApi } from './indexer/chain.ts';
 import { counterValues, groupLoopsRecord, utcDate, walletRecord, withDayAgo } from './indexer/records.ts';
 import { readStanding } from './indexer/standing.ts';
-import { DeadlineError, WalletFetcher, type RefreshPolicy, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
+import { DeadlineError, WalletFetcher, type RefreshPolicy, eachInParallel, explorerCarry, fetchCandidates, movedVouchersTo, uniqueById } from './indexer/wallets.ts';
 import { applyProgress, filesToRemove, mergeProgress, readProgress, readState, stableJson, stateFiles, writeAttempt, writeMeta, writeProgress, writeState, type Hub, type Progress, type Json, type PendingDrainCheck, type State, type Timings } from './state/store.ts';
 import type { Address, AppealDecision, Colour, Rules, Transfer } from './types.ts';
 
@@ -53,6 +53,8 @@ export interface IndexerDeps {
   appeals?: AppealDecision[];
   /** When a counterparty's known transfers are read again (default: after 24 h, at most 150 a run). */
   refresh?: RefreshPolicy;
+  /** How many explorer reads of wallets run at the same time (default 1; the CLI passes EXPLORER_PARALLEL). */
+  explorerParallel?: number;
   log?: (message: string) => void;
 }
 
@@ -267,7 +269,8 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   const staleGroups = new Set<string>();
   const readingCandidates = deps.now();
   log(`explorer: reading ${candidates.length} candidates (estimate ${estimate} planck)`);
-  const stale = await fetchCandidates(fetcher, candidates, system, log, rules.hubs.maxCounterparties);
+  const parallel = deps.explorerParallel ?? 1;
+  const stale = await fetchCandidates(fetcher, candidates, system, log, rules.hubs.maxCounterparties, parallel);
 
   // Groups, then the transfers and channels of members that are not candidates, for their funding and loops.
   // An account too large to read counts as a hub: its transfers are left out of the links. A member found to be too
@@ -279,13 +282,12 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
     built = buildGroups(new Set(vouchers.keys()), linkable, runRules, prev.groups);
     const before = unread.size;
     staleGroups.clear();
-    for (const group of built.groups) {
-      for (const member of group.agents) {
-        const transfers = await fetcher.transfers(member, 'reuse');
-        const channels = await fetcher.channels(member);
-        if (!transfers.ok || !channels.ok) staleGroups.add(group.id);
-      }
-    }
+    const members = built.groups.flatMap((group) => group.agents.map((member) => ({ group, member })));
+    await eachInParallel(members, parallel, async ({ group, member }) => {
+      const transfers = await fetcher.transfers(member, 'reuse');
+      const channels = await fetcher.channels(member);
+      if (!transfers.ok || !channels.ok) staleGroups.add(group.id);
+    });
     if (unread.size === before) break;
   }
   const groups = built.groups;
@@ -611,6 +613,14 @@ async function index(api: IndexerApi, prev: State, run: Run): Promise<State> {
   };
 }
 
+/**
+ * How many wallet reads a live run has under way at once. The explorer takes 0.5 to 1.3 s to answer, longer than the
+ * client's 450 ms between request starts, so one read at a time leaves most of that gap unused. With 4 under way,
+ * starts are still at least 450 ms apart (the client keeps that for every caller), so the explorer gets no more than
+ * about 2 requests a second, as before at its busiest.
+ */
+const EXPLORER_PARALLEL = 4;
+
 /** `npm run index`: one live run against the chain and explorer in config/rules.yaml, writing to data/. */
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: { deadline: { type: 'string' }, dir: { type: 'string', default: 'data' } } });
@@ -632,6 +642,7 @@ async function main(): Promise<void> {
     dir: values.dir ?? 'data',
     appeals: appeals.entries,
     ...(deadlineMinutes === undefined ? {} : { deadlineMs: deadlineMinutes * MINUTE }),
+    explorerParallel: EXPLORER_PARALLEL,
     log,
   });
   log(`indexer: ${result.ok ? 'done' : 'failed'} in ${((Date.now() - started) / MINUTE).toFixed(1)} min; ${result.changed ? 'data changed' : 'no change'}`);

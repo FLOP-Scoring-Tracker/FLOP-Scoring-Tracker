@@ -200,6 +200,8 @@ interface FakeExplorer {
   endless?: Address;
   extraItems?: Map<Address, unknown[]>;
   requests?: string[];
+  /** When given, each answer waits a turn of the event loop, so reads can overlap, and this counts them. */
+  inFlight?: { now: number; max: number };
 }
 
 /** An explorer over the recorded fixtures (plus the synthetic transfers), paged as the live one pages. */
@@ -216,7 +218,7 @@ function fakeExplorer(opts: FakeExplorer = {}): ExplorerClient {
     const limit = Number(url.searchParams.get('limit') ?? 100);
     return items.slice(offset, offset + limit);
   };
-  const fetchFn = (async (input: string | URL | Request) => {
+  const answer = (async (input: string | URL | Request) => {
     const url = new URL(String(input));
     const path = url.pathname.replace(/^\/api/, '');
     opts.requests?.push(`${path}${url.search}`);
@@ -266,6 +268,20 @@ function fakeExplorer(opts: FakeExplorer = {}): ExplorerClient {
     if (path === '/sponsor-positions') return json({ data: page(positions, url), pagination: { hasMore: false } });
     return new Response('{"error":"not found"}', { status: 404 });
   }) as typeof fetch;
+  const counter = opts.inFlight;
+  const fetchFn =
+    counter === undefined
+      ? answer
+      : ((async (input: string | URL | Request) => {
+          counter.now += 1;
+          counter.max = Math.max(counter.max, counter.now);
+          try {
+            await new Promise((resolve) => setImmediate(resolve));
+            return await answer(input);
+          } finally {
+            counter.now -= 1;
+          }
+        }) as typeof fetch);
   return new ExplorerClient(BASE, { fetchFn, minGapMs: 0, retries: 0, sleep: async () => {} });
 }
 
@@ -1592,6 +1608,70 @@ describe('runIndex: keeping explorer reads across runs that do not finish', () =
     const progress = readJson(dir, 'progress.json');
     assert.deepEqual(Object.keys(progress.cursors).sort(), [...CANDIDATES].sort());
     assert.deepEqual([...snapshotFiles(dir).keys()].sort(), ['meta.json', 'progress.json']);
+  });
+
+  it('reading in parallel, a run cut off among the counterparties keeps only reads that finished, each in full', async () => {
+    const full = freshDir();
+    await runIndex(deps(full, { explorer: fakeExplorer({ extraItems: remarks }) }));
+    const fullCursors = readJson(full, 'cursors.json');
+    for (const extra of [1, 3, 5, 8, 13]) {
+      const dir = freshDir();
+      const run = cutOff(AFTER_CANDIDATES, extra);
+      const explorer = fakeExplorer({ requests: run.requests, extraItems: remarks, inFlight: { now: 0, max: 0 } });
+      const result = await runIndex(deps(dir, { ...run.extra, explorer, explorerParallel: 4 }));
+      assert.deepEqual(result, { ok: false, changed: false });
+      assert.deepEqual([...snapshotFiles(dir).keys()].sort(), ['meta.json', 'progress.json']);
+      const progress = readJson(dir, 'progress.json');
+      for (const [address, cursor] of Object.entries<{ ids: string[] }>(progress.cursors)) {
+        assert.deepEqual(cursor.ids, fullCursors[address].ids, `${address} after ${extra} requests`);
+        for (const id of cursor.ids) assert.ok(progress.transfers[id] !== undefined, `${id} of ${address}`);
+      }
+    }
+  });
+
+  it('reading in parallel, starts no new read once the explorer is taken to be down, and says so once', async () => {
+    const dir = freshDir();
+    const requests: string[] = [];
+    const lines: string[] = [];
+    let down: number | undefined;
+    const explorer = fakeExplorer({ requests, inFlight: { now: 0, max: 0 }, fail: () => down !== undefined });
+    const log = (m: string): void => {
+      lines.push(m);
+      if (down === undefined && m.includes(AFTER_CANDIDATES)) down = requests.length;
+    };
+    const result = await runIndex(deps(dir, { explorer, log, explorerParallel: 4 }));
+    assert.deepEqual(result, { ok: false, changed: false });
+    assert.equal(lines.filter((l) => l === DOWN_LINE).length, 1, lines.join('\n'));
+    // The third failure can find at most 3 other reads already asked for; none starts after them.
+    assert.ok(requests.length - down! <= 6, `${requests.length - down!} requests after the explorer went down`);
+    const progress = readJson(dir, 'progress.json');
+    assert.deepEqual(Object.keys(progress.cursors).sort(), [...CANDIDATES].sort());
+  });
+});
+
+describe('runIndex: reading the explorer in parallel', () => {
+  it('reads up to explorerParallel wallets at once and writes exactly what reading one at a time writes', async () => {
+    const one = freshDir();
+    const four = freshDir();
+    const serial = { now: 0, max: 0 };
+    const parallel = { now: 0, max: 0 };
+    assert.deepEqual(await runIndex(deps(one, { explorer: fakeExplorer({ inFlight: serial }) })), { ok: true, changed: true });
+    assert.deepEqual(await runIndex(deps(four, { explorer: fakeExplorer({ inFlight: parallel }), explorerParallel: 4 })), { ok: true, changed: true });
+    assert.equal(serial.max, 1, 'one at a time by default');
+    assert.ok(parallel.max > 1 && parallel.max <= 4, `${parallel.max} reads at once`);
+    assert.deepEqual(snapshotFiles(four), snapshotFiles(one));
+  });
+
+  it('asks the explorer once for a wallet two reads want at the same time', async () => {
+    const requests: string[] = [];
+    const empty = { cursors: new Map(), transfers: new Map() };
+    const fetcher = new WalletFetcher(fakeExplorer({ requests, inFlight: { now: 0, max: 0 } }), empty, quiet, () => {}, NOW);
+    const [a, b] = await Promise.all([fetcher.transfers(W1), fetcher.transfers(W1, 'renew')]);
+    assert.deepEqual(a, b);
+    const [c, d] = await Promise.all([fetcher.channels(W1), fetcher.channels(W1)]);
+    assert.deepEqual(c, d);
+    assert.equal(requests.filter((r) => r.startsWith(`/accounts/${W1}/transactions`)).length, 1, requests.join('\n'));
+    assert.equal(requests.filter((r) => r.startsWith('/compute-channels')).length, 1, requests.join('\n'));
   });
 });
 

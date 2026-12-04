@@ -26,6 +26,27 @@ export class ExplorerDownError extends Error {
 
 const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+/**
+ * Run `work` on every item, at most `limit` at a time, taking the items in order. After the first error no new item is
+ * started; the ones already started are waited for, then that first error is thrown.
+ */
+export async function eachInParallel<T>(items: readonly T[], limit: number, work: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  let failure: { error: unknown } | undefined;
+  const worker = async (): Promise<void> => {
+    while (failure === undefined && next < items.length) {
+      const item = items[next++]!;
+      try {
+        await work(item);
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
+  if (failure !== undefined) throw failure.error;
+}
+
 /** Each transfer once, by id; the first copy wins. */
 export function uniqueById(transfers: Iterable<Transfer>): Transfer[] {
   const byId = new Map<string, Transfer>();
@@ -73,7 +94,11 @@ interface Read<T> extends Listing<T> {
  * A failed read is one wallet's failure, until `explorerDownAfter` reads (transfers or channels) fail in a row with a
  * sign of an outage (see `isOutage`: no answer, a 5xx or a 429): then the explorer is taken to be down and
  * `ExplorerDownError` is thrown. A read the explorer answers starts the count again. A failure of one address's own,
- * such as a 404, neither counts nor starts the count again, and nor does a copy reused without asking.
+ * such as a 404, neither counts nor starts the count again, and nor does a copy reused without asking. Once the
+ * explorer is taken to be down, every read still going stops before its next request with the same error.
+ *
+ * Reads may run at the same time (see `fetchCandidates`). Two reads of one address at once make one request: the
+ * second waits for the first and then decides as it would have one after the other.
  */
 export class WalletFetcher {
   readonly #explorer: ExplorerClient;
@@ -88,6 +113,11 @@ export class WalletFetcher {
   #agedRefreshes = 0;
   readonly #explorerDownAfter: number;
   #failuresInARow = 0;
+  /** Set once the explorer is taken to be down; every read after that throws it. */
+  #down: ExplorerDownError | undefined;
+  /** The transfers and channels reads under way, by address, so a second read of one waits for the first. */
+  readonly #readingTransfers = new Map<Address, Promise<unknown>>();
+  readonly #readingChannels = new Map<Address, Promise<unknown>>();
   readonly #oversized = new Set<Address>();
   readonly #transfers = new Map<Address, Read<Transfer>>();
   readonly #channels = new Map<Address, Listing<Channel>>();
@@ -115,13 +145,21 @@ export class WalletFetcher {
 
   /** Count a read that failed with a sign of an outage; throw `ExplorerDownError` once `explorerDownAfter` have in a row. */
   #failed(error: unknown): void {
+    if (this.#down !== undefined) throw this.#down;
     if (!isOutage(error)) return;
     this.#failuresInARow += 1;
     if (this.#failuresInARow < this.#explorerDownAfter) return;
     const message = `explorer: ${this.#failuresInARow} reads in a row failed, so the run stops here; completed reads are kept for the next run`;
     this.#log(message);
-    throw new ExplorerDownError(message);
+    this.#down = new ExplorerDownError(message);
+    throw this.#down;
   }
+
+  /** Before each request: stop at the run's deadline, or if the explorer has been taken to be down. */
+  readonly #beforeRequest = (): void => {
+    this.#checkDeadline();
+    if (this.#down !== undefined) throw this.#down;
+  };
 
   /** The transfers the previous run knew for `address`, or undefined if any of them is missing (then fetch it all again). */
   #cached(address: Address): Transfer[] | undefined {
@@ -142,6 +180,19 @@ export class WalletFetcher {
    * refresh (see the class comment). A counterparty read for the first time is sized first and skipped if too large.
    */
   async transfers(address: Address, mode: 'candidate' | 'renew' | 'reuse' = 'candidate'): Promise<Listing<Transfer>> {
+    for (let reading = this.#readingTransfers.get(address); reading !== undefined; reading = this.#readingTransfers.get(address)) {
+      await reading.catch(() => {});
+    }
+    const read = this.#readTransfers(address, mode);
+    this.#readingTransfers.set(address, read);
+    try {
+      return await read;
+    } finally {
+      if (this.#readingTransfers.get(address) === read) this.#readingTransfers.delete(address);
+    }
+  }
+
+  async #readTransfers(address: Address, mode: 'candidate' | 'renew' | 'reuse'): Promise<Listing<Transfer>> {
     const reuse = mode === 'reuse';
     const done = this.#transfers.get(address);
     if (done !== undefined && (done.fetched || reuse || (mode === 'renew' && this.#oversized.has(address)))) return done;
@@ -156,7 +207,7 @@ export class WalletFetcher {
       }
       this.#agedRefreshes += 1;
     }
-    this.#checkDeadline();
+    this.#beforeRequest();
     let listing: Read<Transfer>;
     try {
       if (mode !== 'candidate' && cached === undefined && (await this.#transactionCount(address)) > this.#maxTransactions) {
@@ -168,11 +219,14 @@ export class WalletFetcher {
         return listing;
       }
       const ids = cached === undefined ? undefined : new Set(cached.map((t) => t.id));
-      const fresh = await fetchTransfers(this.#explorer, address, ids, { log: this.#log, beforePage: this.#checkDeadline });
+      this.#beforeRequest();
+      const fresh = await fetchTransfers(this.#explorer, address, ids, { log: this.#log, beforePage: this.#beforeRequest });
       listing = { ok: true, items: uniqueById([...fresh, ...(cached ?? [])]), fetched: true };
       this.#failuresInARow = 0;
     } catch (error) {
-      if (error instanceof DeadlineError) throw error;
+      if (error instanceof DeadlineError || error instanceof ExplorerDownError) throw error;
+      // A read that was already asked for when the explorer was taken to be down ends with that, not as its own failure.
+      if (this.#down !== undefined) throw this.#down;
       this.#log(`explorer: transfers of ${address} failed, keeping what was known: ${reason(error)}`);
       this.#failed(error);
       listing = { ok: false, items: cached ?? [], fetched: true };
@@ -199,18 +253,33 @@ export class WalletFetcher {
 
   /** The channels `address` opened as an agent. Entries the explorer lists under another agent are dropped and logged. */
   async channels(address: Address): Promise<Listing<Channel>> {
+    for (let reading = this.#readingChannels.get(address); reading !== undefined; reading = this.#readingChannels.get(address)) {
+      await reading.catch(() => {});
+    }
     const done = this.#channels.get(address);
     if (done !== undefined) return done;
-    this.#checkDeadline();
+    const read = this.#readChannels(address);
+    this.#readingChannels.set(address, read);
+    try {
+      return await read;
+    } finally {
+      this.#readingChannels.delete(address);
+    }
+  }
+
+  async #readChannels(address: Address): Promise<Listing<Channel>> {
+    this.#beforeRequest();
     let listing: Listing<Channel>;
     try {
-      const all = await fetchChannels(this.#explorer, address, { log: this.#log, beforePage: this.#checkDeadline });
+      const all = await fetchChannels(this.#explorer, address, { log: this.#log, beforePage: this.#beforeRequest });
       const own = all.filter((c) => c.agent === address);
       for (const c of all) if (c.agent !== address) this.#log(`explorer: dropped channel ${c.id} listed under ${address}: its agent is ${c.agent}`);
       listing = { ok: true, items: own };
       this.#failuresInARow = 0;
     } catch (error) {
-      if (error instanceof DeadlineError) throw error;
+      if (error instanceof DeadlineError || error instanceof ExplorerDownError) throw error;
+      // A read that was already asked for when the explorer was taken to be down ends with that, not as its own failure.
+      if (this.#down !== undefined) throw this.#down;
       this.#log(`explorer: channels of ${address} failed: ${reason(error)}`);
       this.#failed(error);
       listing = { ok: false, items: [] };
@@ -228,9 +297,12 @@ export class WalletFetcher {
     return this.#channels.get(address)?.items ?? [];
   }
 
-  /** Every transfer read this run (known ones included), each once. */
+  /**
+   * Every transfer read this run (known ones included), each once, by id: the same list whatever order the reads
+   * finished in.
+   */
   allTransfers(): Transfer[] {
-    return uniqueById([...this.#transfers.values()].flatMap((l) => l.items));
+    return uniqueById([...this.#transfers.values()].flatMap((l) => l.items)).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
 
   /**
@@ -264,6 +336,7 @@ export function counterparties(address: Address, transfers: Transfer[], system: 
  * Step 4 of the run: for each candidate, its transfers, its channels and the transfers of its non-system
  * counterparties (one hop). The candidate itself is always read again. A counterparty is read again when its copy
  * lacks a transfer the candidate has with it (or when its copy is due for a refresh); otherwise its copy is used.
+ * Up to `parallel` reads run at the same time: every candidate first, then every counterparty.
  * Returns the candidates whose data is incomplete because a fetch failed (stale).
  */
 export async function fetchCandidates(
@@ -272,35 +345,51 @@ export async function fetchCandidates(
   system: ReadonlySet<Address>,
   log: Log,
   maxCounterparties = Number.POSITIVE_INFINITY,
+  parallel = 1,
 ): Promise<Set<Address>> {
   const stale = new Set<Address>();
   // Every candidate first, so the refresh budget goes to counterparties that are not candidates themselves.
-  for (const candidate of candidates) {
+  await eachInParallel(candidates, parallel, async (candidate) => {
     const own = await fetcher.transfers(candidate);
     const channels = await fetcher.channels(candidate);
     if (!own.ok || !channels.ok) stale.add(candidate);
-  }
+  });
   log(`explorer: ${candidates.length} candidates read; now their counterparties`);
   let done = 0;
+  const finished = (): void => {
+    done += 1;
+    if (done % 25 === 0 || done === candidates.length) log(`explorer: counterparties of ${done} of ${candidates.length} candidates read`);
+  };
+  const left = new Map<Address, number>();
+  const reads: { candidate: Address; other: Address; mode: 'renew' | 'reuse' }[] = [];
   for (const candidate of candidates) {
     const mine = fetcher.listing(candidate);
     const others = counterparties(candidate, mine, system);
     if (others.length > maxCounterparties) {
       // Too many to read in a run; such a wallet is a hub by degree anyway. Its own transfers stay read in full.
       log(`explorer: ${candidate} has ${others.length} counterparties, more than ${maxCounterparties}, so they are not read`);
-      done += 1;
+      finished();
       continue;
     }
+    if (others.length === 0) {
+      finished();
+      continue;
+    }
+    left.set(candidate, others.length);
     for (const other of others) {
       // A copy that lacks any transfer the candidate has with it (a new one, or a copy that was never complete) is
       // read again; otherwise it is reused.
       const known = fetcher.knownIds(other);
       const missing = mine.some((t) => (t.from === other || t.to === other) && !known.has(t.id));
-      if (!(await fetcher.transfers(other, missing ? 'renew' : 'reuse')).ok) stale.add(candidate);
+      reads.push({ candidate, other, mode: missing ? 'renew' : 'reuse' });
     }
-    done += 1;
-    if (done % 25 === 0 || done === candidates.length) log(`explorer: counterparties of ${done} of ${candidates.length} candidates read`);
   }
+  await eachInParallel(reads, parallel, async ({ candidate, other, mode }) => {
+    if (!(await fetcher.transfers(other, mode)).ok) stale.add(candidate);
+    const remaining = left.get(candidate)! - 1;
+    left.set(candidate, remaining);
+    if (remaining === 0) finished();
+  });
   return stale;
 }
 
