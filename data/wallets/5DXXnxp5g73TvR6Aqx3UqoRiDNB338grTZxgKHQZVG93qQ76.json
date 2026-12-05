@@ -27,6 +27,14 @@
     },
     {
       "channels": 1,
+      "escrow": "9013000000000000000",
+      "miner": "5GZ5DL2XTsPHEhJFn3S1Q47nHiL3E6PDA6v9H167tfJt4Dus",
+      "minerPaid": "7661050000000000000",
+      "settled": 1,
+      "settledEscrow": "9013000000000000000"
+    },
+    {
+      "channels": 1,
       "escrow": "9299000000000000000",
       "miner": "5DChJcq5bU6vtX78WRN9Uit6jGF9rbK16DiyGeqC5PhKSu33",
       "minerPaid": "0",
@@ -252,6 +260,13 @@
       "from": "5CZaSQwEFY2fodPFxaPpvSy3y3ZApAfcoKoHNX7E9kSwwM3h",
       "id": "0xa6dc7840644358465a00e7efcacd3d24dfb3d74c52be481f06f4bea6c88a4330",
       "to": "5DXXnxp5g73TvR6Aqx3UqoRiDNB338grTZxgKHQZVG93qQ76"
+    },
+    {
+      "amount": "8748755846439469056",
+      "at": 1796452931001,
+      "from": "5DtKsMjyb1yURusY1v2QVPEZakEpfJWaSyfJAgBZedE4e7Br",
+      "id": "0xde553ed5c57d311bc139f90956dc5e16f00d94295667a8ce467dcc17b60c831c",
+      "to": "5DXXnxp5g73TvR6Aqx3UqoRiDNB338grTZxgKHQZVG93qQ76"
     }
   ],
   "flag": {
@@ -418,6 +433,12 @@
         "amount": "9500000000000000000",
         "before": false,
         "from": "5Hp4EQrGxrsGavKoi6ZuLELuGLidBtNGQz9b88UYe1XDQsEr",
+        "kind": "wallet"
+      },
+      {
+        "amount": "8748755846439469056",
+        "before": false,
+        "from": "5DtKsMjyb1yURusY1v2QVPEZakEpfJWaSyfJAgBZedE4e7Br",
         "kind": "wallet"
       }
     ],

@@ -313,6 +313,20 @@
       "from": "5CdDHeYSBBEkRAVoZFnpEBseX38UUW25FqboCu2gvUH9LJz1",
       "id": "0x02c2a927c3a37d805176a46e370d00434ca15273f529b5b38da7a13c06a3d9a3",
       "to": "5GxsfNKJCFdzae6yH9DjvMEe9eyMRcTQQ85C2Qm138BdUFnn"
+    },
+    {
+      "amount": "18859992605841066315",
+      "at": 1796448859000,
+      "from": "5GNudGDLgdzbdDEYuPHhGGD4qYE3MFyqZDqQmuDzBBg7HGGF",
+      "id": "0xca0ea0063c04e4a015c62f096fec85fed908bb688e2a28ba9d98e1ebdd405861",
+      "to": "5GxsfNKJCFdzae6yH9DjvMEe9eyMRcTQQ85C2Qm138BdUFnn"
+    },
+    {
+      "amount": "3327079820372964607",
+      "at": 1796449271000,
+      "from": "5CdDHeYSBBEkRAVoZFnpEBseX38UUW25FqboCu2gvUH9LJz1",
+      "id": "0x956bbd726ed2d78f22a6d87b386720fec8233b4c089cd44a98afc460f74c0dc8",
+      "to": "5GxsfNKJCFdzae6yH9DjvMEe9eyMRcTQQ85C2Qm138BdUFnn"
     }
   ],
   "flag": {
@@ -338,7 +352,7 @@
     "faucetSince": "0",
     "sources": [
       {
-        "amount": "1245888381371667193635",
+        "amount": "1264748373977508259950",
         "before": false,
         "from": "5GNudGDLgdzbdDEYuPHhGGD4qYE3MFyqZDqQmuDzBBg7HGGF",
         "kind": "miner-paid"
@@ -356,15 +370,15 @@
         "kind": "wallet"
       },
       {
-        "amount": "54878621373258229783",
-        "before": true,
-        "from": "5Hmsu7Y13mFSzRUDvK87GaiBjsfGaVtSkQPKRMqdvLPgfBdS",
+        "amount": "56377478747229616255",
+        "before": false,
+        "from": "5CdDHeYSBBEkRAVoZFnpEBseX38UUW25FqboCu2gvUH9LJz1",
         "kind": "wallet"
       },
       {
-        "amount": "53050398926856651648",
-        "before": false,
-        "from": "5CdDHeYSBBEkRAVoZFnpEBseX38UUW25FqboCu2gvUH9LJz1",
+        "amount": "54878621373258229783",
+        "before": true,
+        "from": "5Hmsu7Y13mFSzRUDvK87GaiBjsfGaVtSkQPKRMqdvLPgfBdS",
         "kind": "wallet"
       },
       {
@@ -473,7 +487,7 @@
       "miner": "5GNudGDLgdzbdDEYuPHhGGD4qYE3MFyqZDqQmuDzBBg7HGGF",
       "paid": "350090074830374112966",
       "reachedDustAt": 1795805678000,
-      "returned": "1483882612886257193635",
+      "returned": "1502742605492098259950",
       "returnedBefore": "237994231514590000000",
       "transfers": [
         {
@@ -559,12 +573,19 @@
           "from": "5GNudGDLgdzbdDEYuPHhGGD4qYE3MFyqZDqQmuDzBBg7HGGF",
           "id": "0xf9f29325890d9f0ef567dcab800713eb565d982a0aa476bb97c502b4ce805d64",
           "to": "5GxsfNKJCFdzae6yH9DjvMEe9eyMRcTQQ85C2Qm138BdUFnn"
+        },
+        {
+          "amount": "18859992605841066315",
+          "at": 1796448859000,
+          "from": "5GNudGDLgdzbdDEYuPHhGGD4qYE3MFyqZDqQmuDzBBg7HGGF",
+          "id": "0xca0ea0063c04e4a015c62f096fec85fed908bb688e2a28ba9d98e1ebdd405861",
+          "to": "5GxsfNKJCFdzae6yH9DjvMEe9eyMRcTQQ85C2Qm138BdUFnn"
         }
       ]
     }
   ],
   "notes": [],
-  "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5GNudG…: 1,483.8 FLOP returned.",
+  "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5GNudG…: 1,502.7 FLOP returned.",
   "viaGroup": false,
   "vouchers": "292086916926655035143"
 }

@@ -250,6 +250,13 @@
       "from": "5Esr51mstMgQRMpbE4cNFiXDCLFytMbqALXdxnKk5XSYjtv3",
       "id": "0xd67663a674074cabe9264673e7be39fe360a91ec47ec9ff6f6883b94448f28dc",
       "to": "5DSAUbBj1tz67vab5T9C355ZAyQh3vgZ59WS1kWWw3hNwtDr"
+    },
+    {
+      "amount": "18972792580151106036",
+      "at": 1796448950000,
+      "from": "5Dc5avBaVMFX4hsb9X5HvRaSp8vqp4YzmzFzwmrwrWEiyEwX",
+      "id": "0x36255b44ffc523a3abed3001fb89f95661cb1c4a2be7d433f9884349c939419f",
+      "to": "5DSAUbBj1tz67vab5T9C355ZAyQh3vgZ59WS1kWWw3hNwtDr"
     }
   ],
   "flag": {
@@ -275,7 +282,7 @@
     "faucetSince": "0",
     "sources": [
       {
-        "amount": "1286224828415138208353",
+        "amount": "1305197620995289314389",
         "before": false,
         "from": "5Dc5avBaVMFX4hsb9X5HvRaSp8vqp4YzmzFzwmrwrWEiyEwX",
         "kind": "miner-paid"
@@ -368,7 +375,7 @@
       "miner": "5Dc5avBaVMFX4hsb9X5HvRaSp8vqp4YzmzFzwmrwrWEiyEwX",
       "paid": "338449225990087414402",
       "reachedDustAt": 1795896779000,
-      "returned": "1517020278395285742701",
+      "returned": "1535993070975436848737",
       "returnedBefore": "230795449980147534348",
       "transfers": [
         {
@@ -503,12 +510,19 @@
           "from": "5Dc5avBaVMFX4hsb9X5HvRaSp8vqp4YzmzFzwmrwrWEiyEwX",
           "id": "0x72b7fbf1f2c5a788abe0752a7658b50105d0f7ef4c2cf9d9ea42cbafa5690dca",
           "to": "5DSAUbBj1tz67vab5T9C355ZAyQh3vgZ59WS1kWWw3hNwtDr"
+        },
+        {
+          "amount": "18972792580151106036",
+          "at": 1796448950000,
+          "from": "5Dc5avBaVMFX4hsb9X5HvRaSp8vqp4YzmzFzwmrwrWEiyEwX",
+          "id": "0x36255b44ffc523a3abed3001fb89f95661cb1c4a2be7d433f9884349c939419f",
+          "to": "5DSAUbBj1tz67vab5T9C355ZAyQh3vgZ59WS1kWWw3hNwtDr"
         }
       ]
     }
   ],
   "notes": [],
-  "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5Dc5av…: 1,517.0 FLOP returned.",
+  "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5Dc5av…: 1,535.9 FLOP returned.",
   "viaGroup": false,
   "vouchers": "281073569162742366245"
 }

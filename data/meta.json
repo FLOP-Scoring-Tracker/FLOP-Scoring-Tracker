@@ -1,32 +1,32 @@
 {
-  "block": 794881,
+  "block": 824037,
   "counters": {
     "aboveEstimate": {
-      "dayAgo": null,
-      "value": 1703
+      "dayAgo": 1515,
+      "value": 1884
     },
     "agents": {
-      "dayAgo": null,
-      "value": 174178
+      "dayAgo": 167018,
+      "value": 191908
     },
     "badActorGroups": {
-      "dayAgo": null,
+      "dayAgo": 12,
       "value": 12
     },
     "badActors": {
-      "dayAgo": null,
+      "dayAgo": 157,
       "value": 158
     },
     "badActorsViaGroup": {
-      "dayAgo": null,
+      "dayAgo": 31,
       "value": 32
     },
     "dealtWithAgents": {
-      "dayAgo": null,
+      "dayAgo": 0,
       "value": 0
     },
     "dealtWithMiners": {
-      "dayAgo": null,
+      "dayAgo": 0,
       "value": 0
     }
   },
@@ -40,41 +40,18 @@
     "ruleVersion": "2026-12-01.1",
     "windowHours": 24
   },
-  "lastAttempt": 1796420629557,
-  "lastSuccess": 1796420629557,
+  "lastAttempt": 1796451416721,
+  "lastSuccess": 1796451416721,
   "ruleVersion": "2026-12-01.1",
-  "staleWallets": [
-    "5CAGNsGfuB9iigqdRSWWv2sFS1zUB5nxFEWLz9KWbj8QaxPD",
-    "5CFtwroDP5GCVn7nMvswV5TzLRjNsY6PieZYxeUTmNm2haUS",
-    "5CfW3L4b8P9HAAJSvhm8URkctRXTWUYgFSSZwmuAFrcsiYWt",
-    "5ChuVzmg3pUfbT7bfhWr2PmfGQsgMEEHTMkC1VY3dBGVTRE7",
-    "5DCcZMm8JAZjBdqMcyju11EhgqMZybDLTdBh9LAU1GowQAoe",
-    "5DfHNE2eoJxvjsdPJPp4jZrXLwrhTYiaoEoez9aAjeEXr26m",
-    "5EKqqAzWdUun3gN5NKZSvXbSR9NBrGPTfdHjSQ9P31nQC9jx",
-    "5EWM3iywB8BFixmtz39zst5Df4ikSeXJzgHkSsLffmyGFeQa",
-    "5EhAbwiHG2brZJgisnrpB1fuibUPhX1URfxGt33GQU4mcmLc",
-    "5F5VzjNEA8V9WcvoTn7CC4ZDa3BEXiuJgkq82ayvKbQYGgPv",
-    "5FZnYtrrvh5GDC1i9zehNBsz3672Z7zu8KXWHAJYSJ5bjG9A",
-    "5FbmdtMTTD8uJ4BBfkGz88GSQpKjrq4pViDCXM5RHz86ZHhU",
-    "5FhWAni4kGUV5gdV9TcqxXaPeRDeHQrwqpZ4b3SFKgqVXK1F",
-    "5FjpF2akJBWY32syHzaRNDHjX9dUb5ZbuGcyogvbz3AyrMY3",
-    "5G11xqXZ9Ni5fX8chVw29pTp1JCrwwUMKd1PcuC2XvuBvmLT",
-    "5GKL2jbAs9RQireGATbreCmKGEgqASRVWZdm6zYFcLfJD4Jv",
-    "5GU4eVmanFZavoQCR7QveW3eZTNTW4FDJUBY9MmEmdFmbpTM",
-    "5GYw9zJypsvUgfNZFxMqid1GEsNE62xm6tA8U6Ctq6ytQqjS",
-    "5GvbBduwuod77uLtpkfkC952C4o62fgYsWS4xwogK52nP2GY",
-    "5GxN1tJePbND4eppD2DUPjb6aVM5MPACKzDu9DLnpanSwnmH",
-    "5GzxUeWndeJKRXLChPx9nTctYn7YgjPgJ3X1fshdWE782Ao7",
-    "5HggB8k9EAudTNZjGb4JiVpXuEfJ9H1bAQwP2uQhBbVfrPDt"
-  ],
+  "staleWallets": [],
   "timings": {
-    "analysisAndWrite": 36.5,
-    "carry": 2.5,
-    "connect": 2.9,
-    "explorerCandidates": 9105.5,
-    "explorerOther": 33.4,
-    "holders": 143.5,
-    "takedownChecks": 4.5,
-    "total": 9329.5
+    "analysisAndWrite": 27.8,
+    "carry": 1.9,
+    "connect": 4.5,
+    "explorerCandidates": 2778.9,
+    "explorerOther": 60.3,
+    "holders": 177.6,
+    "takedownChecks": 8,
+    "total": 3059.7
   }
 }

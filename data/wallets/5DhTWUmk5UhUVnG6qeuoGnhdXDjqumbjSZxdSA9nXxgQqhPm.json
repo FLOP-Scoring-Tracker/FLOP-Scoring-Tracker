@@ -11,6 +11,14 @@
     },
     {
       "channels": 1,
+      "escrow": "4500000000000000000",
+      "miner": "5FZsEXJNZuNh2yWoQuqgiSsdCLCzKJKqvxtGYwypCwhKQyLa",
+      "minerPaid": "3825000000000000000",
+      "settled": 1,
+      "settledEscrow": "4500000000000000000"
+    },
+    {
+      "channels": 1,
       "escrow": "3000000000000000000",
       "miner": "5DLhecAyxxQtAcEk4qL2suY2GqZruBS7b1BEy8FdAvnSTMrD",
       "minerPaid": "0",
@@ -26,7 +34,7 @@
       "settledEscrow": "0"
     }
   ],
-  "colour": "none",
+  "colour": "amber",
   "estimate": "69100000000000000000",
   "evidence": [
     {
@@ -39,7 +47,7 @@
   ],
   "flag": {
     "address": "5DhTWUmk5UhUVnG6qeuoGnhdXDjqumbjSZxdSA9nXxgQqhPm",
-    "colour": "none",
+    "colour": "amber",
     "group": "g-7c44e08b",
     "history": [
       {
@@ -55,14 +63,17 @@
         "reason": "At or under the estimate.",
         "ruleVersion": "2026-12-01.1",
         "to": "none"
+      },
+      {
+        "at": 1796451416721,
+        "from": "none",
+        "reason": "Received FLOP from wallets in group g-7c44e08b and spent it on inference. (via group g-7c44e08b)",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
       }
     ],
-    "linked": {
-      "group": "g-7c44e08b",
-      "received": "10000000000000000000"
-    },
-    "since": null,
-    "viaGroup": false
+    "since": 1796451416721,
+    "viaGroup": true
   },
   "funding": {
     "carry": "0",
@@ -78,17 +89,13 @@
         "kind": "wallet"
       }
     ],
-    "unexplained": "0",
-    "vouchers": "7500000000000000000"
+    "unexplained": "1000000000000000000",
+    "vouchers": "12000000000000000000"
   },
   "group": "g-7c44e08b",
-  "linked": {
-    "group": "g-7c44e08b",
-    "received": "10000000000000000000"
-  },
   "loopsGroup": "g-7c44e08b",
   "notes": [],
-  "reason": "At or under the estimate.",
-  "viaGroup": false,
-  "vouchers": "7500000000000000000"
+  "reason": "Received FLOP from wallets in group g-7c44e08b and spent it on inference.",
+  "viaGroup": true,
+  "vouchers": "12000000000000000000"
 }

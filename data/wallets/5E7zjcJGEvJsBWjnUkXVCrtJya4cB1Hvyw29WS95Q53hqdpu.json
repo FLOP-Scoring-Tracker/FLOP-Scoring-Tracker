@@ -11,6 +11,14 @@
     },
     {
       "channels": 1,
+      "escrow": "11970000000000000000",
+      "miner": "5Fs8Yr6E34egZvC2j8kVzwnWxQzKVpP4QBEXYWDfQBi6oms2",
+      "minerPaid": "10174500000000000000",
+      "settled": 1,
+      "settledEscrow": "11970000000000000000"
+    },
+    {
+      "channels": 1,
       "escrow": "4950000000000000000",
       "miner": "5D4tk9qcyF2Gb9ZmqxeVZMitVixpKc8kRdLnoVzQ8zshgqe2",
       "minerPaid": "4207500000000000000",
@@ -76,11 +84,11 @@
     "faucetSince": "1000000000000000000",
     "sources": [],
     "unexplained": "0",
-    "vouchers": "156640000000000000000"
+    "vouchers": "168610000000000000000"
   },
   "loops": [],
   "notes": [],
   "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
   "viaGroup": false,
-  "vouchers": "156640000000000000000"
+  "vouchers": "168610000000000000000"
 }

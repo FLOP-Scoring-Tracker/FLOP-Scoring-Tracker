@@ -2,12 +2,12 @@
   "address": "5E7AoXtM8UiexZ7ecmenre3sGWuosBGGfRbhmR1wQnrjohNH",
   "channelsByMiner": [
     {
-      "channels": 1,
-      "escrow": "9240000000000000000",
+      "channels": 2,
+      "escrow": "18950000000000000000",
       "miner": "5GnCohz2wQQZAgyZZz5Sy3ernB1JG4uARmdRc5b6wSa2GnDo",
-      "minerPaid": "7854000000000000000",
-      "settled": 1,
-      "settledEscrow": "9240000000000000000"
+      "minerPaid": "16107500000000000000",
+      "settled": 2,
+      "settledEscrow": "18950000000000000000"
     },
     {
       "channels": 1,
@@ -89,7 +89,7 @@
     "carryMethod": "state",
     "carryOther": "0",
     "faucetBefore": "0",
-    "faucetSince": "11000000000000000000",
+    "faucetSince": "21000000000000000000",
     "sources": [
       {
         "amount": "10641968391193799743",
@@ -98,13 +98,13 @@
         "kind": "wallet"
       }
     ],
-    "unexplained": "2840000000000000000",
-    "vouchers": "13840000000000000000"
+    "unexplained": "2550000000000000000",
+    "vouchers": "23550000000000000000"
   },
   "group": "g-fbda7ffd",
   "loopsGroup": "g-fbda7ffd",
   "notes": [],
   "reason": "Sent FLOP to wallets in group g-fbda7ffd, which holds more vouchers than the faucet allows.",
   "viaGroup": true,
-  "vouchers": "13840000000000000000"
+  "vouchers": "23550000000000000000"
 }

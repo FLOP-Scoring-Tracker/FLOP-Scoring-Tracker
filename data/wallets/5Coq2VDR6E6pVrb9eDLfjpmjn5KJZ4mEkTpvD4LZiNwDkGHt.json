@@ -26,6 +26,30 @@
       "settledEscrow": "90000000000000000000"
     },
     {
+      "channels": 6,
+      "escrow": "180000000000000000000",
+      "miner": "5FhWcieMmxQTPShrMwvirtjgDzYL8KSYg9bfimcgZG17RPkp",
+      "minerPaid": "51000000000000000000",
+      "settled": 2,
+      "settledEscrow": "60000000000000000000"
+    },
+    {
+      "channels": 3,
+      "escrow": "90000000000000000000",
+      "miner": "5H1Mn3p2kqVt3RUcYADgzTtcwRP5GPsQ5icr9jHDiqQWWTbd",
+      "minerPaid": "51000000000000000000",
+      "settled": 2,
+      "settledEscrow": "60000000000000000000"
+    },
+    {
+      "channels": 2,
+      "escrow": "60000000000000000000",
+      "miner": "5DHYYArdYK6iG7symnWJCUojYKiMdcoBkPWnFxKJKxESbxTt",
+      "minerPaid": "25500000000000000000",
+      "settled": 1,
+      "settledEscrow": "30000000000000000000"
+    },
+    {
       "channels": 1,
       "escrow": "30000000000000000000",
       "miner": "5GEJJ7S4YBqRTP4WgvoyQLk6HqQrH3a5RdTL1PWUsZyYBtAS",
@@ -76,7 +100,7 @@
     {
       "channels": 1,
       "escrow": "30000000000000000000",
-      "miner": "5DHYYArdYK6iG7symnWJCUojYKiMdcoBkPWnFxKJKxESbxTt",
+      "miner": "5DLsRjWfg3YkLyz8zjGwJSzicrXCzTTsAHK5CBSjZHXCxFeX",
       "minerPaid": "0",
       "settled": 0,
       "settledEscrow": "0"
@@ -84,7 +108,7 @@
     {
       "channels": 1,
       "escrow": "30000000000000000000",
-      "miner": "5DLsRjWfg3YkLyz8zjGwJSzicrXCzTTsAHK5CBSjZHXCxFeX",
+      "miner": "5DtBQnZZC17AzcoMFRhNarz9rSYxMeiALTSch98znGGekYMy",
       "minerPaid": "0",
       "settled": 0,
       "settledEscrow": "0"
@@ -122,9 +146,9 @@
       "settledEscrow": "0"
     },
     {
-      "channels": 2,
-      "escrow": "60000000000000000000",
-      "miner": "5FhWcieMmxQTPShrMwvirtjgDzYL8KSYg9bfimcgZG17RPkp",
+      "channels": 1,
+      "escrow": "30000000000000000000",
+      "miner": "5G4XExk2LQynGpNWEpCit6bVrLLbM91314LBwva7oupVpEgG",
       "minerPaid": "0",
       "settled": 0,
       "settledEscrow": "0"
@@ -148,7 +172,7 @@
     {
       "channels": 1,
       "escrow": "30000000000000000000",
-      "miner": "5H1Mn3p2kqVt3RUcYADgzTtcwRP5GPsQ5icr9jHDiqQWWTbd",
+      "miner": "5H4Nqtzcjteuv8rb71gsLux5BmTV4XDn8CG3LMYvkQNrbgt4",
       "minerPaid": "0",
       "settled": 0,
       "settledEscrow": "0"
@@ -156,7 +180,7 @@
     {
       "channels": 1,
       "escrow": "30000000000000000000",
-      "miner": "5H4Nqtzcjteuv8rb71gsLux5BmTV4XDn8CG3LMYvkQNrbgt4",
+      "miner": "5HdcimgGrWmKbwCnJnCFAarcvTLkDkhU7y25kve4FiNVpnJZ",
       "minerPaid": "0",
       "settled": 0,
       "settledEscrow": "0"
@@ -206,6 +230,20 @@
       "from": "5DRjuBLL2Df2Vj2vPkhLobyBubeWVTWc3R2qaLtkoU85G4p5",
       "id": "0xa410e6d27e26ba171b98da4b9c74e2b3a618ab901525bc916adcde6443590840#0",
       "to": "5Coq2VDR6E6pVrb9eDLfjpmjn5KJZ4mEkTpvD4LZiNwDkGHt"
+    },
+    {
+      "amount": "98000000000000000000",
+      "at": 1796437825000,
+      "from": "5DRjuBLL2Df2Vj2vPkhLobyBubeWVTWc3R2qaLtkoU85G4p5",
+      "id": "0x0f23eaa6a27ea1bd52168861f868728eac47da6d508e8303a04e55ab5869cc01#0",
+      "to": "5Coq2VDR6E6pVrb9eDLfjpmjn5KJZ4mEkTpvD4LZiNwDkGHt"
+    },
+    {
+      "amount": "88000000000000000000",
+      "at": 1796445925002,
+      "from": "5DRjuBLL2Df2Vj2vPkhLobyBubeWVTWc3R2qaLtkoU85G4p5",
+      "id": "0x11afe724ea497be483ac57cb38553dc02f64e8290f334ff322cf5312470cfdce#5",
+      "to": "5Coq2VDR6E6pVrb9eDLfjpmjn5KJZ4mEkTpvD4LZiNwDkGHt"
     }
   ],
   "flag": {
@@ -232,19 +270,19 @@
     "faucetSince": "0",
     "sources": [
       {
-        "amount": "582000000000000000000",
+        "amount": "768000000000000000000",
         "before": false,
         "from": "5DRjuBLL2Df2Vj2vPkhLobyBubeWVTWc3R2qaLtkoU85G4p5",
         "kind": "validator"
       }
     ],
-    "unexplained": "360000000000000000000",
-    "vouchers": "360000000000000000000"
+    "unexplained": "510000000000000000000",
+    "vouchers": "510000000000000000000"
   },
   "group": "g-45c07e35",
   "loopsGroup": "g-45c07e35",
   "notes": [],
   "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from. (rule unclear: miner- or validator-funded inference)",
   "viaGroup": false,
-  "vouchers": "360000000000000000000"
+  "vouchers": "510000000000000000000"
 }

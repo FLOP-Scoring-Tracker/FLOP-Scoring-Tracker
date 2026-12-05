@@ -1,0 +1,69 @@
+{
+  "address": "5FbYwdwAxRpp9ZZkM6ZA1ygHC5nFifphpaZnaevriy1WbAbV",
+  "channelsByMiner": [
+    {
+      "channels": 1,
+      "escrow": "97420000000000000000",
+      "miner": "5FgorQQUCndHc8B4f4KmUH9xQG2Hc67tmRh7R85A1pKYtzmA",
+      "minerPaid": "82807000000000000000",
+      "settled": 1,
+      "settledEscrow": "97420000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "158760000000000000000",
+      "miner": "5EjmAoc2RCkMFDCs9SDHvk3e874CEG5J7M976ZnfESghaqZq",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "69100000000000000000",
+  "evidence": [
+    {
+      "amount": "2000000000000000000",
+      "at": 1796442392000,
+      "from": "5H4DnY5sAjcfQNvQbps1WkAc6C5kyWnqBe85uJYwtV85bJMc",
+      "id": "0xaa5aa9d8bac72666722146acd7ad7af9e4c3e2ecc9c2bbddbae105e92cca2b97",
+      "to": "5FbYwdwAxRpp9ZZkM6ZA1ygHC5nFifphpaZnaevriy1WbAbV"
+    }
+  ],
+  "flag": {
+    "address": "5FbYwdwAxRpp9ZZkM6ZA1ygHC5nFifphpaZnaevriy1WbAbV",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796451416721,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796451416721,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "1000000000000000000",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "1000000000000000000",
+    "faucetSince": "0",
+    "sources": [
+      {
+        "amount": "2000000000000000000",
+        "before": false,
+        "from": "5H4DnY5sAjcfQNvQbps1WkAc6C5kyWnqBe85uJYwtV85bJMc",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "96420000000000000000",
+    "vouchers": "97420000000000000000"
+  },
+  "loops": [],
+  "notes": [],
+  "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+  "viaGroup": false,
+  "vouchers": "97420000000000000000"
+}
