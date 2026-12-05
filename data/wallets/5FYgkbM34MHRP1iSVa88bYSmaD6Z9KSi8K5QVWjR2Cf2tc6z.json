@@ -1,0 +1,131 @@
+{
+  "address": "5FYgkbM34MHRP1iSVa88bYSmaD6Z9KSi8K5QVWjR2Cf2tc6z",
+  "channelsByMiner": [
+    {
+      "channels": 8,
+      "escrow": "69040000000000000000",
+      "miner": "5GnCohz2wQQZAgyZZz5Sy3ernB1JG4uARmdRc5b6wSa2GnDo",
+      "minerPaid": "26426500000000000000",
+      "settled": 4,
+      "settledEscrow": "31090000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "9710000000000000000",
+      "miner": "5EboaiQZtiyqnK4XpLJ2dFcRv4Nm7RD5PpXdwSmthogZEgMi",
+      "minerPaid": "8253500000000000000",
+      "settled": 1,
+      "settledEscrow": "9710000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "9710000000000000000",
+      "miner": "5FWRRoaMA33VxjaMTM1EndXdpR7GLDj3ZxLRqSkrhYbNXJNW",
+      "minerPaid": "8253500000000000000",
+      "settled": 1,
+      "settledEscrow": "9710000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "9710000000000000000",
+      "miner": "5GnVxVz8wt21RKUpkt19XCvURpQuMxPiEG5fi9WctudtDoaP",
+      "minerPaid": "8253500000000000000",
+      "settled": 1,
+      "settledEscrow": "9710000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "9710000000000000000",
+      "miner": "5HdPucx5mdAFXeYy91Ym3TgbrmeUcPs39GkJxhUfVi7s6ahv",
+      "minerPaid": "8253500000000000000",
+      "settled": 1,
+      "settledEscrow": "9710000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "850000000000000000",
+      "miner": "5HHGMQ3rFK2yDTHtgm7LYuF8TRhseTHFLvzMtNCbMnUmbUxV",
+      "minerPaid": "722500000000000000",
+      "settled": 1,
+      "settledEscrow": "850000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "9710000000000000000",
+      "miner": "5Gx2uytKtjeYT7bLofs1LJCJZgHL5MPLpNJdLELEbFDeSXZn",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "850000000000000000",
+      "miner": "5HZBRQ2b1mj9UDRjGxWve2Ewp1yWvgqr9VVswsVvhrZiZdwB",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "69100000000000000000",
+  "evidence": [
+    {
+      "amount": "5146551134753511707",
+      "at": 1796404536000,
+      "from": "5GBVCNCxy6i27hbeU6r1xfctnNTWw7ztDU8BJnrFYE6N9aRv",
+      "id": "0x646e1100458772f96b01872ee58fa98547c06f641c513a5a944c31af3dee740c",
+      "to": "5FYgkbM34MHRP1iSVa88bYSmaD6Z9KSi8K5QVWjR2Cf2tc6z"
+    },
+    {
+      "amount": "3665606265516057378",
+      "at": 1796405416001,
+      "from": "5GBVCNCxy6i27hbeU6r1xfctnNTWw7ztDU8BJnrFYE6N9aRv",
+      "id": "0xe2d8d24635febad600d099145f2ae216aff1837970324c2473411bccb57e1d47",
+      "to": "5FYgkbM34MHRP1iSVa88bYSmaD6Z9KSi8K5QVWjR2Cf2tc6z"
+    },
+    {
+      "amount": "11250305703403850906",
+      "at": 1796409027000,
+      "from": "5GBVCNCxy6i27hbeU6r1xfctnNTWw7ztDU8BJnrFYE6N9aRv",
+      "id": "0x36b096372eaacd9f5dc66c643871f0c7d409ed5784c6da52a202902d0f11b300",
+      "to": "5FYgkbM34MHRP1iSVa88bYSmaD6Z9KSi8K5QVWjR2Cf2tc6z"
+    }
+  ],
+  "flag": {
+    "address": "5FYgkbM34MHRP1iSVa88bYSmaD6Z9KSi8K5QVWjR2Cf2tc6z",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796420629557,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796420629557,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "0",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "0",
+    "faucetSince": "1000000000000000000",
+    "sources": [
+      {
+        "amount": "20062463103673419991",
+        "before": false,
+        "from": "5GBVCNCxy6i27hbeU6r1xfctnNTWw7ztDU8BJnrFYE6N9aRv",
+        "kind": "wallet"
+      }
+    ],
+    "unexplained": "69780000000000000000",
+    "vouchers": "70780000000000000000"
+  },
+  "loops": [],
+  "notes": [],
+  "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+  "viaGroup": false,
+  "vouchers": "70780000000000000000"
+}

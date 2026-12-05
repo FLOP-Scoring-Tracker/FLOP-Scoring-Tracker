@@ -1,0 +1,78 @@
+{
+  "address": "5FRSzHF4R11DNgzjkeYmZxkmVC1wyS7VfjGu6mmgU3eEt9wK",
+  "channelsByMiner": [
+    {
+      "channels": 1,
+      "escrow": "83510000000000000000",
+      "miner": "5DMKL3nx6cbTEgeYp4vB1oHLeBi93QMshvmBgWJ2QZQXxEQQ",
+      "minerPaid": "70983500000000000000",
+      "settled": 1,
+      "settledEscrow": "83510000000000000000"
+    },
+    {
+      "channels": 1,
+      "escrow": "87320000000000000000",
+      "miner": "5CURWY8CRR5EB7pfkGX7DcLgECKTVhaa9X7KP1fBtwL8Vn14",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "105920000000000000000",
+      "miner": "5H91ZqxvNskwysFRyfgtpgq7C5gejq4D16Mo4DZ5WwLstxkr",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "90240000000000000000",
+      "miner": "5HbRKi8QKrfUVJ5HDCm5uskkJH3CHxS2WEAoptaULsH7jGHG",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    },
+    {
+      "channels": 1,
+      "escrow": "108920000000000000000",
+      "miner": "5HftRTdXNy9mCjmxJNc8Sjz7vh94KKXeZ9qLME63EGjabZHr",
+      "minerPaid": "0",
+      "settled": 0,
+      "settledEscrow": "0"
+    }
+  ],
+  "colour": "amber",
+  "estimate": "69100000000000000000",
+  "evidence": [],
+  "flag": {
+    "address": "5FRSzHF4R11DNgzjkeYmZxkmVC1wyS7VfjGu6mmgU3eEt9wK",
+    "colour": "amber",
+    "history": [
+      {
+        "at": 1796420629557,
+        "from": "none",
+        "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+        "ruleVersion": "2026-12-01.1",
+        "to": "amber"
+      }
+    ],
+    "since": 1796420629557,
+    "viaGroup": false
+  },
+  "funding": {
+    "carry": "1000000000000000000",
+    "carryMethod": "state",
+    "carryOther": "0",
+    "faucetBefore": "1000000000000000000",
+    "faucetSince": "0",
+    "sources": [],
+    "unexplained": "82510000000000000000",
+    "vouchers": "83510000000000000000"
+  },
+  "loops": [],
+  "notes": [],
+  "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
+  "viaGroup": false,
+  "vouchers": "83510000000000000000"
+}

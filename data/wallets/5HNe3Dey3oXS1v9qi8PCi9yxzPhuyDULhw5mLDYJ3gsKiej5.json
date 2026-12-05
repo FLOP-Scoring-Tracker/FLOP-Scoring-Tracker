@@ -2,12 +2,12 @@
   "address": "5HNe3Dey3oXS1v9qi8PCi9yxzPhuyDULhw5mLDYJ3gsKiej5",
   "channelsByMiner": [
     {
-      "channels": 125,
-      "escrow": "375000000000000000000",
+      "channels": 137,
+      "escrow": "411000000000000000000",
       "miner": "5HHGMQ3rFK2yDTHtgm7LYuF8TRhseTHFLvzMtNCbMnUmbUxV",
-      "minerPaid": "237150000000000000000",
-      "settled": 93,
-      "settledEscrow": "279000000000000000000"
+      "minerPaid": "262650000000000000000",
+      "settled": 103,
+      "settledEscrow": "309000000000000000000"
     },
     {
       "channels": 1,
@@ -1018,12 +1018,12 @@
         "kind": "wallet"
       }
     ],
-    "unexplained": "266000000000000000000",
-    "vouchers": "276000000000000000000"
+    "unexplained": "299000000000000000000",
+    "vouchers": "309000000000000000000"
   },
   "loops": [],
   "notes": [],
   "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
   "viaGroup": false,
-  "vouchers": "276000000000000000000"
+  "vouchers": "309000000000000000000"
 }

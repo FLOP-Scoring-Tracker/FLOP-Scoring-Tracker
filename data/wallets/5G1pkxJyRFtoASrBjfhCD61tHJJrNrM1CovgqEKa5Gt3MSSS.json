@@ -174,11 +174,19 @@
       "from": "5CLq1WE5MeE3Dp4RnwwcxStUz1VJ3q5Do9dax7kxQqea2ZRH",
       "id": "0xe8832c3ded25dd2690b8afd9ef66a4f834d609c52517636caba8f05113c08337",
       "to": "5G1pkxJyRFtoASrBjfhCD61tHJJrNrM1CovgqEKa5Gt3MSSS"
+    },
+    {
+      "amount": "105266373708449677903",
+      "at": 1796420953000,
+      "from": "5G1pkxJyRFtoASrBjfhCD61tHJJrNrM1CovgqEKa5Gt3MSSS",
+      "id": "0xf8085ac72af314825917400b0e39960f5df5976c7955eef13eeaac0b43e46162",
+      "to": "5EocDvmVHrqoegTRLYbjgU14ftLmnPKMARx69EmFVF53S9FA"
     }
   ],
   "flag": {
     "address": "5G1pkxJyRFtoASrBjfhCD61tHJJrNrM1CovgqEKa5Gt3MSSS",
     "colour": "red",
+    "group": "g-0668334e",
     "history": [
       {
         "at": 1796406277033,
@@ -238,27 +246,10 @@
     "unexplained": "90100000000000000000",
     "vouchers": "100100000000000000000"
   },
-  "loops": [
-    {
-      "firstReturnAt": 1796335644000,
-      "miner": "5GbfzYZgpu3XzLfb8BbktP4342WGQvYwyzwwNRGxa7Ls69L7",
-      "paid": "32532000000000000000",
-      "reachedDustAt": 1796335644000,
-      "returned": "37000000000000000000",
-      "returnedBefore": "0",
-      "transfers": [
-        {
-          "amount": "37000000000000000000",
-          "at": 1796335644000,
-          "from": "5GbfzYZgpu3XzLfb8BbktP4342WGQvYwyzwwNRGxa7Ls69L7",
-          "id": "0x13d805b9185abc64df6d699324ff045b77e3bd582ce621026e9adf5e7f441988",
-          "to": "5G1pkxJyRFtoASrBjfhCD61tHJJrNrM1CovgqEKa5Gt3MSSS"
-        }
-      ]
-    }
-  ],
+  "group": "g-0668334e",
+  "loopsGroup": "g-0668334e",
   "notes": [],
-  "reason": "Likely acting against FLOP testnet scoring rules. Loop with miner 5GbfzY…: 37.0 FLOP returned.",
+  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 20 miners, the largest 5Cwakf…: 582.1 FLOP returned.",
   "viaGroup": false,
   "vouchers": "100100000000000000000"
 }

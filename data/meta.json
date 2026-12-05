@@ -1,32 +1,32 @@
 {
-  "block": 781364,
+  "block": 794881,
   "counters": {
     "aboveEstimate": {
-      "dayAgo": 173,
-      "value": 1515
+      "dayAgo": null,
+      "value": 1703
     },
     "agents": {
-      "dayAgo": 107005,
-      "value": 167018
+      "dayAgo": null,
+      "value": 174178
     },
     "badActorGroups": {
-      "dayAgo": 13,
+      "dayAgo": null,
       "value": 12
     },
     "badActors": {
-      "dayAgo": 167,
-      "value": 157
+      "dayAgo": null,
+      "value": 158
     },
     "badActorsViaGroup": {
-      "dayAgo": 44,
-      "value": 31
+      "dayAgo": null,
+      "value": 32
     },
     "dealtWithAgents": {
-      "dayAgo": 0,
+      "dayAgo": null,
       "value": 0
     },
     "dealtWithMiners": {
-      "dayAgo": 0,
+      "dayAgo": null,
       "value": 0
     }
   },
@@ -40,35 +40,41 @@
     "ruleVersion": "2026-12-01.1",
     "windowHours": 24
   },
-  "lastAttempt": 1796406277033,
-  "lastSuccess": 1796406277033,
+  "lastAttempt": 1796420629557,
+  "lastSuccess": 1796420629557,
   "ruleVersion": "2026-12-01.1",
   "staleWallets": [
-    "5CAnwKXsgH5dKa55vdGtMJHUeW39ujHiBbovV4HpuFR1MGTm",
-    "5CGHnBxpFcg4noLSsHcEwWXyw1Bbq6FnVcXmxa51EyY4LSZg",
-    "5Cop8tx9iZugjhNa9De3K1AiVqGS1ztNTe6ZtQeVkV76zcnp",
-    "5D1t7UKts8yvPakhPD9r69wmLdRD2gJjG5VB47e6ahk5yEny",
-    "5D2JXised4hNVZsiueRpAYQmh13CNPmy9AbVyurjFpVZdbLt",
-    "5D7FNkTyoG8EoiW2BSHkBQCAioSYq8nrv2S6hmdgXq43bQCX",
-    "5DCqdCE9txTZEeLRQg1QTccKCin1YDwQRMK1GSPiBH67q63x",
-    "5DJgpJZxWQJWahAXBFLQLNP5ikWbi1LY7PSqTYcP5srKGiAd",
-    "5DS7Yi4J8UxqqPToBZMpEQrLLYbEPD26bhymRwhrHNcQS2Xo",
-    "5DXXnxp5g73TvR6Aqx3UqoRiDNB338grTZxgKHQZVG93qQ76",
-    "5G9XdUMNjFuJNQPx7A8fsZmk2Mwqc93kLD1K3EvRbEsoHDzf",
-    "5GiuqJQZyej2hbaJoGXYqtK1yH9Hn43cLSKWz6Qfpr3uyH1r",
-    "5H3EeZGswPy8bYxb8LtXTG9mUTJDYsRmqDEnxcHS4X5uymMM",
-    "5H63PCt1Hb9gqFDJekQgYtS1H5iJnnquVNp2KYeucQhw3R1X",
-    "5HagtMF5s2TyW9B1pYNyeRL9QxcPivFZC4KYrtFjcYuHhqUg",
-    "5HgUkoUZf2isZCammtTmYi1mUe8r45YcgDAxaaU7oUNPqxaj"
+    "5CAGNsGfuB9iigqdRSWWv2sFS1zUB5nxFEWLz9KWbj8QaxPD",
+    "5CFtwroDP5GCVn7nMvswV5TzLRjNsY6PieZYxeUTmNm2haUS",
+    "5CfW3L4b8P9HAAJSvhm8URkctRXTWUYgFSSZwmuAFrcsiYWt",
+    "5ChuVzmg3pUfbT7bfhWr2PmfGQsgMEEHTMkC1VY3dBGVTRE7",
+    "5DCcZMm8JAZjBdqMcyju11EhgqMZybDLTdBh9LAU1GowQAoe",
+    "5DfHNE2eoJxvjsdPJPp4jZrXLwrhTYiaoEoez9aAjeEXr26m",
+    "5EKqqAzWdUun3gN5NKZSvXbSR9NBrGPTfdHjSQ9P31nQC9jx",
+    "5EWM3iywB8BFixmtz39zst5Df4ikSeXJzgHkSsLffmyGFeQa",
+    "5EhAbwiHG2brZJgisnrpB1fuibUPhX1URfxGt33GQU4mcmLc",
+    "5F5VzjNEA8V9WcvoTn7CC4ZDa3BEXiuJgkq82ayvKbQYGgPv",
+    "5FZnYtrrvh5GDC1i9zehNBsz3672Z7zu8KXWHAJYSJ5bjG9A",
+    "5FbmdtMTTD8uJ4BBfkGz88GSQpKjrq4pViDCXM5RHz86ZHhU",
+    "5FhWAni4kGUV5gdV9TcqxXaPeRDeHQrwqpZ4b3SFKgqVXK1F",
+    "5FjpF2akJBWY32syHzaRNDHjX9dUb5ZbuGcyogvbz3AyrMY3",
+    "5G11xqXZ9Ni5fX8chVw29pTp1JCrwwUMKd1PcuC2XvuBvmLT",
+    "5GKL2jbAs9RQireGATbreCmKGEgqASRVWZdm6zYFcLfJD4Jv",
+    "5GU4eVmanFZavoQCR7QveW3eZTNTW4FDJUBY9MmEmdFmbpTM",
+    "5GYw9zJypsvUgfNZFxMqid1GEsNE62xm6tA8U6Ctq6ytQqjS",
+    "5GvbBduwuod77uLtpkfkC952C4o62fgYsWS4xwogK52nP2GY",
+    "5GxN1tJePbND4eppD2DUPjb6aVM5MPACKzDu9DLnpanSwnmH",
+    "5GzxUeWndeJKRXLChPx9nTctYn7YgjPgJ3X1fshdWE782Ao7",
+    "5HggB8k9EAudTNZjGb4JiVpXuEfJ9H1bAQwP2uQhBbVfrPDt"
   ],
   "timings": {
-    "analysisAndWrite": 29.5,
-    "carry": 5.4,
-    "connect": 3.2,
-    "explorerCandidates": 14003.8,
-    "explorerOther": 60.2,
-    "holders": 173.7,
-    "takedownChecks": 5.2,
-    "total": 14281.8
+    "analysisAndWrite": 36.5,
+    "carry": 2.5,
+    "connect": 2.9,
+    "explorerCandidates": 9105.5,
+    "explorerOther": 33.4,
+    "holders": 143.5,
+    "takedownChecks": 4.5,
+    "total": 9329.5
   }
 }

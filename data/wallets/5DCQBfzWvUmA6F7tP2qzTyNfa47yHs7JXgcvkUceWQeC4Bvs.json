@@ -122,7 +122,7 @@
     "carryMethod": "state",
     "carryOther": "0",
     "faucetBefore": "0",
-    "faucetSince": "0",
+    "faucetSince": "1000000000000000000",
     "sources": [
       {
         "amount": "398000000000000000000",
@@ -131,13 +131,13 @@
         "kind": "wallet"
       }
     ],
-    "unexplained": "258530000000000000000",
-    "vouchers": "258530000000000000000"
+    "unexplained": "287760000000000000000",
+    "vouchers": "288760000000000000000"
   },
   "group": "g-e8efc94e",
   "loopsGroup": "g-e8efc94e",
   "notes": [],
   "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
   "viaGroup": false,
-  "vouchers": "258530000000000000000"
+  "vouchers": "288760000000000000000"
 }

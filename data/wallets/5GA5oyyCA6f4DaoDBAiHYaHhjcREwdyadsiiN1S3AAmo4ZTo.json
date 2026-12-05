@@ -2,12 +2,12 @@
   "address": "5GA5oyyCA6f4DaoDBAiHYaHhjcREwdyadsiiN1S3AAmo4ZTo",
   "channelsByMiner": [
     {
-      "channels": 19,
-      "escrow": "114000000000000000000",
+      "channels": 32,
+      "escrow": "192000000000000000000",
       "miner": "5Hj3ZwL4yE2STuTChiE74ekWGb3QAcKv3ghMFsB6CJZVSbTF",
-      "minerPaid": "96900000000000000000",
-      "settled": 19,
-      "settledEscrow": "114000000000000000000"
+      "minerPaid": "158100000000000000000",
+      "settled": 31,
+      "settledEscrow": "186000000000000000000"
     },
     {
       "channels": 1,
@@ -1759,6 +1759,20 @@
       "from": "5Ch2NFqqPqFf29UWBzo2YZCnDPs3ynE9sjPaodZRPQ1ZD4Mc",
       "id": "0x20379a77e477a59fc35dcfa2f2d816d9aae16e3a7a846adfa03eaa1e39342733",
       "to": "5GA5oyyCA6f4DaoDBAiHYaHhjcREwdyadsiiN1S3AAmo4ZTo"
+    },
+    {
+      "amount": "556343037075659769",
+      "at": 1796413247004,
+      "from": "5EqthAZqRoFbgfgCEjSQK4n7i99k1MtjgLZ1YjixP6PpvCax",
+      "id": "0xb20a788e32c666e62ede46218009cedb5251644605f13ddf2fe4c58d218e1057",
+      "to": "5GA5oyyCA6f4DaoDBAiHYaHhjcREwdyadsiiN1S3AAmo4ZTo"
+    },
+    {
+      "amount": "580918251399924586",
+      "at": 1796417295000,
+      "from": "5CzyLVfmsV58Ex9LF6mNoW8CVEMWgmcZEniqDx34UB6mUabj",
+      "id": "0x8c9237b92d4fa7a094b834e0c1ec1fb067ccdfaa61d3ac68346c5543535ab0bb",
+      "to": "5GA5oyyCA6f4DaoDBAiHYaHhjcREwdyadsiiN1S3AAmo4ZTo"
     }
   ],
   "flag": {
@@ -3194,6 +3208,18 @@
         "kind": "wallet"
       },
       {
+        "amount": "580918251399924586",
+        "before": false,
+        "from": "5CzyLVfmsV58Ex9LF6mNoW8CVEMWgmcZEniqDx34UB6mUabj",
+        "kind": "wallet"
+      },
+      {
+        "amount": "556343037075659769",
+        "before": false,
+        "from": "5EqthAZqRoFbgfgCEjSQK4n7i99k1MtjgLZ1YjixP6PpvCax",
+        "kind": "wallet"
+      },
+      {
         "amount": "498826936625950112",
         "before": false,
         "from": "5ENrwSKhaWubo9LfoLUmRFfnM1DWuTipBAn1c8GxbYnnEYUm",
@@ -3207,11 +3233,11 @@
       }
     ],
     "unexplained": "0",
-    "vouchers": "96000000000000000000"
+    "vouchers": "186000000000000000000"
   },
   "loops": [],
   "notes": [],
   "reason": "Above the estimate, covered by its own faucet grants and starting balance.",
   "viaGroup": false,
-  "vouchers": "96000000000000000000"
+  "vouchers": "186000000000000000000"
 }

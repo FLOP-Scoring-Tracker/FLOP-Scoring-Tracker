@@ -180,11 +180,19 @@
       "from": "5DkdFQ57cbePDbH6jvD1r6K1tTLhMpFjWa4eeniRUF2z3jC1",
       "id": "0xe2ee299470fd84b0d7e9e1364cf3a43a9a5419edf9f2b260754418cb55c60b85",
       "to": "5GihGdszsanRi6U4MLpCUi2A563nXqT4m92UZTuScrxTVBPj"
+    },
+    {
+      "amount": "33174893753419461039",
+      "at": 1796420953000,
+      "from": "5GihGdszsanRi6U4MLpCUi2A563nXqT4m92UZTuScrxTVBPj",
+      "id": "0x777b2fdcb9a3218d51264078b0d0df3769eeb23a05d1223cb81ea358c6e6fbc7",
+      "to": "5CLq1WE5MeE3Dp4RnwwcxStUz1VJ3q5Do9dax7kxQqea2ZRH"
     }
   ],
   "flag": {
     "address": "5GihGdszsanRi6U4MLpCUi2A563nXqT4m92UZTuScrxTVBPj",
     "colour": "red",
+    "group": "g-0668334e",
     "history": [
       {
         "at": 1796288988256,
@@ -232,44 +240,10 @@
     "unexplained": "392788589285214458000",
     "vouchers": "412788589285214458000"
   },
-  "loops": [
-    {
-      "firstReturnAt": 1796248642000,
-      "miner": "5HpAmePjXu5DBoo9RimRDKB82HuFVwBbW4ADYn3DMC8iAJsE",
-      "paid": "21107589285214458000",
-      "reachedDustAt": 1796248642000,
-      "returned": "70000000000000000000",
-      "returnedBefore": "0",
-      "transfers": [
-        {
-          "amount": "70000000000000000000",
-          "at": 1796248642000,
-          "from": "5HpAmePjXu5DBoo9RimRDKB82HuFVwBbW4ADYn3DMC8iAJsE",
-          "id": "0xda28acb760339bcb2eaea37406aa86eb30079271d904b1b09becac6d6212554c",
-          "to": "5GihGdszsanRi6U4MLpCUi2A563nXqT4m92UZTuScrxTVBPj"
-        }
-      ]
-    },
-    {
-      "firstReturnAt": 1796239397000,
-      "miner": "5Ekc9EzQRAiBqqwnCGCfkuApXMXdHUFGHdUJyp4LeL8qiBM8",
-      "paid": "2113000000000000000",
-      "reachedDustAt": 1796239397000,
-      "returned": "30000000000000000000",
-      "returnedBefore": "0",
-      "transfers": [
-        {
-          "amount": "30000000000000000000",
-          "at": 1796239397000,
-          "from": "5Ekc9EzQRAiBqqwnCGCfkuApXMXdHUFGHdUJyp4LeL8qiBM8",
-          "id": "0x31e95703d2ffd553f277fd5676023040149d0e0e43734a73ce2c80fe72957859",
-          "to": "5GihGdszsanRi6U4MLpCUi2A563nXqT4m92UZTuScrxTVBPj"
-        }
-      ]
-    }
-  ],
+  "group": "g-0668334e",
+  "loopsGroup": "g-0668334e",
   "notes": [],
-  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 2 miners, the largest 5HpAme…: 70.0 FLOP returned.",
+  "reason": "Likely acting against FLOP testnet scoring rules. Loops with 20 miners, the largest 5Cwakf…: 582.1 FLOP returned.",
   "viaGroup": false,
   "vouchers": "412788589285214458000"
 }

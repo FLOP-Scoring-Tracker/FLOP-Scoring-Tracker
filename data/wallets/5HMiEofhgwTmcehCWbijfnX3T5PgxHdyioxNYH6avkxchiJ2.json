@@ -74,6 +74,13 @@
       "from": "5GBVCNCxy6i27hbeU6r1xfctnNTWw7ztDU8BJnrFYE6N9aRv",
       "id": "0x0482672de32c0e7091486fcf0517e9b911cf7b2b222329fe5c53abcc49e0a6ab",
       "to": "5HMiEofhgwTmcehCWbijfnX3T5PgxHdyioxNYH6avkxchiJ2"
+    },
+    {
+      "amount": "10411497369460003680",
+      "at": 1796408441000,
+      "from": "5GBVCNCxy6i27hbeU6r1xfctnNTWw7ztDU8BJnrFYE6N9aRv",
+      "id": "0xcb6c6fcfd373b27dd25165812ba7fdc2d03a2c225472da1c99a8b1f08d6d70e3",
+      "to": "5HMiEofhgwTmcehCWbijfnX3T5PgxHdyioxNYH6avkxchiJ2"
     }
   ],
   "flag": {
@@ -99,18 +106,18 @@
     "faucetSince": "1000000000000000000",
     "sources": [
       {
-        "amount": "12359886532039145828",
+        "amount": "22771383901499149508",
         "before": false,
         "from": "5GBVCNCxy6i27hbeU6r1xfctnNTWw7ztDU8BJnrFYE6N9aRv",
         "kind": "wallet"
       }
     ],
-    "unexplained": "74660000000000000000",
-    "vouchers": "75660000000000000000"
+    "unexplained": "84370000000000000000",
+    "vouchers": "85370000000000000000"
   },
   "loops": [],
   "notes": [],
   "reason": "Holds more vouchers than the faucet allows. Here's where the extra FLOP came from.",
   "viaGroup": false,
-  "vouchers": "75660000000000000000"
+  "vouchers": "85370000000000000000"
 }
